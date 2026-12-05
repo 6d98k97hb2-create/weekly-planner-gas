@@ -1,10 +1,3 @@
-/**
- * Weekly Planner A4 (v26 GAS Edition) — Server-side Sync Engine
- * - Google Calendar Bidirectional Sync (with rich [WP_META] round-trip)
- * - Cloud Config Sync via Google Drive JSON (no 9KB PropertiesService limit)
- * - Wikipedia Line Hex-Color Proxy (no train photos, hex color only)
- */
-
 const CONFIG_FILENAME = 'weekly_planner_v26_cloud_config.json';
 const META_START = '[WP_META]';
 const META_END = '[/WP_META]';
@@ -24,7 +17,6 @@ function fmtDate_(d, pat) {
   return Utilities.formatDate(d, getTz_(), pat);
 }
 
-/** ユーザーの全Googleカレンダー一覧を取得 */
 function apiGetCalendars() {
   const cals = CalendarApp.getAllCalendars();
   const primaryId = CalendarApp.getDefaultCalendar().getId();
@@ -37,7 +29,6 @@ function apiGetCalendars() {
   }));
 }
 
-/** 説明欄から [WP_META] JSON と通常メモを分離 */
 function parseDescriptionMeta_(desc) {
   const raw = String(desc || '');
   const sIdx = raw.indexOf(META_START);
@@ -54,7 +45,6 @@ function parseDescriptionMeta_(desc) {
   }
 }
 
-/** Googleカレンダーの説明欄用に「人間向け要約＋[WP_META]」を組み立て */
 function buildDescriptionWithMeta_(ev) {
   const lines = [];
   if (ev.type === 'transit' && Array.isArray(ev.stations) && ev.stations.length) {
@@ -92,7 +82,6 @@ function buildDescriptionWithMeta_(ev) {
   return (head ? head + '\n\n' : '') + META_START + JSON.stringify(meta) + META_END;
 }
 
-/** 指定期間のGoogleカレンダー予定を一括取得 */
 function apiGetEvents(startIso, endIso, calendarIds) {
   const startDt = new Date(startIso + 'T00:00:00');
   const endDt = new Date(endIso + 'T23:59:59');
@@ -120,22 +109,16 @@ function apiGetEvents(startIso, endIso, calendarIds) {
       const startTime = isAllDay ? '00:00' : fmtDate_(sDate, 'HH:mm');
       let endTime = isAllDay ? '23:59' : fmtDate_(eDate, 'HH:mm');
 
-      // 翌日にまたがる深夜予定（例: 23:00〜翌01:30 → 25:30 表記対応）
       if (!isAllDay) {
         const endDateStr = fmtDate_(eDate, 'yyyy-MM-dd');
         if (endDateStr !== dateStr) {
           const eh = Number(fmtDate_(eDate, 'HH'));
           const em = fmtDate_(eDate, 'mm');
-          if (eh <= 5) {
-            endTime = String(eh + 24).padStart(2, '0') + ':' + em;
-          } else {
-            endTime = '23:59';
-          }
+          endTime = eh <= 5 ? String(eh + 24).padStart(2, '0') + ':' + em : '23:59';
         }
       }
 
       const { plain, meta } = parseDescriptionMeta_(ge.getDescription());
-      // 自動生成された要約行を除外した純粋メモを抽出
       const cleanNote = plain
         .split('\n')
         .filter(l => !l.startsWith('【経路】') && !l.startsWith('担当: ') && !/^所要 \d+分/.test(l))
@@ -175,23 +158,15 @@ function apiGetEvents(startIso, endIso, calendarIds) {
     });
   });
 
-  return {
-    ok: true,
-    events: results,
-    syncedAt: fmtDate_(new Date(), 'HH:mm:ss')
-  };
+  return { ok: true, events: results, syncedAt: fmtDate_(new Date(), 'HH:mm:ss') };
 }
 
-/** 日付＋時刻文字列（25時以降対応）から Date を生成 */
 function parseLocalDateTime_(dateStr, timeStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const [hh, mm] = (timeStr || '09:00').split(':').map(Number);
-  const extraDays = Math.floor(hh / 24);
-  const normH = hh % 24;
-  return new Date(y, m - 1, d + extraDays, normH, mm, 0);
+  return new Date(y, m - 1, d + Math.floor(hh / 24), hh % 24, mm, 0);
 }
 
-/** 予定をGoogleカレンダーへ新規作成または更新 */
 function apiSaveEvent(ev) {
   const targetCalId = ev.calendarId || CalendarApp.getDefaultCalendar().getId();
   const cal = CalendarApp.getCalendarById(targetCalId) || CalendarApp.getDefaultCalendar();
@@ -202,7 +177,6 @@ function apiSaveEvent(ev) {
     endDt = new Date(startDt.getTime() + 30 * 60000);
   }
 
-  // カレンダー変更時は旧カレンダーから削除して新規作成
   if (ev.gcalId && ev.prevCalendarId && ev.prevCalendarId !== cal.getId()) {
     try {
       const oldCal = CalendarApp.getCalendarById(ev.prevCalendarId);
@@ -214,34 +188,19 @@ function apiSaveEvent(ev) {
 
   let ge = null;
   if (ev.gcalId) {
-    try {
-      ge = cal.getEventById(ev.gcalId);
-    } catch (e) {
-      ge = null;
-    }
+    try { ge = cal.getEventById(ev.gcalId); } catch (e) { ge = null; }
   }
 
   if (ge) {
     ge.setTitle(ev.title || '(無題)');
-    if (ev.isAllDay) {
-      ge.setAllDayDate(startDt);
-    } else {
-      ge.setTime(startDt, endDt);
-    }
+    if (ev.isAllDay) ge.setAllDayDate(startDt);
+    else ge.setTime(startDt, endDt);
     ge.setLocation(ev.location || '');
     ge.setDescription(desc);
   } else {
-    if (ev.isAllDay) {
-      ge = cal.createAllDayEvent(ev.title || '(無題)', startDt, {
-        location: ev.location || '',
-        description: desc
-      });
-    } else {
-      ge = cal.createEvent(ev.title || '(無題)', startDt, endDt, {
-        location: ev.location || '',
-        description: desc
-      });
-    }
+    ge = ev.isAllDay
+      ? cal.createAllDayEvent(ev.title || '(無題)', startDt, { location: ev.location || '', description: desc })
+      : cal.createEvent(ev.title || '(無題)', startDt, endDt, { location: ev.location || '', description: desc });
   }
 
   return {
@@ -254,7 +213,6 @@ function apiSaveEvent(ev) {
   };
 }
 
-/** Googleカレンダーから予定を削除 */
 function apiDeleteEvent(calendarId, gcalId) {
   if (!gcalId) return { ok: true };
   const cal = CalendarApp.getCalendarById(calendarId) || CalendarApp.getDefaultCalendar();
@@ -263,7 +221,6 @@ function apiDeleteEvent(calendarId, gcalId) {
   return { ok: true, syncedAt: fmtDate_(new Date(), 'HH:mm:ss') };
 }
 
-/** クラウド設定JSONファイルを検索または取得 */
 function getConfigFile_(createIfMissing) {
   const props = PropertiesService.getUserProperties();
   const cachedId = props.getProperty('WP_CONFIG_FILE_ID');
@@ -285,12 +242,9 @@ function getConfigFile_(createIfMissing) {
   return created;
 }
 
-/** Googleドライブからクラウド設定を読み込み */
 function apiLoadCloudConfig() {
   const file = getConfigFile_(false);
-  if (!file) {
-    return { ok: true, config: null, message: 'クラウド設定ファイル未作成' };
-  }
+  if (!file) return { ok: true, config: null, message: 'クラウド設定ファイル未作成' };
   const text = file.getBlob().getDataAsString('UTF-8');
   try {
     return {
@@ -304,19 +258,13 @@ function apiLoadCloudConfig() {
   }
 }
 
-/** Googleドライブへクラウド設定を保存 */
 function apiSaveCloudConfig(configObj) {
   const file = getConfigFile_(true);
   const json = JSON.stringify(configObj);
   file.setContent(json);
-  return {
-    ok: true,
-    updatedAt: fmtDate_(new Date(), 'HH:mm:ss'),
-    bytes: json.length
-  };
+  return { ok: true, updatedAt: fmtDate_(new Date(), 'HH:mm:ss'), bytes: json.length };
 }
 
-/** Wikipediaから路線のラインカラー(#RRGGBB)のみを抽出（写真は取得しない） */
 function apiFetchWikiLineColor(query) {
   try {
     const searchUrl = 'https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=' +

@@ -1,0 +1,100 @@
+name: Gemini CLI Issue Agent
+
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+
+jobs:
+  gemini-edit:
+    if: |
+      github.actor == github.repository_owner &&
+      (
+        (github.event_name == 'issues' && contains(github.event.issue.body, '@gemini-cli')) ||
+        (github.event_name == 'issue_comment' && !github.event.issue.pull_request && contains(github.event.comment.body, '@gemini-cli'))
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+
+    steps:
+      - name: Notify start on Issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --body "🤖 指示を受け取りました。変更作業を開始します（進捗は Actions タブで確認できます）。"
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Save user request to file
+        env:
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+        run: |
+          {
+            echo "# Issue Title"
+            printf '%s\n\n' "$ISSUE_TITLE"
+            echo "# Issue Body"
+            printf '%s\n\n' "$ISSUE_BODY"
+            echo "# Latest Comment"
+            printf '%s\n' "$COMMENT_BODY"
+          } > .gemini_task.md
+
+      - name: Run Gemini CLI
+        id: gemini
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          settings: |-
+            {
+              "model": {
+                "maxSessionTurns": 20
+              }
+            }
+          prompt: |-
+            リポジトリ直下の .gemini_task.md を読み、ユーザーからの要望に従って src/ 配下のファイル（src/Index.html や src/Code.gs など）を編集してください。
+            厳守ルール:
+            - 編集してよいのは src/ 配下のファイルのみです（.github/ 配下やその他のファイルは絶対に変更しないこと）。
+            - git コマンドや gh コマンドは実行しないでください（ブランチ作成とPR作成は後続ステップが自動で行います）。
+            - 既存の機能（Googleカレンダー双方向同期、平面SVG路線アイコン、A4印刷レイアウト）を壊さないよう差分編集してください。
+            - 最後に、変更内容を日本語で簡潔に要約してください。
+
+      - name: Create Branch and Pull Request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          GEMINI_RES: ${{ steps.gemini.outputs.gemini_response }}
+        run: |
+          rm -f .gemini_task.md
+          if [ -z "$(git status --porcelain src/)" ]; then
+            gh issue comment "$ISSUE_NUMBER" --body "ℹ️ \`src/\` 配下へのコード変更はありませんでした。\n\n${GEMINI_RES}"
+            exit 0
+          fi
+
+          BRANCH="gemini/issue-${ISSUE_NUMBER}-${GITHUB_RUN_ID}"
+          git config user.name "gemini-cli[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add src/
+          git commit -m "feat: apply Gemini edits for #${ISSUE_NUMBER}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+
+          PR_BODY=$(printf "Closes #%s\n\n### Gemini による変更内容\n%s" "$ISSUE_NUMBER" "$GEMINI_RES")
+          PR_URL=$(gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "Gemini: #${ISSUE_NUMBER} ${ISSUE_TITLE}" \
+            --body "$PR_BODY")
+
+          gh issue comment "$ISSUE_NUMBER" --body "✅ 変更を完了し、Pull Request を作成しました！\n\n${PR_URL}\n\n内容を確認して **Merge pull request** を押すと、GAS へ自動デプロイされます。"

@@ -18,10 +18,10 @@
   --zoom:0.72; --pad-ev:3px; --gap-ev:1px;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
-html,body{height:100dvh;overflow:hidden;font-family:var(--f-base);background:var(--app-bg);color:var(--ink);font-size:12.5px;}
-.app{display:flex;flex-direction:column;height:100dvh;}
+html,body{min-height:100%;height:100%;font-family:var(--f-base);background:var(--app-bg);color:var(--ink);font-size:12.5px;}
+.app{display:flex;flex-direction:column;min-height:100vh;height:100%;}
 /* Topbar */
-.topbar{height:44px;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:space-between;padding:0 10px;gap:6px;flex-shrink:0;z-index:40;overflow-x:auto;}
+.topbar{min-height:44px;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:space-between;padding:4px 10px;gap:6px;flex-shrink:0;z-index:40;overflow-x:auto;}
 .tg{display:flex;align-items:center;gap:5px;flex-shrink:0;}
 .brand{font-weight:800;font-size:13px;letter-spacing:.02em;white-space:nowrap;}
 .btn{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#f8fafc;padding:4px 8px;border-radius:5px;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
@@ -38,8 +38,8 @@ html,body{height:100dvh;overflow:hidden;font-family:var(--f-base);background:var
 .sync-pill.busy{background:rgba(245,158,11,.2);color:#fde68a;border-color:rgba(245,158,11,.4);}
 .sync-pill.ro{background:rgba(239,68,68,.2);color:#fca5a5;border-color:rgba(239,68,68,.45);}
 /* Workspace */
-.work{display:flex;flex:1;min-height:0;overflow:hidden;}
-.side{width:348px;background:var(--panel-bg);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0;z-index:25;transition:margin-left .2s;}
+.work{display:flex;flex:1;min-height:0;overflow:hidden;position:relative;}
+.side{width:348px;max-width:85vw;background:var(--panel-bg);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0;z-index:25;transition:margin-left .2s;}
 .side.collapsed{margin-left:-348px;}
 .stabs{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--bd);background:#f8fafc;}
 .stab{padding:7px 2px;font-size:11px;font-weight:700;color:var(--sub);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;}
@@ -54,14 +54,12 @@ select,input[type=text],input[type=number],input[type=date],input[type=time],tex
 input[type=range]{accent-color:var(--pri);}
 .err-bar{display:none;background:#fef2f2;color:#991b1b;border-bottom:1px solid #fecaca;padding:6px 12px;font-size:12px;align-items:center;justify-content:space-between;}
 /* Canvas */
-.canvas{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:18px;position:relative;}
-.scale-wrap{transform-origin:top center;transition:transform .1s ease-out;}
+.canvas{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:18px;position:relative;-webkit-overflow-scrolling:touch;}
+.scale-wrap{transform-origin:top center;transition:transform .1s ease-out;flex-shrink:0;}
 .a4{width:297mm;height:210mm;background:var(--paper-bg);box-shadow:0 8px 28px rgba(15,23,42,.18);padding:calc(var(--m-top) + var(--bind-top)) calc(var(--m-right) + var(--bind-right)) var(--m-bottom) calc(var(--m-left) + var(--bind-left));display:flex;flex-direction:column;position:relative;overflow:hidden;color:var(--ink);}
 .a4.portrait{width:210mm;height:297mm;}
 .a4.eco-mono{filter:grayscale(100%) contrast(1.12);}
 .a4.paper-white-print{background:#fff !important;background-image:none !important;}
-.a4.frame-double{outline:2px double #334155;outline-offset:-5mm;}
-.a4.frame-line{outline:1px solid #475569;outline-offset:-5mm;}
 /* Punch Holes & Binding Guide */
 .bind-guide{position:absolute;pointer-events:none;z-index:20;display:none;}
 .a4.has-bind-left .bind-guide.bg-l{display:block;top:0;bottom:0;left:0;width:var(--bind-left);border-right:1px dashed #94a3b8;background:rgba(148,163,184,.08);}
@@ -70,14 +68,11 @@ input[type=range]{accent-color:var(--pri);}
 .punch-hole{position:absolute;width:5.5mm;height:5.5mm;border:1px dashed #94a3b8;border-radius:50%;transform:translate(-50%,-50%);}
 /* Sheet Header (3 slots) */
 .sh-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8px;border-bottom:2px solid var(--pri);padding-bottom:4px;margin-bottom:5px;flex-shrink:0;font-family:var(--f-head);}
-.sh-head.hs-minimal{border-bottom:1px solid #cbd5e1;}
-.sh-head.hs-band{background:var(--pri);color:#fff;padding:5px 8px;border-radius:4px;border-bottom:none;}
 .sh-slot{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;}
 .sh-slot.c{justify-content:center;}
 .sh-slot.r{justify-content:flex-end;}
 .sh-title{font-size:17px;font-weight:800;letter-spacing:.02em;white-space:nowrap;}
 .wk-badge{font-size:10.5px;font-weight:700;padding:1.5px 6px;border-radius:4px;background:rgba(37,99,235,.12);color:var(--pri);border:1px solid rgba(37,99,235,.3);}
-.sh-head.hs-band .wk-badge{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.4);}
 .cd-pill{font-size:10px;padding:1.5px 6px;border-radius:4px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-weight:700;white-space:nowrap;}
 /* Main Planner Grid */
 .pgrid{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid #64748b;background:rgba(255,255,255,.88);}
@@ -87,14 +82,14 @@ input[type=range]{accent-color:var(--pri);}
 .tcorner.r-axis{border-right:none;border-left:1px solid #64748b;}
 .dh{border-right:1px solid var(--grid);padding:2px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;}
 .dh:last-child{border-right:none;}
-/* 3-Tier Fixed Height Header — Zero Vertical Date Shift with Holidays */
+/* 3-Tier Fixed Height Header */
 .dh-dow{height:13px;line-height:13px;font-size:9.5px;font-weight:700;}
 .dh-num{height:20px;line-height:20px;font-size:14px;font-weight:800;font-family:var(--f-num);}
 .dh-hol{height:11px;line-height:11px;font-size:8.5px;font-weight:700;color:var(--sun);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96%;}
 .is-sat{color:var(--sat);}
 .is-sun,.is-hol{color:var(--sun);}
 .is-today .dh-num{background:var(--pri);color:#fff;border-radius:999px;padding:0 7px;}
-/* Transit Dock & Out-of-hours Row */
+/* Transit Dock & All-day Row */
 .dock-row{border-bottom:1px solid #94a3b8;background:#f8fafc;flex-shrink:0;}
 .dock-cell{border-right:1px solid var(--grid);padding:2.5px 3px;display:flex;flex-direction:column;gap:2.5px;min-height:20px;min-width:0;}
 .dock-cell:last-child{border-right:none;}
@@ -109,7 +104,7 @@ input[type=range]{accent-color:var(--pri);}
 .dcol:last-child{border-right:none;}
 .hline{position:absolute;left:0;right:0;pointer-events:none;}
 .tt-band{position:absolute;left:0;right:0;pointer-events:none;border-top:1px dashed rgba(37,99,235,.35);border-bottom:1px dashed rgba(37,99,235,.22);font-size:8.5px;color:rgba(37,99,235,.65);padding:1px 3px;font-weight:700;}
-/* Event Blocks (18 styles via data-cstyle) */
+/* Event Blocks */
 .ev{position:absolute;border-radius:4px;padding:var(--pad-ev) 4px;font-size:10px;line-height:1.22;overflow:hidden;cursor:pointer;z-index:6;display:flex;flex-direction:column;gap:var(--gap-ev);font-family:var(--f-ev);}
 .ev:hover{z-index:25;outline:1.5px solid var(--pri);}
 .ev-t{font-weight:700;display:flex;align-items:center;gap:3px;flex-wrap:wrap;}
@@ -122,7 +117,7 @@ input[type=range]{accent-color:var(--pri);}
 .ev:hover .ev-fab,.tr-card:hover .ev-fab{display:inline-flex;}
 .ev-fab button{border:none;background:transparent;color:#fff;font-size:9.5px;cursor:pointer;padding:1px 3px;border-radius:2px;}
 .ev-fab button:hover{background:rgba(255,255,255,.22);}
-/* Rich Flat SVG Transit Card (v26) */
+/* Rich Flat SVG Transit Card */
 .tr-card{border:1px solid #64748b;border-left:3.5px solid #0284c7;background:#fff;border-radius:4px;padding:2.5px 4px;font-size:9px;line-height:1.18;cursor:pointer;position:relative;z-index:7;}
 .tr-card:hover{z-index:26;outline:1.5px solid var(--pri);}
 .tr-card.in-grid{position:absolute;left:2px;right:2px;overflow:hidden;}
@@ -163,7 +158,7 @@ input[type=range]{accent-color:var(--pri);}
 /* Modals & Popovers */
 .mb{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:100;padding:12px;}
 .mb.open{display:flex;}
-.modal{background:#fff;border-radius:9px;width:100%;max-width:680px;max-height:90dvh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.3);overflow:hidden;}
+.modal{background:#fff;border-radius:9px;width:100%;max-width:680px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.3);overflow:hidden;}
 .mhead{padding:10px 14px;background:#f8fafc;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:13.5px;}
 .mbody{padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;}
 .mfoot{padding:9px 14px;background:#f8fafc;border-top:1px solid var(--bd);display:flex;justify-content:space-between;gap:8px;}
@@ -216,8 +211,8 @@ input[type=range]{accent-color:var(--pri);}
       </div>
     </div>
     <div class="tg">
-      <button class="btn btn-sm" id="btnUndo" title="元に戻す (Ctrl+Z)">↩</button>
-      <button class="btn btn-sm" id="btnRedo" title="やり直す (Ctrl+Y)">↪</button>
+      <button class="btn btn-sm" id="btnUndo" title="元に戻す">↩</button>
+      <button class="btn btn-sm" id="btnRedo" title="やり直す">↪</button>
       <button class="btn btn-pri" id="btnAdd">＋ 予定/移動</button>
       <button class="btn" id="btnFit" title="画面幅にフィット">⤢</button>
       <button class="btn" id="btnPreview">👁 印刷確認</button>
@@ -226,8 +221,8 @@ input[type=range]{accent-color:var(--pri);}
   </header>
 
   <div class="work">
-    <!-- Sidebar (5 Tabs covering GAS Sync + Core + Group A~F + v26 Transit) -->
-    <aside class="side" id="sidebar">
+    <!-- Sidebar -->
+    <aside class="side collapsed" id="sidebar">
       <div class="stabs">
         <button class="stab active" data-t="sync">☁同期</button>
         <button class="stab" data-t="events">予定/経路</button>
@@ -272,7 +267,7 @@ input[type=range]{accent-color:var(--pri);}
           </div>
         </div>
 
-        <!-- TAB 1: Events & v26 Flat Transit -->
+        <!-- TAB 1: Events & Flat Transit -->
         <div class="tpane" id="tp-events" style="display:none;">
           <div class="box">
             <div class="box-t">
@@ -310,15 +305,15 @@ input[type=range]{accent-color:var(--pri);}
           </div>
 
           <div class="box" style="margin-top:8px;">
-            <div class="box-t"><span>📅 今週の予定一覧</span></div>
+            <div class="box-t"><span>📅 表示期間の予定一覧</span></div>
             <div id="sideEvList" style="display:flex;flex-direction:column;gap:4px;"></div>
           </div>
         </div>
 
-        <!-- TAB 2: Group A (Axis/Layout) & Group B (Timetable/Teacher) -->
+        <!-- TAB 2: Axis/Layout & Timetable/Teacher -->
         <div class="tpane" id="tp-view" style="display:none;">
           <div class="box">
-            <div class="box-t"><span>📐 Group A: 時間軸・曜日・レイアウト</span></div>
+            <div class="box-t"><span>📐 時間軸・曜日・レイアウト</span></div>
             <div class="row"><label>開始曜日</label>
               <select id="optStartDow"><option value="1">月曜始まり</option><option value="0">日曜始まり</option><option value="6">土曜始まり</option></select>
             </div>
@@ -351,7 +346,7 @@ input[type=range]{accent-color:var(--pri);}
 
           <div class="box" style="margin-top:8px;">
             <div class="box-t">
-              <span>📚 Group B: 時間割プロファイル＆教員名</span>
+              <span>📚 時間割プロファイル＆教員名</span>
               <button class="btn btn-lit btn-sm" id="btnEditTT">⚙ 時限編集</button>
             </div>
             <div class="row"><label>プロファイル</label>
@@ -371,10 +366,10 @@ input[type=range]{accent-color:var(--pri);}
           </div>
         </div>
 
-        <!-- TAB 3: Group C (Card/Overflow), Group D (Theme/Font/Paper), Group E (Widgets) -->
+        <!-- TAB 3: Theme/Card/Widgets -->
         <div class="tpane" id="tp-style" style="display:none;">
           <div class="box">
-            <div class="box-t"><span>✨ Group D: コーデ・テーマ・紙・フォント</span></div>
+            <div class="box-t"><span>✨ コーデ・テーマ・紙・フォント</span></div>
             <div class="row"><label>コーディネート</label>
               <select id="optCoord">
                 <option value="modern">モダン標準</option>
@@ -405,13 +400,13 @@ input[type=range]{accent-color:var(--pri);}
                 <option value='ui-monospace,"SFMono-Regular",monospace'>等幅（テクニカル）</option>
               </select>
             </div>
-            <div class="row"><label>余白密度 / ギャップ</label>
+            <div class="row"><label>余白密度</label>
               <input type="range" id="optPadEv" min="1" max="6" style="width:110px;">
             </div>
           </div>
 
           <div class="box" style="margin-top:8px;">
-            <div class="box-t"><span>🎨 Group C: カードデザイン＆はみ出し</span></div>
+            <div class="box-t"><span>🎨 カードデザイン＆はみ出し</span></div>
             <div class="cstyle-grid" id="cstyleGrid"></div>
             <div class="row" style="margin-top:7px;"><label>はみ出し処理</label>
               <select id="optOverflow"><option value="detail-first">詳細を隠して縮小</option><option value="shrink">文字縮小</option><option value="clip">カットのみ</option></select>
@@ -422,7 +417,7 @@ input[type=range]{accent-color:var(--pri);}
           </div>
 
           <div class="box" style="margin-top:8px;">
-            <div class="box-t"><span>🧩 Group E: ヘッダ・下部ウィジェット</span></div>
+            <div class="box-t"><span>🧩 ヘッダ・下部ウィジェット</span></div>
             <div class="row"><label>プリセット</label>
               <select id="optWidgetPreset">
                 <option value="study">受験・カウントダウン＋ToDo</option>
@@ -432,16 +427,16 @@ input[type=range]{accent-color:var(--pri);}
               </select>
             </div>
             <div class="row"><label>目標カウントダウン</label>
-              <input type="text" id="optCdLabel" placeholder="例: 共通テスト" style="width:92px;">
+              <input type="text" id="optCdLabel" placeholder="例: 受験日" style="width:92px;">
               <input type="date" id="optCdDate" style="width:112px;">
             </div>
-            <div class="row"><label>カスタム項目（氏名等）</label>
-              <input type="text" id="optCustomField" placeholder="例: 氏名: ○○" style="width:150px;">
+            <div class="row"><label>カスタム項目</label>
+              <input type="text" id="optCustomField" placeholder="例: 氏名など" style="width:150px;">
             </div>
           </div>
         </div>
 
-        <!-- TAB 4: Print, SVG Hatching (Zero CSS Leak) & Group F ICS Sync -->
+        <!-- TAB 4: Print & ICS -->
         <div class="tpane" id="tp-print" style="display:none;">
           <div class="box">
             <div class="box-t"><span>🖨 網掛け（SVGベクター）＆エコ印刷</span></div>
@@ -468,17 +463,17 @@ input[type=range]{accent-color:var(--pri);}
               <select id="optPunch"><option value="none">なし</option><option value="2hole">2穴 (80mm)</option><option value="30hole">A4 30穴ルーズリーフ</option></select>
             </div>
             <div class="row"><label>ズーム (%)</label>
-              <input type="range" id="optZoom" min="45" max="115" style="width:120px;">
+              <input type="range" id="optZoom" min="35" max="125" style="width:120px;">
             </div>
           </div>
 
           <div class="box" style="margin-top:8px;">
-            <div class="box-t"><span>🔄 Group F: ICS出力＆JSONバックアップ</span></div>
+            <div class="box-t"><span>🔄 ICS出力＆JSONバックアップ</span></div>
             <div style="display:flex;flex-direction:column;gap:5px;">
-              <button class="btn btn-lit btn-sm" id="btnIcsExport">📅 RFC5545準拠 .ics 出力（移動含む）</button>
+              <button class="btn btn-lit btn-sm" id="btnIcsExport">📅 RFC5545準拠 .ics 出力</button>
               <button class="btn btn-lit btn-sm" id="btnJsonExport">⬇ 全設定・予定をJSON保存</button>
               <label class="btn btn-lit btn-sm" style="justify-content:center;cursor:pointer;">
-                ⬆ JSON / ICS を読込
+                ⬆ JSON を読込
                 <input type="file" id="fileImport" accept=".json,.ics" style="display:none;">
               </label>
               <button class="btn btn-lit btn-sm" id="btnResetDemo" style="color:#dc2626;">↺ ローカル設定を初期化</button>
@@ -505,7 +500,7 @@ input[type=range]{accent-color:var(--pri);}
   </div>
 </div>
 
-<!-- Quick-Add Popover (Group F) -->
+<!-- Quick-Add Popover -->
 <div class="qpop" id="qPop">
   <div style="font-size:11px;font-weight:800;margin-bottom:5px;" id="qPopInfo">クイック追加</div>
   <input type="text" id="qPopTitle" placeholder="予定タイトル (Enterで登録)" style="width:100%;margin-bottom:6px;">
@@ -544,7 +539,7 @@ input[type=range]{accent-color:var(--pri);}
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr 70px;gap:6px;">
         <div><label style="font-size:10.5px;">場所 / 教室</label><input type="text" id="edLoc" style="width:100%;"></div>
-        <div><label style="font-size:10.5px;">教員名</label><input type="text" id="edTeacher" style="width:100%;" placeholder="例: 佐藤先生"></div>
+        <div><label style="font-size:10.5px;">教員名</label><input type="text" id="edTeacher" style="width:100%;" placeholder="例: 担当教員"></div>
         <div><label style="font-size:10.5px;">重要マーク</label>
           <select id="edImp" style="width:100%;"><option value="">なし</option><option value="★">★</option><option value="!">!</option><option value="★重要">★重要</option></select>
         </div>
@@ -605,7 +600,7 @@ input[type=range]{accent-color:var(--pri);}
 
 <script>
 (() => {
-  const LS_KEY = 'wp_v26_gas_edition';
+  const LS_KEY = 'wp_v26_gas_edition_v2';
   const isGAS = () => typeof google !== 'undefined' && google.script && google.script.run;
   const callGas = (fn, ...args) => new Promise((resolve, reject) => {
     if (!isGAS()) return reject(new Error('NOT_GAS'));
@@ -640,7 +635,6 @@ input[type=range]{accent-color:var(--pri);}
 ↓ 徒歩
 ■大阪大学 豊中キャンパス`;
 
-  // v26 Flat Japanese Numbering Line Dictionary (10 SVG templates, zero photos)
   const BUILTIN_LINES = [
     { match:/御堂筋線/i, code:'M', color:'#E5171F', tpl:'circle-fill' },
     { match:/谷町線/i, code:'T', color:'#522886', tpl:'circle-fill' },
@@ -689,7 +683,6 @@ input[type=range]{accent-color:var(--pri);}
     { id:'double', name:'二重枠' }, { id:'minimal', name:'ミニマル' }, { id:'neo', name:'ネオブル' }
   ];
 
-  // Zero-CSS-leak SVG Vector Hatching (encoded data-URI)
   const HATCH_LIST = ['diag-r','diag-l','cross','dots','horiz','vert','grid','stripe'];
   function makeHatchSvgUri(pat) {
     const c = '%231e293b';
@@ -706,7 +699,10 @@ input[type=range]{accent-color:var(--pri);}
     return `url("data:image/svg+xml,${svgs[pat] || svgs['diag-r']}")`;
   }
 
-  // Flat SVG Numbering Icon Renderer (v26)
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
   function renderFlatLineIcon(leg) {
     if (leg.isWalk || leg.tpl === 'walk' || leg.tpl === 'line-only') return '';
     const col = leg.color || '#0284c7';
@@ -733,11 +729,6 @@ input[type=range]{accent-color:var(--pri);}
     return `<svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="${col}"/><text x="8" y="10.8" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#fff" font-family="Arial">${code}</text></svg>`;
   }
 
-  function escapeHtml(s) {
-    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-  }
-
-  // Japanese Holidays (2000-2099)
   function getJpHoliday(ds) {
     const [y, m, d] = ds.split('-').map(Number);
     const fix = {'1-1':'元日','2-11':'建国記念の日','2-23':'天皇誕生日','4-29':'昭和の日','5-3':'憲法記念日','5-4':'みどりの日','5-5':'こどもの日','8-11':'山の日','11-3':'文化の日','11-23':'勤労感謝の日'};
@@ -753,10 +744,8 @@ input[type=range]{accent-color:var(--pri);}
     const autumn = Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
     if (m === 3 && d === vernal) return '春分の日';
     if (m === 9 && d === autumn) return '秋分の日';
-    // Substitute holiday check (Monday after Sunday holiday)
     if (dow === 1) {
       const prev = new Date(y, m - 1, d - 1);
-      const ps = `${prev.getFullYear()}-${String(prev.getMonth()+1).padStart(2,'0')}-${String(prev.getDate()).padStart(2,'0')}`;
       if (fix[`${prev.getMonth()+1}-${prev.getDate()}`] || (prev.getMonth()+1===3&&prev.getDate()===vernal) || (prev.getMonth()+1===9&&prev.getDate()===autumn)) {
         return '振替休日';
       }
@@ -772,6 +761,11 @@ input[type=range]{accent-color:var(--pri);}
       if (b.match.test(name)) return b;
     }
     return { code:'', color:'#0284c7', tpl:'line-only', isWalk:false };
+  }
+
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   }
 
   function parseTransit(raw, customDict) {
@@ -834,16 +828,13 @@ input[type=range]{accent-color:var(--pri);}
     };
   }
 
-  function todayStr() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  }
-
   function defaultState() {
+    const tStr = todayStr();
     const ex1 = parseTransit(EX1, []);
     ex1.id = 'demo_ex1';
+    ex1.date = tStr;
     return {
-      currentDate: isGAS() ? todayStr() : '2027-01-17',
+      currentDate: tStr,
       view: 'week', mode: 'timeline', printPreview: false,
       gas: { readOnly:false, selectedCalIds:[], writeCalId:'', calendars:[], loadedStart:'', loadedEnd:'' },
       settings: {
@@ -854,7 +845,7 @@ input[type=range]{accent-color:var(--pri);}
         coord:'modern', theme:'cobalt', paperTex:'none', paperPrintWhite:true,
         fontBase:'"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif', padEv:3,
         cardStyle:'accent-l', overflow:'detail-first', shadow:'soft',
-        widgetPreset:'study', cdLabel:'共通テスト', cdDate:'2027-01-16', customField:'',
+        widgetPreset:'study', cdLabel:'目標日まで', cdDate:'2027-01-16', customField:'',
         colorMode:'color', hatchWhen:'always', paperOri:'landscape', margin:7, bindL:0, punch:'none', zoom:72
       },
       ttProfiles: {
@@ -872,11 +863,10 @@ input[type=range]{accent-color:var(--pri);}
         { keyword:'阪急バス', code:'', color:'#16a34a', tpl:'line-only' }
       ],
       widgets: {
-        focusGoal: '理論化学（電池・電気分解）と物理演習を仕上げる',
+        focusGoal: '今日の重点タスクとスケジュールを確認する',
         todos: [
-          { text:'重要問題集 電池・電気分解', done:false },
-          { text:'英語長文音読 2題', done:true },
-          { text:'出願書類チェック', done:false }
+          { text:'カレンダー同期の確認', done:false },
+          { text:'A4レイアウト・印刷確認', done:false }
         ],
         habits: [
           { name:'早起き', checks:[1,1,0,1,0,0,0] },
@@ -885,9 +875,8 @@ input[type=range]{accent-color:var(--pri);}
       },
       events: isGAS() ? [] : [
         ex1,
-        { id:'demo_lec1', type:'normal', title:'化学演習（理論・電池）', date:'2027-01-18', startTime:'08:50', endTime:'10:20', category:'lecture', location:'302教室', teacher:'高橋先生', importance:'★' },
-        { id:'demo_lec2', type:'normal', title:'物理特別講義', date:'2027-01-18', startTime:'10:35', endTime:'12:05', category:'study', location:'201教室', teacher:'佐藤講師' },
-        { id:'demo_lec3', type:'normal', title:'数学テストゼミ', date:'2027-01-19', startTime:'13:00', endTime:'14:30', category:'lecture', location:'大講義室', teacher:'鈴木先生' }
+        { id:'demo_lec1', type:'normal', title:'午前の演習', date:tStr, startTime:'09:00', endTime:'10:30', category:'lecture', location:'第1教室', teacher:'担当講師', importance:'★' },
+        { id:'demo_lec2', type:'normal', title:'午後の学習', date:tStr, startTime:'13:30', endTime:'15:00', category:'study', location:'自習室', teacher:'' }
       ]
     };
   }
@@ -902,6 +891,7 @@ input[type=range]{accent-color:var(--pri);}
       const p = JSON.parse(raw), d = defaultState();
       return {
         ...d, ...p,
+        currentDate: p.currentDate || d.currentDate,
         gas: { ...d.gas, ...(p.gas||{}) },
         settings: { ...d.settings, ...(p.settings||{}) },
         ttProfiles: { ...d.ttProfiles, ...(p.ttProfiles||{}) },
@@ -956,7 +946,6 @@ input[type=range]{accent-color:var(--pri);}
     b.textContent = text;
   }
 
-  // ===== GAS Cloud Sync Functions =====
   async function saveCloudConfigNow(silent = false) {
     if (!isGAS()) return showToast('ローカルモードのためブラウザに保存しました');
     const st = document.getElementById('cloudSaveStatus');
@@ -1037,6 +1026,7 @@ input[type=range]{accent-color:var(--pri);}
       }
     } catch (e) {
       setSyncBadge('ro', '⚠ 同期エラー');
+      document.getElementById('gasEnvInfo').textContent = '同期エラー: ' + e.message;
       showToast('同期エラー: ' + e.message);
     }
   }
@@ -1064,9 +1054,8 @@ input[type=range]{accent-color:var(--pri);}
     ).join('');
   }
 
-  // ===== Date & Layout Helpers =====
   function getDisplayDates() {
-    const [y,m,d] = state.currentDate.split('-').map(Number);
+    const [y,m,d] = (state.currentDate || todayStr()).split('-').map(Number);
     const base = new Date(y, m-1, d);
     const list = [];
     if (state.view === 'day') {
@@ -1219,7 +1208,6 @@ input[type=range]{accent-color:var(--pri);}
     </div>`;
   }
 
-  // ===== Main Render =====
   function renderAll() {
     const s = state.settings;
     const sheet = document.getElementById('a4Sheet');
@@ -1241,7 +1229,6 @@ input[type=range]{accent-color:var(--pri);}
     sheet.classList.toggle('has-bind-left', s.bindL > 0);
     sheet.classList.toggle('paper-white-print', state.printPreview && s.paperPrintWhite);
 
-    // Paper texture
     if (!state.printPreview || !s.paperPrintWhite) {
       if (s.paperTex === 'grid5') {
         sheet.style.backgroundColor = '#ffffff';
@@ -1260,7 +1247,6 @@ input[type=range]{accent-color:var(--pri);}
       }
     }
 
-    // Punch holes
     const pl = document.getElementById('punchLayer');
     if (s.punch === '2hole') {
       pl.innerHTML = `<div class="punch-hole" style="left:8mm;top:calc(50% - 40mm);"></div><div class="punch-hole" style="left:8mm;top:calc(50% + 40mm);"></div>`;
@@ -1275,7 +1261,6 @@ input[type=range]{accent-color:var(--pri);}
     const wk = getIsoWeek(d0);
     const wkTxt = s.wkNum === 'iso-w' ? `W${String(wk).padStart(2,'0')}` : (s.wkNum === 'iso-jp' ? `第${wk}週` : '');
 
-    // Countdown calculation
     let cdHtml = '';
     if (s.cdLabel && s.cdDate) {
       const diffD = Math.ceil((new Date(s.cdDate + 'T00:00:00') - new Date(todayStr() + 'T00:00:00')) / 86400000);
@@ -1286,14 +1271,12 @@ input[type=range]{accent-color:var(--pri);}
       ? `${d0.getFullYear()}年 ${d0.getMonth()+1}月`
       : `${d0.getFullYear()}年 ${d0.getMonth()+1}/${d0.getDate()} 〜 ${dLast.getMonth()+1}/${dLast.getDate()}`;
 
-    // Header 3 slots
     document.getElementById('shHead').innerHTML = `
       <div class="sh-slot"><span class="sh-title">${titleStr}</span>${wkTxt?`<span class="wk-badge">${wkTxt}</span>`:''}</div>
       <div class="sh-slot c">${cdHtml}</div>
       <div class="sh-slot r">${s.customField?`<span class="cf-pill">${escapeHtml(s.customField)}</span>`:''}</div>
     `;
 
-    // Main Grid (Month vs Timetable Matrix vs Time Grid)
     const pGrid = document.getElementById('pGrid');
     const dateSet = new Set(dates.map(x => x.ds));
     const visEvents = state.events.filter(e => dateSet.has(e.date));
@@ -1306,10 +1289,8 @@ input[type=range]{accent-color:var(--pri);}
       renderTimeAxisGrid(pGrid, dates, visEvents);
     }
 
-    // Bottom Widget Band (Group E)
     renderWidgetBand(visEvents, dates);
 
-    // Footer Meta Bar
     const isHatch = (s.colorMode === 'hatch') && (s.hatchWhen === 'always' || state.printPreview);
     const legendItems = [];
     const seen = new Set();
@@ -1350,7 +1331,6 @@ input[type=range]{accent-color:var(--pri);}
     const hasL = s.axisPos === 'left' || s.axisPos === 'both';
     const hasR = s.axisPos === 'right' || s.axisPos === 'both';
 
-    // 1. 3-tier fixed-height day headers
     let h = `<div class="grow dheads" style="grid-template-columns:${cols};">`;
     if (hasL) h += `<div class="tcorner">${s.wkNum!=='none'?'W'+getIsoWeek(dates[0].dt):'時間'}</div>`;
     dates.forEach(x => {
@@ -1361,7 +1341,6 @@ input[type=range]{accent-color:var(--pri);}
     if (hasR) h += `<div class="tcorner r-axis">時間</div>`;
     h += `</div>`;
 
-    // 2. Transit / All-day Dock Row
     const transits = visEvents.filter(e => e.type === 'transit');
     const allDays = visEvents.filter(e => e.isAllDay);
     if (s.trPlace === 'dock-top' || s.trPlace === 'both' || allDays.length) {
@@ -1379,7 +1358,6 @@ input[type=range]{accent-color:var(--pri);}
       h += `</div>`;
     }
 
-    // 3. Body
     const sH = Number(s.startH)||7, eH = Math.max(sH+4, Number(s.endH)||22), totH = eH - sH;
     const prof = state.ttProfiles[s.ttProf] || state.ttProfiles.normal;
 
@@ -1402,7 +1380,6 @@ input[type=range]{accent-color:var(--pri);}
         h += `<div class="hline" style="top:${p}%;border-top:1px solid var(--grid);"></div>`;
         h += `<div class="hline" style="top:${pHalf}%;border-top:1px dotted #e2e8f0;"></div>`;
       }
-      // Group B: Timetable overlay bands
       if (state.mode === 'overlay' && prof) {
         prof.periods.forEach(pr => {
           const [psH,psM] = pr.start.split(':').map(Number), [peH,peM] = pr.end.split(':').map(Number);
@@ -1413,7 +1390,6 @@ input[type=range]{accent-color:var(--pri);}
       }
 
       const dayEvs = visEvents.filter(e => e.date === x.ds && !e.isAllDay && !(e.type==='transit' && s.trPlace==='dock-top'));
-      // Overlap calculation
       const parsed = dayEvs.map(ev => {
         const [sh,sm] = (ev.startTime||'09:00').split(':').map(Number);
         const [eh,em] = (ev.endTime||'10:00').split(':').map(Number);
@@ -1469,7 +1445,7 @@ input[type=range]{accent-color:var(--pri);}
       }).join('')}</tr></thead><tbody>`;
       prof.periods.forEach((pr, idx) => {
         if (idx > 0 && (toMin(pr.start) - toMin(prof.periods[idx-1].end)) >= 30) {
-          h += `<tr class="tt-break"><td colspan="${dList.length+1}">☕ 休憩 / 昼休み (${prof.periods[idx-1].end}〜${pr.start})</td></tr>`;
+          h += `<tr class="tt-break"><td colspan="${dList.length+1}">☕ 休憩 (${prof.periods[idx-1].end}〜${pr.start})</td></tr>`;
         }
         h += `<tr><th>${escapeHtml(pr.label)}<div style="font-size:8px;color:#64748b;">${pr.start}-${pr.end}</div></th>`;
         dList.forEach(x => {
@@ -1527,14 +1503,14 @@ input[type=range]{accent-color:var(--pri);}
     const totFare = trEvs.reduce((a,b) => a + (Number(b.fare)||0), 0);
     const totMin = trEvs.reduce((a,b) => a + (Number(b.duration)||0), 0);
 
-    const todoHtml = `<div class="wbox"><div class="wbox-t"><span>☑ 今週のToDo（クリックで完了）</span></div>` +
+    const todoHtml = `<div class="wbox"><div class="wbox-t"><span>☑ ToDo</span></div>` +
       state.widgets.todos.map((t,i) => `<div class="todo-row ${t.done?'done':''}" data-todo="${i}"><span>${t.done?'☑':'☐'}</span><span>${escapeHtml(t.text)}</span></div>`).join('') + `</div>`;
     const goalHtml = `<div class="wbox"><div class="wbox-t"><span>🎯 重点目標</span></div><div id="wGoalEdit" contenteditable="true" style="outline:none;min-height:24px;">${escapeHtml(state.widgets.focusGoal)}</div></div>`;
-    const habHtml = `<div class="wbox"><div class="wbox-t"><span>🔥 ハビットトラッカー</span></div><table class="hab-tbl"><tr><th>項目</th>${dates.slice(0,7).map(x=>`<th>${getDowLabel(x.dow)}</th>`).join('')}</tr>` +
+    const habHtml = `<div class="wbox"><div class="wbox-t"><span>🔥 ハビット</span></div><table class="hab-tbl"><tr><th>項目</th>${dates.slice(0,7).map(x=>`<th>${getDowLabel(x.dow)}</th>`).join('')}</tr>` +
       state.widgets.habits.map((hb,hi) => `<tr><td style="text-align:left;">${escapeHtml(hb.name)}</td>${hb.checks.map((v,di)=>`<td data-hab="${hi}-${di}">${v?'●':'·'}</td>`).join('')}</tr>`).join('') + `</table></div>`;
-    const sumHtml = `<div class="wbox"><div class="wbox-t"><span>📊 週間サマリー</span></div>
+    const sumHtml = `<div class="wbox"><div class="wbox-t"><span>📊 サマリー</span></div>
       <div>予定合計: <b>${visEvents.length}件</b></div>
-      <div>移動回数: <b>${trEvs.length}件</b>（計 ${totMin}分 / <b>¥${totFare.toLocaleString()}</b>）</div>
+      <div>移動: <b>${trEvs.length}件</b>（${totMin}分 / <b>¥${totFare.toLocaleString()}</b>）</div>
     </div>`;
 
     if (pre === 'study') { wb.style.gridTemplateColumns = '1.2fr 1.2fr 1fr'; wb.innerHTML = goalHtml + todoHtml + sumHtml; }
@@ -1590,7 +1566,6 @@ input[type=range]{accent-color:var(--pri);}
       </div>`).join('');
   }
 
-  // ===== GAS-Safe Clean A4 Print Window =====
   function printA4Clean() {
     const wasPrev = state.printPreview;
     state.printPreview = true;
@@ -1623,7 +1598,6 @@ input[type=range]{accent-color:var(--pri);}
     renderAll();
   }
 
-  // ===== Edit Modal Logic =====
   let edId = null, edType = 'normal', edStations = [], edLegs = [], edPrevCalId = null;
 
   function openEvModal(ev = null, defDate = null, defStart = '09:00') {
@@ -1655,11 +1629,11 @@ input[type=range]{accent-color:var(--pri);}
     }
 
     edStations = ev?.stations ? JSON.parse(JSON.stringify(ev.stations)) : [
-      { name:'中津(地下鉄)', arrTime:'', depTime:'08:00', depPlatform:'1番線発', arrPlatform:'' },
-      { name:'梅田(地下鉄)', arrTime:'08:02', depTime:'', depPlatform:'', arrPlatform:'1番線着' }
+      { name:'出発地', arrTime:'', depTime:'08:00', depPlatform:'', arrPlatform:'' },
+      { name:'到着地', arrTime:'08:30', depTime:'', depPlatform:'', arrPlatform:'' }
     ];
     edLegs = ev?.legs ? JSON.parse(JSON.stringify(ev.legs)) : [
-      { lineName:'OsakaMetro御堂筋線', color:'#E5171F', code:'M', tpl:'circle-fill', isWalk:false }
+      { lineName:'路線名', color:'#0284c7', code:'', tpl:'line-only', isWalk:false }
     ];
     document.getElementById('btnDelEv').style.display = ev ? 'inline-flex' : 'none';
     setModalMode(edType);
@@ -1696,7 +1670,7 @@ input[type=range]{accent-color:var(--pri);}
           <option value="line-only" ${lg.tpl==='line-only'?'selected':''}>線のみ</option>
           <option value="walk" ${lg.tpl==='walk'?'selected':''}>徒歩点線</option>
         </select>
-        <button class="btn btn-lit btn-sm" data-wiki-col="${i}" title="Wikipediaからラインカラーのみ取得">🌐色</button>
+        <button class="btn btn-lit btn-sm" data-wiki-col="${i}" title="ラインカラー取得">🌐色</button>
       </div>` : '';
       return `<div style="border:1px solid var(--bd);border-radius:5px;padding:5px;background:#f8fafc;">
         <div style="display:grid;grid-template-columns:1.4fr 62px 62px .9fr .9fr 22px;gap:4px;">
@@ -1781,7 +1755,6 @@ input[type=range]{accent-color:var(--pri);}
     return cp;
   }
 
-  // ===== Bind Controls =====
   function syncControlsFromState() {
     const s = state.settings;
     const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
@@ -1830,7 +1803,6 @@ input[type=range]{accent-color:var(--pri);}
     document.getElementById('optPadEv').oninput = e => { state.settings.padEv = Number(e.target.value); saveState(); renderAll(); };
     document.getElementById('optZoom').oninput = e => { state.settings.zoom = Number(e.target.value); saveState(); applyZoom(); };
 
-    // Coordination presets
     document.getElementById('optCoord').onchange = e => {
       const v = e.target.value; state.settings.coord = v;
       if (v==='bujo') { state.settings.theme='slate'; state.settings.paperTex='dot5'; state.settings.cardStyle='outline'; }
@@ -1842,8 +1814,10 @@ input[type=range]{accent-color:var(--pri);}
       syncControlsFromState(); saveState(); renderAll();
     };
 
-    // Sidebar & Tabs
-    document.getElementById('btnSide').onclick = () => document.getElementById('sidebar').classList.toggle('collapsed');
+    document.getElementById('btnSide').onclick = () => {
+      document.getElementById('sidebar').classList.toggle('collapsed');
+      setTimeout(applyZoom, 220);
+    };
     document.querySelectorAll('.stab').forEach(b => b.onclick = () => {
       document.querySelectorAll('.stab').forEach(x => x.classList.remove('active'));
       b.classList.add('active');
@@ -1851,7 +1825,6 @@ input[type=range]{accent-color:var(--pri);}
       document.getElementById('tp-' + b.dataset.t).style.display = 'block';
     });
 
-    // Navigation & View/Mode
     const jump = days => {
       state.currentDate = shiftIso(state.currentDate, days);
       saveState(true); renderAll();
@@ -1871,10 +1844,9 @@ input[type=range]{accent-color:var(--pri);}
       b.classList.add('active'); state.mode = b.dataset.m; renderAll();
     });
 
-    // Fit, Preview, Print, Undo/Redo
     document.getElementById('btnFit').onclick = () => {
       const ca = document.getElementById('canvasArea'), a4 = document.getElementById('a4Sheet');
-      const z = Math.min(110, Math.max(45, Math.floor(((ca.clientWidth - 40) / a4.offsetWidth) * 100)));
+      const z = Math.min(115, Math.max(35, Math.floor(((ca.clientWidth - 36) / a4.offsetWidth) * 100)));
       state.settings.zoom = z; document.getElementById('optZoom').value = z; applyZoom();
     };
     document.getElementById('btnPreview').onclick = e => {
@@ -1896,7 +1868,6 @@ input[type=range]{accent-color:var(--pri);}
       if ((e.ctrlKey||e.metaKey) && e.key==='y') { e.preventDefault(); document.getElementById('btnRedo').click(); }
     });
 
-    // GAS Sync Controls
     document.getElementById('btnSyncNow').onclick = () => syncWithGoogleCalendar(true);
     document.getElementById('btnSyncPanel').onclick = () => syncWithGoogleCalendar(true);
     document.getElementById('btnCloudSave').onclick = () => saveCloudConfigNow(false);
@@ -1914,7 +1885,6 @@ input[type=range]{accent-color:var(--pri);}
       saveState(); syncWithGoogleCalendar(false);
     };
 
-    // Quick Transit Parse
     document.getElementById('btnEx1').onclick = () => { document.getElementById('quickPaste').value = EX1; };
     document.getElementById('btnQuickParse').onclick = () => {
       const p = parseTransit(document.getElementById('quickPaste').value, state.lineDict);
@@ -1924,7 +1894,6 @@ input[type=range]{accent-color:var(--pri);}
       saveEventObject(p);
     };
 
-    // Line Dictionary
     document.getElementById('btnAddLineDict').onclick = () => {
       state.lineDict.push({ keyword:'路線名', code:'', color:'#0284c7', tpl:'line-only' });
       saveState(); renderLineDictUI();
@@ -1938,7 +1907,6 @@ input[type=range]{accent-color:var(--pri);}
       state.lineDict.splice(Number(i), 1); saveState(); renderLineDictUI();
     };
 
-    // Modal Triggers
     document.getElementById('btnAdd').onclick = () => openEvModal(null);
     document.getElementById('btnCloseEvModal').onclick = () => document.getElementById('evModal').classList.remove('open');
     document.getElementById('btnCancelEv').onclick = () => document.getElementById('evModal').classList.remove('open');
@@ -2041,7 +2009,6 @@ input[type=range]{accent-color:var(--pri);}
       if (edId) deleteEventById(edId);
     };
 
-    // Timetable Profile Modal
     document.getElementById('btnEditTT').onclick = () => {
       const prof = state.ttProfiles[state.settings.ttProf];
       document.getElementById('ttModalBody').innerHTML = prof.periods.map((p,i) => `
@@ -2070,7 +2037,6 @@ input[type=range]{accent-color:var(--pri);}
     document.getElementById('btnCloseTT').onclick = () => document.getElementById('ttModal').classList.remove('open');
     document.getElementById('btnSaveTT').onclick = () => { document.getElementById('ttModal').classList.remove('open'); saveState(); renderAll(); };
 
-    // Canvas Delegated Clicks (Floating Actions, Quick-Add Popover, ToDo/Habit)
     let qPopCtx = { date:'', start:'09:00', dur:60 };
     document.addEventListener('click', e => {
       const cs = e.target.closest('[data-cs]');
@@ -2124,7 +2090,6 @@ input[type=range]{accent-color:var(--pri);}
       }
     });
 
-    // Quick-Add Popover events
     document.querySelectorAll('.qdur').forEach(b => b.onclick = () => {
       document.querySelectorAll('.qdur').forEach(x => x.classList.remove('active'));
       b.classList.add('active'); qPopCtx.dur = Number(b.dataset.d);
@@ -2148,12 +2113,10 @@ input[type=range]{accent-color:var(--pri);}
       openEvModal(null, qPopCtx.date, qPopCtx.start);
     };
 
-    // Focus Goal inline edit save
     document.addEventListener('blur', e => {
       if (e.target.id === 'wGoalEdit') { state.widgets.focusGoal = e.target.textContent.trim(); saveState(); }
     }, true);
 
-    // Group F: RFC5545 ICS & JSON Backup/Import
     document.getElementById('btnIcsExport').onclick = () => {
       const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v26//JP','X-WR-TIMEZONE:Asia/Tokyo'];
       state.events.forEach(ev => {
@@ -2188,7 +2151,6 @@ input[type=range]{accent-color:var(--pri);}
     document.getElementById('btnRecover').onclick = () => { localStorage.removeItem(LS_KEY); location.reload(); };
   }
 
-  // ===== Boot =====
   window.onerror = (msg) => {
     document.getElementById('errMsg').textContent = '実行エラー: ' + msg;
     document.getElementById('errBar').style.display = 'flex';

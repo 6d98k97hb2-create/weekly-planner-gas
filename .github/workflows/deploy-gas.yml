@@ -30,8 +30,14 @@ jobs:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
           SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
         run: |
-          printf '%s\n' "$CLASPRC_JSON" > ~/.clasprc.json
+          if printf '%s' "$CLASPRC_JSON" | grep -q '^[[:space:]]*{'; then
+            printf '%s\n' "$CLASPRC_JSON" > ~/.clasprc.json
+          else
+            printf '%s' "$CLASPRC_JSON" | tr -d '[:space:]' | base64 -d > ~/.clasprc.json
+          fi
+          node -e "JSON.parse(require('fs').readFileSync(process.env.HOME + '/.clasprc.json', 'utf8')); console.log('clasprc.json OK')"
           printf '{"scriptId":"%s","rootDir":"src"}\n' "$SCRIPT_ID" > .clasp.json
+          node -e "JSON.parse(require('fs').readFileSync('src/appsscript.json', 'utf8')); console.log('appsscript.json OK')"
 
       - name: Push code to GAS
         run: clasp push --force

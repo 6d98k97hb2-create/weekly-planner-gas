@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Weekly Planner A4 — v30 Cloud &amp; iPad Edition</title>
+<title>Weekly Planner A4 — v31 Cloud &amp; iPad Edition</title>
 <style id="dynPrint">@page{size:A4 landscape;margin:0;}</style>
 <style id="wp-core-style">
 :root{
@@ -84,6 +84,8 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
 .sw i::before{content:"";position:absolute;width:14px;height:14px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.14s;box-shadow:0 1px 2px rgba(0,0,0,.2);}
 .sw input:checked+i{background:var(--ac);}
 .sw input:checked+i::before{transform:translateX(14px);}
+.chk-pill{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:3px 7px;border:1px solid var(--bd);border-radius:6px;background:#fff;cursor:pointer;user-select:none;}
+.chk-pill input{margin:0;}
 .row-c{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid var(--bd);border-radius:7px;background:#fff;font-size:11px;}
 .dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
 .dropz{border:1.5px dashed #94a3b8;border-radius:8px;padding:9px 8px;text-align:center;font-size:11px;color:#475569;background:#f8fafc;cursor:pointer;}
@@ -131,6 +133,7 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
 .s-ttl{font-family:var(--f-hd,inherit);font-size:17px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
 .s-wn{font-size:10px;font-weight:800;padding:1px 7px;border-radius:99px;background:var(--s-ac,#2563eb);color:#fff;}
 .s-term-badge{font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(37,99,235,.12);color:var(--s-ac,#2563eb);border:1px solid rgba(37,99,235,.3);}
+.cd-wrap{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;}
 .cd-pill{font-size:10px;font-weight:800;padding:2px 7px;border-radius:5px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;white-space:nowrap;}
 .s-sub{font-family:var(--f-hd,inherit);font-size:10px;color:#475569;font-weight:600;margin-top:1px;}
 .s-body{flex:1;min-height:0;display:flex;flex-direction:column;}
@@ -161,7 +164,7 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
 .ax-t{position:absolute;left:0;right:0;text-align:right;padding-right:4px;font-family:var(--f-ax,inherit);font-size:9px;font-weight:700;color:#475569;transform:translateY(-50%);pointer-events:none;font-variant-numeric:tabular-nums;}
 .ax.r-side .ax-t{text-align:left;padding-right:0;padding-left:4px;}
 
-/* Dedicated Period Lane Column (v30) */
+/* Dedicated Period Lane Column */
 .pl-col{position:relative;background:#f8fafc;border-right:1px solid var(--s-gr,#cbd5e1);overflow:hidden;}
 .pl-col.r-side{border-right:none;border-left:1px solid var(--s-gr,#cbd5e1);}
 .pl-blk{position:absolute;left:2px;right:2px;border-radius:4px;padding:2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;pointer-events:none;line-height:1.15;}
@@ -176,6 +179,7 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
 .ttb-lbl{position:absolute;font-weight:800;padding:1px 4px;border-radius:3px;line-height:1.15;white-space:nowrap;pointer-events:none;}
 .ttb-wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;opacity:.14;letter-spacing:.06em;pointer-events:none;}
 .ttb-brk{position:absolute;left:0;right:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(-45deg,rgba(148,163,184,.12) 0 4px,transparent 4px 8px);border-top:1px dotted rgba(148,163,184,.45);border-bottom:1px dotted rgba(148,163,184,.45);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#64748b;}
+.tt-ex-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:7.5px;font-weight:700;color:#64748b;background:rgba(241,245,249,.9);border:1px solid #cbd5e1;border-radius:3px;padding:0 4px;pointer-events:none;z-index:2;white-space:nowrap;}
 
 /* Event Blocks */
 .ev{position:absolute;padding:var(--sp-epy,3px) 5px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;cursor:pointer;z-index:5;}
@@ -233,6 +237,7 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
 .ttt th{background:#f8fafc;font-size:10px;font-weight:800;text-align:center;}
 .ttt-brk td{background:#f1f5f9;text-align:center;font-size:8.5px;font-weight:700;color:#64748b;height:16px;padding:1px;}
 .ttt-slash{background:repeating-linear-gradient(-45deg,rgba(148,163,184,.16) 0 1px,transparent 1px 7px);}
+.ttt-off{background:#f8fafc;color:#94a3b8;text-align:center;vertical-align:middle!important;font-size:9px;font-weight:700;}
 
 /* Footer & Mini Calendar & Legend */
 .s-ft{display:flex;gap:8px;margin-top:6px;flex-shrink:0;align-items:stretch;font-family:var(--f-ft,inherit);}
@@ -366,7 +371,7 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
   </div>
 </div>
 
-<!-- Floating Action Bar (v28/v30) -->
+<!-- Floating Action Bar -->
 <div id="fbar" class="fbar">
   <select id="fbStyle" class="fb-sel" title="この予定だけのスタイル"></select>
   <span id="fbCols" style="display:inline-flex;gap:3px;align-items:center;"></span>
@@ -422,7 +427,7 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
       <div class="ctitle"><span>🚉 駅・のりば・路線</span><button type="button" id="eAddSt" class="btn btn-xs">＋ 駅追加</button></div>
       <div id="eStList" style="display:flex;flex-direction:column;gap:5px;"></div>
     </div>
-    <!-- Per-Event Custom Block Design (v28) -->
+    <!-- Per-Event Custom Block Design -->
     <details class="sec">
       <summary>🎨 この予定だけの個別ブロックデザイン</summary>
       <div class="sec-in">
@@ -471,8 +476,8 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
 </div></div>
 
 <!-- Term/Semester Period Manager Modal -->
-<div id="tmMbg" class="mbg"><div class="mdl" style="max-width:560px;">
-  <div class="m-h"><span>📚 ターム・学期別 時限プロファイル管理</span><button type="button" id="tmMX" class="btn btn-i btn-sm">✕</button></div>
+<div id="tmMbg" class="mbg"><div class="mdl" style="max-width:580px;">
+  <div class="m-h"><span>📚 ターム・学期別 時限＆土日祝無視設定</span><button type="button" id="tmMX" class="btn btn-i btn-sm">✕</button></div>
   <div class="m-b" id="tmBody"></div>
   <div class="m-f">
     <button type="button" id="tmAdd" class="btn btn-sm">＋ 新規ターム追加</button>
@@ -485,7 +490,7 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
 <script>
 (function(){
 'use strict';
-var SK='wp_v30_cloud_ipad', MM=3.7795275591;
+var SK='wp_v31_cloud_ipad', SK_PREV='wp_v30_cloud_ipad', MM=3.7795275591;
 
 window.onerror=function(msg){
   var b=document.getElementById('errBar');
@@ -709,8 +714,7 @@ var BUILTIN_LINES=[
 ];
 
 function matchLine(name,dict){
-  var raw=String(name||'');
-  var d=dict||[];
+  var raw=String(name||''),d=dict||[];
   for(var i=0;i<d.length;i++){if(d[i].kw&&raw.indexOf(d[i].kw)!==-1)return{s:d[i].s||'line-only',c:d[i].c||'',col:d[i].col||'#0284c7',w:d[i].s==='walk'};}
   for(var j=0;j<BUILTIN_LINES.length;j++){if(BUILTIN_LINES[j].m.test(raw))return BUILTIN_LINES[j];}
   return{s:'line-only',c:'',col:'#0284c7',w:false};
@@ -805,14 +809,17 @@ function getHol(ymdStr){
   return holCache[y][ymdStr]||'';
 }
 
-/* Default State */
+/* Default State (v31) */
 function defState(){
   var tStr=ymd(new Date());
   var ex1=parseTransit(EX1,[]);
   ex1.id='e_tr1';ex1.date='2026-12-08';
   return {
     view:'week',anchor:tStr,cvDays:5,
-    goalLabel:'目標日まで',goalDate:'2027-01-16',
+    countdowns:[
+      {id:'cd1',label:'共通テスト',date:'2027-01-16',on:true}
+    ],
+    ttExcludeDates:[],
     gas:{readOnly:false,selectedCalIds:[],writeCalId:'',calendars:[]},
     cals:[
       {id:'c1',name:'授業・ゼミ',color:'#2563eb',hatch:'pat-diag-r',vis:true},
@@ -822,16 +829,16 @@ function defState(){
     ],
     lineDict:[{kw:'阪急バス',s:'line-only',c:'',col:'#2e7d32'}],
     terms:[
-      {id:'t1',name:'1学期・春ターム',startDate:'2026-04-01',endDate:'2026-07-19',periods:[
+      {id:'t1',name:'1学期・春ターム',startDate:'2026-04-01',endDate:'2026-07-19',hideSat:false,hideSun:true,hideHol:true,periods:[
         {l:'1限',s:'08:50',e:'10:20'},{l:'2限',s:'10:35',e:'12:05'},{l:'3限',s:'13:00',e:'14:30'},{l:'4限',s:'14:45',e:'16:15'},{l:'5限',s:'16:30',e:'18:00'}
       ]},
-      {id:'t2',name:'夏期講習ターム',startDate:'2026-07-20',endDate:'2026-08-31',periods:[
+      {id:'t2',name:'夏期講習ターム',startDate:'2026-07-20',endDate:'2026-08-31',hideSat:false,hideSun:false,hideHol:false,periods:[
         {l:'1講',s:'09:00',e:'10:30'},{l:'2講',s:'10:45',e:'12:15'},{l:'3講',s:'13:15',e:'14:45'},{l:'4講',s:'15:00',e:'16:30'}
       ]},
-      {id:'t3',name:'2学期・秋冬ターム',startDate:'2026-09-01',endDate:'2026-12-20',periods:[
+      {id:'t3',name:'2学期・秋冬ターム',startDate:'2026-09-01',endDate:'2026-12-20',hideSat:false,hideSun:true,hideHol:true,periods:[
         {l:'1限',s:'09:00',e:'10:30'},{l:'2限',s:'10:50',e:'12:20'},{l:'3限',s:'13:10',e:'14:40'},{l:'4限',s:'14:55',e:'16:25'},{l:'5限',s:'16:40',e:'18:10'}
       ]},
-      {id:'t4',name:'冬期・直前ターム',startDate:'2026-12-21',endDate:'2027-03-31',periods:[
+      {id:'t4',name:'冬期・直前ターム',startDate:'2026-12-21',endDate:'2027-03-31',hideSat:false,hideSun:false,hideHol:false,periods:[
         {l:'1コマ',s:'09:30',e:'11:00'},{l:'2コマ',s:'11:15',e:'12:45'},{l:'3コマ',s:'13:45',e:'15:15'},{l:'4コマ',s:'15:30',e:'17:00'}
       ]}
     ],
@@ -850,16 +857,15 @@ function defState(){
     memos:{},
     v:{
       paper:'a4-land',ipadSafe:true,ipadSafeH:120,wallpaperMode:false,
+      cdShow:true,cdBasis:'today',
       ws:1,sh:7,eh:21,axPos:'left',wn:true,wkC:1,hol:true,holNm:true,ot:'auto',
       tmSt:'inline',dur:true,loc:true,memo:true,
       tc:true,tcPos:'meta',tNm:'full',tHon:'keep',tSp:true,iMode:'svg',
       tt:'overlay',termMode:'auto',termId:'t3',
-      /* v30 Hybrid Timetable Options (Dedicated Period Lane ON/OFF Separated) */
       hybLane:true,hybLanePos:'left',hybLaneW:54,
       hybBand:'soft-guide',hybLblFmt:'badge-tm',hybLblPos:'top-right',
       hybColor:'multi',hybCustomCol:'#2563eb',hybOp:12,hybBd:'dashed',hybFs:8.5,
-      hybBreak:true,hybHideWknd:false,hybPrintMono:true,
-      /* Transit Options (v27 Axis Expansion) */
+      hybBreak:true,hybPrintMono:true,
       trPlace:'both',trTime:'arr-dep',trPlat:'dep-only',trLeg:'flat-svg',trLn:true,trHead:true,
       trExpMode:'auto',trMinH:68,trDense:'smart',trFloat:true,
       fMemo:true,mCal:true
@@ -891,8 +897,21 @@ function save(skipH){
   try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}
 }
 function load(){
-  try{var r=localStorage.getItem(SK);return r?dMerge(defState(),JSON.parse(r)):defState();}
-  catch(e){return defState();}
+  try{
+    var r=localStorage.getItem(SK)||localStorage.getItem(SK_PREV);
+    if(!r)return defState();
+    var p=JSON.parse(r),def=defState(),m=dMerge(def,p);
+    /* Migrate legacy single goalLabel/goalDate to countdowns array */
+    if(!Array.isArray(p.countdowns)&&p.goalLabel&&p.goalDate){
+      m.countdowns=[{id:'cd1',label:p.goalLabel,date:p.goalDate,on:true}];
+    }
+    if(!Array.isArray(m.ttExcludeDates))m.ttExcludeDates=[];
+    /* Ensure per-term Sat/Sun/Hol flags exist */
+    m.terms=(m.terms||def.terms).map(function(t){
+      return Object.assign({hideSat:false,hideSun:true,hideHol:true},t);
+    });
+    return m;
+  }catch(e){return defState();}
 }
 function doUndo(){
   if(hist.length<=1)return;
@@ -901,7 +920,7 @@ function doUndo(){
   save(true);syncUI();renderAll();toast('元に戻しました');
 }
 
-/* Term Resolution */
+/* Term Resolution & Timetable Visibility Check (v31) */
 function getActiveTerm(dateStr){
   if(S.v.termMode==='manual'){
     return S.terms.find(function(t){return t.id===S.v.termId;})||S.terms[0];
@@ -913,8 +932,23 @@ function getActiveTerm(dateStr){
   }
   return S.terms[0];
 }
+function getExcludeEntry(dateStr){
+  var arr=S.ttExcludeDates||[];
+  for(var i=0;i<arr.length;i++){if(arr[i].date===dateStr)return arr[i];}
+  return null;
+}
+function getTimetableSkipReason(dateStr,dw,hol,term){
+  var ex=getExcludeEntry(dateStr);
+  if(ex)return ex.note||'除外日';
+  if(term){
+    if(hol&&term.hideHol)return '祝日';
+    if(dw===0&&term.hideSun)return '日曜';
+    if(dw===6&&term.hideSat)return '土曜';
+  }
+  return '';
+}
 
-/* Teacher Formatting (v27: 11 Honorifics + Extraction + Space) */
+/* Teacher Formatting */
 function splitTc(ev){
   if(ev.tc)return{t:ev.tc,b:ev.memo||''};
   if(!ev.memo)return{t:'',b:''};
@@ -965,7 +999,7 @@ function visDates(){
   return Array.from({length:7},function(_,i){return addD(st,i);});
 }
 
-/* Pure SVG Hatching Overlay (Zero CSS Text Leak) */
+/* Pure SVG Hatching Overlay */
 function svgHatchOverlay(patId){
   if(!patId)return '';
   return '<svg style="position:absolute;inset:0;width:100%;height:100%;opacity:.26;pointer-events:none;z-index:0;" aria-hidden="true"><rect width="100%" height="100%" fill="url(#'+patId+')"/></svg>';
@@ -977,7 +1011,7 @@ function texCss(t){
   return '';
 }
 
-/* Block Style (v28: Per-Event Override > Calendar > Global) */
+/* Block Style */
 function blkStyleObj(ev){
   var ci=Math.max(0,S.cals.findIndex(function(c){return c.id===ev.cal;}));
   var cal=S.cals[ci]||{color:'#2563eb',hatch:'pat-diag-r'};
@@ -1058,7 +1092,7 @@ function evInner(ev,rs,re){
   return '<div class="ev-in">'+tr+'<div class="ev-bd">'+bodyHtml+'</div></div>';
 }
 
-/* Transit Card Renderer (with v27 Auto/Manual Height Expansion) */
+/* Transit Card Renderer */
 function calcTransitAutoH(ev){
   var v=S.v,stCnt=(ev.stations||[]).length||2;
   var rows=Math.ceil(stCnt/(v.trDense==='compact'?4:3));
@@ -1091,7 +1125,7 @@ function renderTransitCard(ev,inGridStyle){
   return '<div class="'+cls+'" data-eid="'+ev.id+'" style="'+(inGridStyle||'')+'">'+(isH?svgHatchOverlay('pat-diag-l'):'')+'<div style="position:relative;z-index:1;">'+head+'<div class="tr-chain">'+chain+'</div></div></div>';
 }
 
-/* Hybrid Period Color Palette (v30) */
+/* Hybrid Period Color Palette */
 var HYB_MULTI=['#2563eb','#059669','#d97706','#7c3aed','#e11d48','#0284c7','#0d9488'];
 var HYB_WARM=['#b45309','#9a3412','#a16207','#7c2d12','#92400e','#854d0e'];
 function getHybColor(idx){
@@ -1168,10 +1202,16 @@ function renderSheet(){
   var ttl=S.view==='month'?(fD.getFullYear()+'年 '+(fD.getMonth()+1)+'月'):S.view==='day'?(fD.getFullYear()+'年 '+(fD.getMonth()+1)+'月'+fD.getDate()+'日（'+DOW[fD.getDay()]+'）'):(fD.getFullYear()+'年 '+(fD.getMonth()+1)+'/'+fD.getDate()+' – '+(lD.getMonth()+1)+'/'+lD.getDate());
   $('tbPeriod').textContent=ttl;
 
+  /* Countdown Pills (v31: ON/OFF + Multiple + Basis) */
   var cdHtml='';
-  if(S.goalLabel&&S.goalDate){
-    var diff=Math.ceil((pYmd(S.goalDate)-pYmd(ymd(new Date())))/864e5);
-    cdHtml='<span class="cd-pill">⏳ '+esc(S.goalLabel)+' あと'+diff+'日</span>';
+  if(v.cdShow&&Array.isArray(S.countdowns)){
+    var baseDt=v.cdBasis==='view'?pYmd(ymd(fD)):pYmd(ymd(new Date()));
+    var pills=S.countdowns.filter(function(c){return c.on&&c.date&&c.label;}).map(function(c){
+      var diff=Math.round((pYmd(c.date)-baseDt)/864e5);
+      var txt=diff>0?('あと'+diff+'日'):(diff===0?'当日！':(Math.abs(diff)+'日経過'));
+      return '<span class="cd-pill">⏳ '+esc(c.label)+' '+txt+'</span>';
+    });
+    if(pills.length)cdHtml='<div class="cd-wrap">'+pills.join('')+'</div>';
   }
 
   var body='';
@@ -1211,7 +1251,6 @@ function rTimeGrid(ds,evs,term){
     else b.mn.push({ev:ev,s:Math.max(s,sMin),e:Math.min(e,eMin),rs:s,re:e});
   });
 
-  /* Columns: Axis + Dedicated Period Lane (v30 Independent Switch) + Days */
   var hasAxL=v.axPos==='left'||v.axPos==='both',hasAxR=v.axPos==='right'||v.axPos==='both';
   var hasLane=(v.tt==='overlay'&&v.hybLane&&term&&term.periods&&term.periods.length);
   var laneL=hasLane&&v.hybLanePos==='left',laneR=hasLane&&v.hybLanePos==='right';
@@ -1286,15 +1325,20 @@ function rTimeGrid(ds,evs,term){
   if(laneL)h+=buildPeriodLane(false);
 
   ds.forEach(function(d,dIdx){
-    var ys=ymd(d),dw=d.getDay(),hl=v.hol?getHol(ys):'',bg=hl?'hol':dw===0?'sun':dw===6?'sat':'';
+    var ys=ymd(d),dw=d.getDay(),hl=getHol(ys),hlDisp=v.hol?hl:'',bg=hlDisp?'hol':dw===0?'sun':dw===6?'sat':'';
     h+='<div class="dc '+bg+'" data-dt="'+ys+'" data-sm="'+sMin+'" data-tm="'+tot+'">';
     for(var m=sMin+60;m<eMin;m+=60)h+='<div class="gl" style="top:'+(((m-sMin)/tot)*100)+'%;border-top:1px solid var(--s-gr,#cbd5e1);"></div>';
     for(var m2=sMin+30;m2<eMin;m2+=60)h+='<div class="gl" style="top:'+(((m2-sMin)/tot)*100)+'%;border-top:1px dashed rgba(148,163,184,.38);"></div>';
 
-    /* Hybrid Period Band Overlay (v30) */
-    var hideDay=v.hybHideWknd&&(dw===0||dw===6||!!hl);
-    if(v.tt==='overlay'&&v.hybBand!=='none'&&!hideDay&&term&&term.periods){
-      var ps=term.periods;
+    /* Hybrid Period Band Overlay with v31 Per-Term Sat/Sun/Hol & Exclude List */
+    var dayTerm=getActiveTerm(ys);
+    var skipReason=getTimetableSkipReason(ys,dw,hl,dayTerm);
+    var exEntry=getExcludeEntry(ys);
+    if(v.tt==='overlay'&&exEntry&&exEntry.note){
+      h+='<div class="tt-ex-tag">'+esc(exEntry.note)+'</div>';
+    }
+    if(v.tt==='overlay'&&v.hybBand!=='none'&&!skipReason&&dayTerm&&dayTerm.periods){
+      var ps=dayTerm.periods;
       ps.forEach(function(pr,idx){
         var psM=pTm(pr.s),peM=pTm(pr.e);if(peM<=sMin||psM>=eMin)return;
         var top=((Math.max(psM,sMin)-sMin)/tot)*100,ht=((Math.min(peM,eMin)-Math.max(psM,sMin))/tot)*100;
@@ -1389,7 +1433,13 @@ function rTTGrid(ds,evs,term){
     if(idx>0&&pTm(pr.s)-pTm(ps[idx-1].e)>=25)h+='<tr class="ttt-brk"><td colspan="'+(ds.length+1)+'">☕ 休憩 ('+ps[idx-1].e+'〜'+pr.s+')</td></tr>';
     h+='<tr><th style="vertical-align:middle;"><div>'+esc(pr.l)+'</div><div style="font-size:8px;color:#64748b;">'+pr.s+'–'+pr.e+'</div></th>';
     ds.forEach(function(d){
-      var ys=ymd(d),ms=evs.filter(function(e){return e.date===ys&&!e.all&&e.type!=='transit'&&pTm(e.s)<pTm(pr.e)&&pTm(e.e)>pTm(pr.s);});
+      var ys=ymd(d),dw=d.getDay(),hl=getHol(ys),dayTerm=getActiveTerm(ys);
+      var skip=getTimetableSkipReason(ys,dw,hl,dayTerm);
+      if(skip){
+        h+='<td class="ttt-off">'+(idx===0?esc(skip):'—')+'</td>';
+        return;
+      }
+      var ms=evs.filter(function(e){return e.date===ys&&!e.all&&e.type!=='transit'&&pTm(e.s)<pTm(pr.e)&&pTm(e.e)>pTm(pr.s);});
       if(!ms.length)h+='<td class="ttt-slash"></td>';
       else h+='<td>'+ms.map(function(ev){var st=blkStyleObj(ev);return '<div class="ev" data-eid="'+ev.id+'" style="position:relative;margin-bottom:3px;'+st.css+'">'+svgHatchOverlay(st.hatch)+evInner(ev)+'</div>';}).join('')+'</td>';
     });
@@ -1428,7 +1478,27 @@ function buildSidebar(){
     sec('🎨 マイ路線カラー辞書','<div id="ldList" style="display:flex;flex-direction:column;gap:4px;"></div><button type="button" id="bLdAdd" class="btn btn-xs">＋ 路線ルール追加</button>');
 
   $('p-disp').innerHTML=
-    sec('📌 ハイブリッド時限表示（v30）',
+    sec('⏳ 目標日カウントダウン（CD）設定',
+      sw('カウントダウンを表示（切替）','v.cdShow')+
+      '<div id="cdBox" class="subbox">'+
+        sel('カウント基準日','v.cdBasis',[['today','今日から起算'],['view','表示週の初日から起算']])+
+        '<div id="cdList" style="display:flex;flex-direction:column;gap:5px;"></div>'+
+        '<button type="button" id="bCdAdd" class="btn btn-xs">＋ 目標日を追加</button>'+
+      '</div>',true)+
+    sec('📚 ターム・学期別 時限＆土日祝無視設定',
+      '<div class="g2">'+sel('切替モード','v.termMode',[['auto','日付から自動判定'],['manual','手動選択']])+'<div><label class="lbl">手動ターム</label><select id="selTermMan" class="sel" data-b="v.termId"></select></div></div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span id="curTermLbl">適用中ターム</span><span style="font-size:9px;color:#64748b;">時間割を無視する日</span></div>'+
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;" id="curTermFlags"></div>'+
+      '</div>'+
+      '<button type="button" id="bTmMgr" class="btn btn-p btn-sm">⚙ 全ターム期間・時限・土日祝設定を編集</button>',true)+
+    sec('🚫 時間割を強制非表示にする日（除外日リスト）',
+      '<div class="subbox">'+
+        '<div class="g2"><div><label class="lbl">開始日（単日可）</label><input type="date" id="exStart" class="inp"></div><div><label class="lbl">終了日（範囲時）</label><input type="date" id="exEnd" class="inp"></div></div>'+
+        '<div style="display:flex;gap:5px;"><input id="exNote" class="inp" placeholder="理由メモ（例: 休校日・模試）" style="flex:1;"><button type="button" id="bExAdd" class="btn btn-p btn-sm">＋ 追加</button></div>'+
+      '</div>'+
+      '<div id="exList" style="display:flex;flex-direction:column;gap:4px;"></div>',true)+
+    sec('📌 ハイブリッド時限表示',
       sw('📌 専用時限レーン列を表示','v.hybLane')+
       '<div id="hybLaneBox" class="subbox"><div class="g2">'+
         sel('レーン配置','v.hybLanePos',[['left','時間軸の右隣'],['right','カレンダー右端']])+
@@ -1448,11 +1518,7 @@ function buildSidebar(){
       '</div>'+
       '<div class="g2">'+rng('帯の濃さ','v.hybOp',4,30,1,'%','i')+rng('文字サイズ','v.hybFs',7,12,0.5,'px','f')+'</div>'+
       sw('☕ 休み時間・昼休みハイライト','v.hybBreak')+
-      sw('土日・祝日の時限帯を隠す','v.hybHideWknd')+
-      sw('印刷時はモノクロ線画化','v.hybPrintMono'),true)+
-    sec('📚 ターム・学期別 時限設定',
-      '<div class="g2">'+sel('切替モード','v.termMode',[['auto','日付から自動判定'],['manual','手動選択']])+'<div><label class="lbl">手動ターム</label><select id="selTermMan" class="sel" data-b="v.termId"></select></div></div>'+
-      '<button type="button" id="bTmMgr" class="btn btn-p btn-sm">⚙ ターム期間・時限を編集</button>',true)+
+      sw('印刷時はモノクロ線画化','v.hybPrintMono'))+
     sec('📱 用紙サイズ・iPad壁紙＆時間軸',
       sel('用紙 / 画面サイズ','v.paper',paperOpts)+
       '<div id="ipadBox" class="subbox" style="display:none;">'+
@@ -1539,15 +1605,12 @@ function renderSlotFontBox(){
 }
 
 function renderPreviews(){
-  /* Block Live Preview */
   var sampleEv={id:'prev',cal:S.cals[0]?S.cals[0].id:'c1',title:'公大医進数学',s:'09:00',e:'10:30',loc:'302教室',tc:'高橋 健一先生',memo:'微積分の総合演習',imp:'★'};
   var st=blkStyleObj(sampleEv);
   var box=$('blkLiveBox');
   if(box)box.innerHTML='<div class="ev" style="position:relative;width:190px;min-height:54px;'+st.css+'">'+svgHatchOverlay(st.hatch)+evInner(sampleEv)+'</div>';
-  /* Teacher Preview */
   var tcOut=$('tcPrevOut');
   if(tcOut)tcOut.textContent=fmtTc('高橋 健一先生');
-  /* Font Mix Preview */
   var fm=$('fontMixPrev');
   if(fm){
     fm.style.fontFamily=buildFontCss(S.d.fEn,S.d.fJp,S.d.fLocal);
@@ -1555,8 +1618,46 @@ function renderPreviews(){
   }
 }
 
+/* Render v31 Dynamic Lists: Countdowns, Active Term Flags, Excluded Dates */
+function renderV31Lists(){
+  /* Countdowns */
+  var cdEl=$('cdList');
+  if(cdEl){
+    cdEl.innerHTML=(S.countdowns||[]).map(function(c,i){
+      return '<div style="display:grid;grid-template-columns:18px 1fr 102px 22px;gap:4px;align-items:center;">'+
+        '<input type="checkbox" data-cd="'+i+'" data-f="on" '+(c.on?'checked':'')+' title="この目標を表示">'+
+        '<input class="inp" data-cd="'+i+'" data-f="label" value="'+esc(c.label)+'" placeholder="目標名">'+
+        '<input type="date" class="inp" data-cd="'+i+'" data-f="date" value="'+esc(c.date)+'" style="padding:3px 4px;">'+
+        '<button type="button" class="btn btn-xs btn-d" data-cd-del="'+i+'">✕</button></div>';
+    }).join('');
+  }
+
+  /* Active Term Quick Sat/Sun/Hol Toggles */
+  var term=getActiveTerm(S.anchor);
+  if($('curTermLbl')&&term)$('curTermLbl').textContent='適用中: '+term.name;
+  var fl=$('curTermFlags');
+  if(fl&&term){
+    fl.innerHTML=
+      '<label class="chk-pill"><input type="checkbox" data-tf="hideSat" '+(term.hideSat?'checked':'')+'>土曜を無視</label>'+
+      '<label class="chk-pill"><input type="checkbox" data-tf="hideSun" '+(term.hideSun?'checked':'')+'>日曜を無視</label>'+
+      '<label class="chk-pill"><input type="checkbox" data-tf="hideHol" '+(term.hideHol?'checked':'')+'>祝日を無視</label>';
+  }
+
+  /* Excluded Dates List */
+  var exEl=$('exList');
+  if(exEl){
+    var list=(S.ttExcludeDates||[]).slice().sort(function(a,b){return a.date.localeCompare(b.date);});
+    if(!list.length){
+      exEl.innerHTML='<div style="font-size:10px;color:#64748b;">登録された除外日はありません（休校日・模試日などを登録できます）</div>';
+    }else{
+      exEl.innerHTML=list.map(function(it){
+        return '<div class="row-c" style="justify-content:space-between;padding:4px 7px;"><span><strong>'+esc(it.date)+'</strong>'+(it.note?' <span style="color:#64748b;">('+esc(it.note)+')</span>':'')+'</span><button type="button" class="btn btn-xs btn-d" data-ex-del="'+esc(it.date)+'">✕</button></div>';
+      }).join('');
+    }
+  }
+}
+
 function renderAll(){
-  /* Calendar List */
   var cl=$('calList');cl.innerHTML='';
   S.cals.forEach(function(c){
     var r=document.createElement('div');r.className='row-c';
@@ -1570,7 +1671,6 @@ function renderAll(){
     cl.appendChild(r);
   });
 
-  /* Custom Line Dictionary */
   var ld=$('ldList');
   if(ld){
     ld.innerHTML=(S.lineDict||[]).map(function(d,i){
@@ -1578,11 +1678,9 @@ function renderAll(){
     }).join('');
   }
 
-  /* Manual Term Selector */
   var tmSel=$('selTermMan');
   if(tmSel)tmSel.innerHTML=S.terms.map(function(t){return '<option value="'+t.id+'" '+(S.v.termId===t.id?'selected':'')+'>'+esc(t.name)+'</option>';}).join('');
 
-  /* Card Style Grid */
   var sg=$('stGrid');sg.innerHTML='';
   CARD_STYLES.forEach(function(cs){
     var d=document.createElement('div');d.className='st-chip'+(S.d.st===cs[0]?' on':'');d.textContent=cs[1];
@@ -1590,7 +1688,6 @@ function renderAll(){
     sg.appendChild(d);
   });
 
-  /* Theme Grid */
   var tg=$('thGrid');tg.innerHTML='';
   THEMES.forEach(function(t){
     var b=document.createElement('button');b.type='button';b.className='sw-btn'+(S.d.theme===t.id?' on':'');
@@ -1599,7 +1696,6 @@ function renderAll(){
     tg.appendChild(b);
   });
 
-  /* Eco Print List */
   var el=$('ecoList');el.innerHTML='';
   ECO.forEach(function(e){
     var b=document.createElement('button');b.type='button';b.className='eco-btn'+(S.p.eco===e[0]?' on':'');
@@ -1608,6 +1704,7 @@ function renderAll(){
     el.appendChild(b);
   });
 
+  renderV31Lists();
   renderSlotFontBox();
   renderPreviews();
   renderSheet();
@@ -1627,6 +1724,7 @@ function syncUI(){
   var ps=PAPER_SIZES[S.v.paper]||PAPER_SIZES['a4-land'];
   if($('ipadBox'))$('ipadBox').style.display=ps.ipad?'flex':'none';
   if($('hybLaneBox'))$('hybLaneBox').style.display=S.v.hybLane?'flex':'none';
+  if($('cdBox'))$('cdBox').style.display=S.v.cdShow?'flex':'none';
 }
 function setPP(on){ppMode=on;$('bPP').classList.toggle('btn-on',on);if($('bPP2'))$('bPP2').classList.toggle('btn-on',on);renderSheet();}
 
@@ -1682,7 +1780,7 @@ function openEvM(ev){
   $('evMbg').classList.add('on');
 }
 
-/* Term Manager Modal */
+/* Term Manager Modal (v31: Includes Per-Term Sat/Sun/Hol Ignore Checkboxes) */
 function renderTmModal(){
   $('tmBody').innerHTML=S.terms.map(function(t,ti){
     var pRows=t.periods.map(function(pr,pi){
@@ -1690,6 +1788,11 @@ function renderTmModal(){
     }).join('');
     return '<div class="subbox"><div style="display:flex;gap:5px;align-items:center;"><input class="inp" data-tm="'+ti+'" data-f="name" value="'+esc(t.name)+'" style="font-weight:700;flex:1;"><button type="button" class="btn btn-xs btn-d" data-tm-del="'+ti+'">削除</button></div>'+
       '<div class="g2"><div><label class="lbl">開始日</label><input type="date" class="inp" data-tm="'+ti+'" data-f="startDate" value="'+t.startDate+'"></div><div><label class="lbl">終了日</label><input type="date" class="inp" data-tm="'+ti+'" data-f="endDate" value="'+t.endDate+'"></div></div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span style="font-size:10px;font-weight:700;color:#475569;">時間割を無視:</span>'+
+        '<label class="chk-pill"><input type="checkbox" data-tmc="'+ti+'" data-f="hideSat" '+(t.hideSat?'checked':'')+'>土曜</label>'+
+        '<label class="chk-pill"><input type="checkbox" data-tmc="'+ti+'" data-f="hideSun" '+(t.hideSun?'checked':'')+'>日曜</label>'+
+        '<label class="chk-pill"><input type="checkbox" data-tmc="'+ti+'" data-f="hideHol" '+(t.hideHol?'checked':'')+'>祝日</label>'+
+      '</div>'+
       pRows+'<button type="button" class="btn btn-xs" data-tp-add="'+ti+'">＋ 時限を追加</button></div>';
   }).join('');
 }
@@ -1753,10 +1856,10 @@ function impIcs(txt,fn){
   save();renderAll();toast(cnt+'件の予定を読み込みました');
 }
 function expIcs(){
-  var ls=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v30//JP','X-WR-TIMEZONE:Asia/Tokyo'];
+  var ls=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v31//JP','X-WR-TIMEZONE:Asia/Tokyo'];
   S.evs.forEach(function(ev){
     var d=ev.date.replace(/-/g,'');
-    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v30','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
+    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v31','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
     if(ev.all)ls.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+ymd(addD(pYmd(ev.date),1)).replace(/-/g,''));
     else ls.push('DTSTART;TZID=Asia/Tokyo:'+d+'T'+(ev.s||'09:00').replace(':','')+'00','DTEND;TZID=Asia/Tokyo:'+d+'T'+(ev.e||'10:00').replace(':','')+'00');
     if(ev.loc)ls.push('LOCATION:'+ev.loc);
@@ -1764,7 +1867,7 @@ function expIcs(){
     ls.push('END:VEVENT');
   });
   ls.push('END:VCALENDAR');
-  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));a.download='weekly_planner_v30.ics';a.click();
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));a.download='weekly_planner_v31.ics';a.click();
   toast('.icsをエクスポートしました');
 }
 
@@ -1777,8 +1880,59 @@ function init(){
     var ev=(el.type==='checkbox'||el.tagName==='SELECT')?'change':'input';
     el.addEventListener(ev,function(){
       var ty=el.dataset.ty,val=el.type==='checkbox'?el.checked:(ty==='i'?parseInt(el.value,10):(ty==='f'?parseFloat(el.value):el.value));
-      sP(S,el.dataset.b,val);syncUI();save();renderPreviews();renderSheet();
+      sP(S,el.dataset.b,val);syncUI();save();renderV31Lists();renderPreviews();renderSheet();
     });
+  });
+
+  /* v31 Countdown Events */
+  $('bCdAdd').onclick=function(){
+    S.countdowns.push({id:uid('cd'),label:'新しい目標',date:S.anchor,on:true});
+    save();renderV31Lists();renderSheet();
+  };
+  $('cdList').addEventListener('input',function(e){
+    var i=e.target.dataset.cd;if(i===undefined)return;
+    var f=e.target.dataset.f;
+    S.countdowns[+i][f]=e.target.type==='checkbox'?e.target.checked:e.target.value;
+    save(true);renderSheet();
+  });
+  $('cdList').addEventListener('change',function(e){
+    var i=e.target.dataset.cd;if(i===undefined)return;
+    var f=e.target.dataset.f;
+    S.countdowns[+i][f]=e.target.type==='checkbox'?e.target.checked:e.target.value;
+    save();renderSheet();
+  });
+  $('cdList').addEventListener('click',function(e){
+    var i=e.target.dataset.cdDel;if(i===undefined)return;
+    S.countdowns.splice(+i,1);save();renderV31Lists();renderSheet();
+  });
+
+  /* v31 Active Term Quick Sat/Sun/Hol Toggles */
+  $('curTermFlags').addEventListener('change',function(e){
+    var f=e.target.dataset.tf;if(!f)return;
+    var term=getActiveTerm(S.anchor);if(!term)return;
+    term[f]=e.target.checked;save();renderSheet();
+  });
+
+  /* v31 Timetable Exclude Dates (Single or Range) */
+  $('bExAdd').onclick=function(){
+    var s=$('exStart').value,e=$('exEnd').value||s,note=$('exNote').value.trim();
+    if(!s){toast('日付を選択してください',true);return;}
+    if(e<s){var tmp=s;s=e;e=tmp;}
+    var cur=pYmd(s),end=pYmd(e),cnt=0;
+    while(cur<=end&&cnt<60){
+      var ds=ymd(cur);
+      var ex=getExcludeEntry(ds);
+      if(ex)ex.note=note||ex.note;
+      else S.ttExcludeDates.push({date:ds,note:note});
+      cur=addD(cur,1);cnt++;
+    }
+    $('exEnd').value='';$('exNote').value='';
+    save();renderV31Lists();renderSheet();toast(cnt+'日分を除外日に登録しました');
+  };
+  $('exList').addEventListener('click',function(e){
+    var ds=e.target.dataset.exDel;if(!ds)return;
+    S.ttExcludeDates=S.ttExcludeDates.filter(function(x){return x.date!==ds;});
+    save();renderV31Lists();renderSheet();
   });
 
   var togSb=function(){if(innerWidth<=900){$('sb').classList.toggle('mopen');$('dbd').classList.toggle('on');}else{$('sb').classList.toggle('shut');setTimeout(updZoom,200);}};
@@ -1789,9 +1943,9 @@ function init(){
   };});
   document.querySelectorAll('#vSeg button').forEach(function(b){b.onclick=function(){S.view=b.dataset.view;save();syncUI();renderSheet();};});
   document.querySelectorAll('#ttSeg button').forEach(function(b){b.onclick=function(){S.v.tt=b.dataset.tt;save();syncUI();renderSheet();};});
-  var step=function(d){var a=pYmd(S.anchor);S.anchor=S.view==='month'?ymd(new Date(a.getFullYear(),a.getMonth()+d,1)):ymd(addD(a,S.view==='day'?d:d*7));save();renderSheet();};
+  var step=function(d){var a=pYmd(S.anchor);S.anchor=S.view==='month'?ymd(new Date(a.getFullYear(),a.getMonth()+d,1)):ymd(addD(a,S.view==='day'?d:d*7));save();renderV31Lists();renderSheet();};
   $('bPrev').onclick=function(){step(-1);};$('bNext').onclick=function(){step(1);};
-  $('bToday').onclick=function(){S.anchor=ymd(new Date());save();renderSheet();};
+  $('bToday').onclick=function(){S.anchor=ymd(new Date());save();renderV31Lists();renderSheet();};
   $('bUndo').onclick=doUndo;
   $('bPP').onclick=$('bPP2').onclick=function(){setPP(!ppMode);};
   var doPrn=function(){prNow=true;renderSheet();setTimeout(function(){window.print();prNow=false;renderSheet();},60);};
@@ -1800,7 +1954,7 @@ function init(){
   $('bSync').onclick=$('bGasSync').onclick=syncGas;
   $('bCloudSav').onclick=function(){
     if(!isGAS()){toast('ローカルモードのためブラウザに保存済です');return;}
-    callGas('apiSaveCloudConfig',{settings:S.v,design:S.d,print:S.p,terms:S.terms,lineDict:S.lineDict}).then(function(){toast('☁ 設定をGoogleドライブへ保存しました');}).catch(function(e){toast('保存失敗: '+e,true);});
+    callGas('apiSaveCloudConfig',{settings:S.v,design:S.d,print:S.p,terms:S.terms,lineDict:S.lineDict,countdowns:S.countdowns,ttExcludeDates:S.ttExcludeDates}).then(function(){toast('☁ 設定をGoogleドライブへ保存しました');}).catch(function(e){toast('保存失敗: '+e,true);});
   };
 
   /* Transit Quick Parse & Line Dict */
@@ -1808,7 +1962,7 @@ function init(){
   $('bParseGo').onclick=function(){
     var tr=parseTransit($('qPaste').value,S.lineDict);
     if(!tr){toast('経路テキストを貼り付けてください',true);return;}
-    S.evs.push(tr);S.anchor=tr.date;save();renderSheet();toast('移動ルートを追加しました');
+    S.evs.push(tr);S.anchor=tr.date;save();renderV31Lists();renderSheet();toast('移動ルートを追加しました');
   };
   $('bLdAdd').onclick=function(){S.lineDict.push({kw:'新路線',s:'line-only',c:'',col:'#0284c7'});save();renderAll();};
   $('ldList').oninput=function(e){var i=e.target.dataset.ld;if(i===undefined)return;S.lineDict[+i][e.target.dataset.f]=e.target.value;save(true);};
@@ -1921,16 +2075,19 @@ function init(){
   /* Term Manager Modal */
   $('bTmMgr').onclick=function(){renderTmModal();$('tmMbg').classList.add('on');};
   $('tmMX').onclick=$('tmSav').onclick=function(){$('tmMbg').classList.remove('on');save();renderAll();};
-  $('tmAdd').onclick=function(){S.terms.push({id:uid('t'),name:'新ターム',startDate:'2026-09-01',endDate:'2026-12-31',periods:[{l:'1限',s:'09:00',e:'10:30'}]});renderTmModal();};
-  $('tmBody').oninput=function(e){
+  $('tmAdd').onclick=function(){S.terms.push({id:uid('t'),name:'新ターム',startDate:'2026-09-01',endDate:'2026-12-31',hideSat:false,hideSun:true,hideHol:true,periods:[{l:'1限',s:'09:00',e:'10:30'}]});renderTmModal();};
+  $('tmBody').addEventListener('input',function(e){
     if(e.target.dataset.tm!==undefined)S.terms[+e.target.dataset.tm][e.target.dataset.f]=e.target.value;
     if(e.target.dataset.tp!==undefined){var a=e.target.dataset.tp.split(':');S.terms[+a[0]].periods[+a[1]][e.target.dataset.f]=e.target.value;}
-  };
-  $('tmBody').onclick=function(e){
+  });
+  $('tmBody').addEventListener('change',function(e){
+    if(e.target.dataset.tmc!==undefined)S.terms[+e.target.dataset.tmc][e.target.dataset.f]=e.target.checked;
+  });
+  $('tmBody').addEventListener('click',function(e){
     if(e.target.dataset.tmDel!==undefined&&S.terms.length>1){S.terms.splice(+e.target.dataset.tmDel,1);renderTmModal();}
     if(e.target.dataset.tpAdd!==undefined){var ps=S.terms[+e.target.dataset.tpAdd].periods;ps.push({l:(ps.length+1)+'限',s:'16:30',e:'18:00'});renderTmModal();}
     if(e.target.dataset.tpDel!==undefined){var a=e.target.dataset.tpDel.split(':');S.terms[+a[0]].periods.splice(+a[1],1);renderTmModal();}
-  };
+  });
 
   /* ICS & JSON */
   var dics=$('icsD'),fics=$('icsF');
@@ -1940,7 +2097,7 @@ function init(){
   dics.ondrop=function(e){e.preventDefault();dics.classList.remove('over');var f=e.dataTransfer.files[0];if(f)f.text().then(function(t){impIcs(t,f.name);});};
   fics.onchange=function(){var f=fics.files[0];if(f)f.text().then(function(t){impIcs(t,f.name);});fics.value='';};
   $('bIcsEx').onclick=expIcs;
-  $('bJEx').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='weekly_planner_v30.json';a.click();};
+  $('bJEx').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='weekly_planner_v31.json';a.click();};
   $('bJIm').onclick=function(){$('jF').click();};
   $('jF').onchange=function(e){var f=e.target.files[0];if(f)f.text().then(function(t){try{S=dMerge(defState(),JSON.parse(t));save();syncUI();renderAll();toast('復元しました');}catch(x){toast('読込エラー',true);}});e.target.value='';};
   $('bReset').onclick=function(){S=defState();save();syncUI();renderAll();toast('初期化しました');};

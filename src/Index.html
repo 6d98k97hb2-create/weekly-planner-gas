@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Weekly Planner A4 — v31 Cloud &amp; iPad Edition</title>
+<title>Weekly Planner A4 — v32 Cloud &amp; iPad Edition</title>
 <style id="dynPrint">@page{size:A4 landscape;margin:0;}</style>
 <style id="wp-core-style">
 :root{
@@ -105,11 +105,13 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
 .eco-sw{width:26px;height:18px;border-radius:4px;border:1px solid #cbd5e1;flex-shrink:0;}
 .tc-prev{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;padding:5px 8px;font-size:10.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;}
 
-/* Stage & Zoom Bar */
+/* Stage & Zoom Bar & Bulk Bar */
 .stage{flex:1;min-width:0;height:100%;overflow:auto;background:#e2e8f0;position:relative;display:flex;flex-direction:column;align-items:center;padding:14px;-webkit-overflow-scrolling:touch;}
 .zbar{position:fixed;right:14px;bottom:14px;z-index:25;display:flex;align-items:center;gap:3px;background:rgba(255,255,255,.94);border:1px solid var(--bd);border-radius:99px;padding:3px 6px;box-shadow:0 4px 12px rgba(15,23,42,.1);}
 .zval{font-size:10.5px;font-weight:800;min-width:38px;text-align:center;}
 .scaler{position:relative;flex-shrink:0;}
+.bulk-bar{display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:120;background:#0f172a;color:#fff;padding:6px 12px;border-radius:99px;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(15,23,42,.35);font-size:11.5px;font-weight:700;}
+.bulk-bar.on{display:flex;}
 
 /* Sheet (A4 & iPad Wallpaper sizes) */
 .a4{position:relative;background:#fff;color:#0f172a;box-shadow:0 10px 28px rgba(15,23,42,.16);transform-origin:top left;display:flex;flex-direction:column;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
@@ -181,10 +183,12 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
 .ttb-brk{position:absolute;left:0;right:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(-45deg,rgba(148,163,184,.12) 0 4px,transparent 4px 8px);border-top:1px dotted rgba(148,163,184,.45);border-bottom:1px dotted rgba(148,163,184,.45);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#64748b;}
 .tt-ex-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:7.5px;font-weight:700;color:#64748b;background:rgba(241,245,249,.9);border:1px solid #cbd5e1;border-radius:3px;padding:0 4px;pointer-events:none;z-index:2;white-space:nowrap;}
 
-/* Event Blocks */
+/* Event Blocks & Bulk Selection State */
 .ev{position:absolute;padding:var(--sp-epy,3px) 5px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;cursor:pointer;z-index:5;}
 .ev:hover{filter:brightness(.97);z-index:25!important;}
 .ev.tb-m{justify-content:space-between;}
+.ev.bulk-sel,.lch.bulk-sel,.mce.bulk-sel,.tr-card.bulk-sel{outline:2.5px solid #2563eb!important;outline-offset:1px;z-index:22!important;}
+.bulk-chk{position:absolute;top:2px;right:2px;z-index:9;background:#2563eb;color:#fff;font-size:9px;font-weight:900;width:15px;height:15px;border-radius:4px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.3);}
 .ev-in{position:relative;z-index:1;display:flex;flex-direction:column;gap:var(--egap,1.5px);min-height:0;height:100%;}
 .ev-in>*+*{margin-top:var(--eneg,0px);}
 .ev-tr,.ev-br{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-shrink:0;}
@@ -263,13 +267,17 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
 .fb-btn:hover{background:var(--ac);}
 .fb-sel{background:#1e293b;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:4px;font-size:10px;padding:2px 4px;}
 
-/* Modals & Toasts */
+/* Modals & Bulk List */
 .mbg{position:fixed;inset:0;background:rgba(15,23,42,.48);z-index:150;display:none;align-items:center;justify-content:center;padding:12px;}
 .mbg.on{display:flex;}
-.mdl{background:#fff;border-radius:12px;width:100%;max-width:560px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(15,23,42,.28);overflow:hidden;}
+.mdl{background:#fff;border-radius:12px;width:100%;max-width:580px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(15,23,42,.28);overflow:hidden;}
 .m-h{padding:10px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;background:#f8fafc;}
 .m-b{padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;}
 .m-f{padding:9px 14px;border-top:1px solid var(--bd);background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.bulk-list{max-height:175px;overflow-y:auto;border:1px solid var(--bd);border-radius:7px;background:#fff;display:flex;flex-direction:column;}
+.bulk-row{display:flex;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid #f1f5f9;font-size:11px;cursor:pointer;}
+.bulk-row:last-child{border-bottom:none;}
+.bulk-row:hover{background:#f8fafc;}
 .toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:6px;pointer-events:none;}
 .toast{background:#0f172a;color:#fff;padding:7px 14px;border-radius:99px;font-size:11.5px;font-weight:700;box-shadow:0 8px 20px rgba(15,23,42,.22);}
 .toast.err{background:#dc2626;}
@@ -282,14 +290,14 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
 }
 @media print{
   html,body{height:auto;overflow:visible;background:#fff;}
-  .topbar,.sb,.zbar,.mbg,.toasts,.dbd,#errBar,.fbar{display:none!important;}
+  .topbar,.sb,.zbar,.mbg,.toasts,.dbd,#errBar,.fbar,.bulk-bar,.bulk-chk{display:none!important;}
   .shell,.main,.stage,.scaler{display:block!important;padding:0!important;margin:0!important;width:auto!important;height:auto!important;overflow:visible!important;background:#fff!important;}
   .a4{transform:none!important;box-shadow:none!important;margin:0!important;page-break-after:avoid;}
 }
 </style>
 </head>
 <body>
-<!-- Pure SVG Hatching Patterns (Zero CSS Text Leakage) -->
+<!-- Pure SVG Hatching Patterns -->
 <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
   <defs>
     <pattern id="pat-diag-r" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#1e293b" stroke-width="1.5"/></pattern>
@@ -336,6 +344,7 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
     </div>
     <div class="tb-g">
       <button type="button" id="bUndo" class="btn btn-i" title="元に戻す" disabled>↩</button>
+      <button type="button" id="bBulkMode" class="btn btn-sm" title="シート上で予定を複数選択">☑ 複数選択</button>
       <button type="button" id="bAddTop" class="btn btn-p">＋ 予定/移動</button>
       <button type="button" id="bPP" class="btn hm">👁 印刷確認</button>
       <button type="button" id="bPrint" class="btn">🖨 印刷</button>
@@ -371,7 +380,15 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
   </div>
 </div>
 
-<!-- Floating Action Bar -->
+<!-- Bulk Selection Floating Bar (v32) -->
+<div id="bulkBar" class="bulk-bar">
+  <span id="bulkCntLbl">0件選択中</span>
+  <button type="button" id="bBulkOpen" class="btn btn-p btn-sm">✎ 一括編集</button>
+  <button type="button" id="bBulkClr" class="btn btn-sm" style="color:#0f172a;">選択解除</button>
+  <button type="button" id="bBulkExit" class="btn btn-sm" style="color:#0f172a;">終了</button>
+</div>
+
+<!-- Single Event Floating Action Bar -->
 <div id="fbar" class="fbar">
   <select id="fbStyle" class="fb-sel" title="この予定だけのスタイル"></select>
   <span id="fbCols" style="display:inline-flex;gap:3px;align-items:center;"></span>
@@ -410,9 +427,9 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
     <div id="eNormBox" style="display:flex;flex-direction:column;gap:7px;">
       <div class="g2">
         <div><label class="lbl">場所・教室</label><input id="eLoc" class="inp" placeholder="302教室など"></div>
-        <div><label class="lbl">担当教員</label><input id="eTc" class="inp" placeholder="高橋 健一先生"></div>
+        <div><label class="lbl">担当教員</label><input id="eTc" class="inp" placeholder="川口 理志 / 高橋 健一先生"></div>
       </div>
-      <div><label class="lbl">メモ（"講師：〇〇" の自動分離にも対応）</label><textarea id="eMemo" class="ta"></textarea></div>
+      <div><label class="lbl">メモ（"講師：〇〇" や "川口　理志" の単独行を自動分離）</label><textarea id="eMemo" class="ta"></textarea></div>
     </div>
     <div id="eTranBox" style="display:none;flex-direction:column;gap:7px;">
       <div class="subbox">
@@ -427,7 +444,6 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
       <div class="ctitle"><span>🚉 駅・のりば・路線</span><button type="button" id="eAddSt" class="btn btn-xs">＋ 駅追加</button></div>
       <div id="eStList" style="display:flex;flex-direction:column;gap:5px;"></div>
     </div>
-    <!-- Per-Event Custom Block Design -->
     <details class="sec">
       <summary>🎨 この予定だけの個別ブロックデザイン</summary>
       <div class="sec-in">
@@ -454,6 +470,88 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
     <div style="display:flex;gap:6px;">
       <button type="button" id="eCan" class="btn">キャンセル</button>
       <button type="button" id="eSav" class="btn btn-p">保存</button>
+    </div>
+  </div>
+</div></div>
+
+<!-- Bulk Edit Modal (v32) -->
+<div id="bulkMbg" class="mbg"><div class="mdl" style="max-width:620px;">
+  <div class="m-h"><span>☑ 予定の複数一括編集（授業名⇔講師対応）</span><button type="button" id="bmMX" class="btn btn-i btn-sm">✕</button></div>
+  <div class="m-b">
+    <div class="subbox">
+      <div class="g2">
+        <input id="bmQ" class="inp" placeholder="🔍 授業名・場所・メモで絞り込み...">
+        <select id="bmCalF" class="sel"></select>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <label class="chk-pill"><input type="checkbox" id="bmNoTc">講師未設定のみ</label>
+          <label class="chk-pill"><input type="checkbox" id="bmVisOnly">表示期間のみ</label>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button type="button" id="bmSelAll" class="btn btn-xs">表示中を全選択</button>
+          <button type="button" id="bmSelNone" class="btn btn-xs">選択解除</button>
+        </div>
+      </div>
+      <div id="bmList" class="bulk-list"></div>
+      <div id="bmStat" style="font-size:10.5px;font-weight:700;color:#2563eb;"></div>
+    </div>
+
+    <div class="subbox">
+      <div class="ctitle"><span>一括変更する項目（「変更しない」は元の値を維持）</span></div>
+      <div class="g2">
+        <div>
+          <label class="lbl">担当教員の変更方式</label>
+          <select id="bmTcAct" class="sel">
+            <option value="keep">変更しない</option>
+            <option value="set">指定の講師名に統一</option>
+            <option value="map-fill">授業名対応表から補完（空欄のみ）</option>
+            <option value="map-over">授業名対応表で上書き</option>
+            <option value="clear">講師名をクリア</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">統一する講師名（指定時）</label>
+          <input id="bmTcVal" class="inp" placeholder="例: 川口 理志">
+        </div>
+      </div>
+      <div class="g2">
+        <div>
+          <label class="lbl">場所・教室</label>
+          <div style="display:flex;gap:4px;">
+            <select id="bmLocAct" class="sel" style="width:94px;"><option value="keep">変更なし</option><option value="set">統一</option><option value="clear">クリア</option></select>
+            <input id="bmLocVal" class="inp" placeholder="302教室">
+          </div>
+        </div>
+        <div>
+          <label class="lbl">所属カレンダー</label>
+          <select id="bmCalSet" class="sel"></select>
+        </div>
+      </div>
+      <div class="g3">
+        <div>
+          <label class="lbl">重要マーク</label>
+          <select id="bmImpSet" class="sel"><option value="__keep__">変更しない</option><option value="">なし</option><option value="★">★</option><option value="!">!</option><option value="★重要">★重要</option></select>
+        </div>
+        <div>
+          <label class="lbl">個別ブロックデザイン</label>
+          <select id="bmStSet" class="sel"></select>
+        </div>
+        <div>
+          <label class="lbl">個別カラー</label>
+          <div style="display:flex;gap:3px;">
+            <select id="bmColAct" class="sel" style="width:74px;"><option value="keep">なし</option><option value="set">指定</option><option value="clear">解除</option></select>
+            <input type="color" id="bmColVal" value="#2563eb" style="flex:1;">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="m-f">
+    <button type="button" id="bmDel" class="btn btn-d btn-sm">🗑 選択を一括削除</button>
+    <div style="display:flex;gap:6px;">
+      <button type="button" id="bmCan" class="btn btn-sm">閉じる</button>
+      <button type="button" id="bmApply" class="btn btn-p btn-sm">⚡ 選択予定へ一括適用</button>
     </div>
   </div>
 </div></div>
@@ -490,7 +588,7 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:2px 0;cursor:pointer;
 <script>
 (function(){
 'use strict';
-var SK='wp_v31_cloud_ipad', SK_PREV='wp_v30_cloud_ipad', MM=3.7795275591;
+var SK='wp_v32_cloud_ipad', SK_PREV='wp_v31_cloud_ipad', MM=3.7795275591;
 
 window.onerror=function(msg){
   var b=document.getElementById('errBar');
@@ -541,7 +639,7 @@ function callGas(fn){
 }
 function setSyncPill(cls,txt){var el=$('syncPill');if(el){el.className='sync-pill '+cls;el.textContent=txt;}}
 
-/* Master Data: Paper Sizes (A4 + iPad Wallpapers) */
+/* Master Data */
 var PAPER_SIZES={
   'a4-land':{nm:'A4 横向き (297×210mm)',w:1122,h:793,page:'A4 landscape',ipad:false},
   'a4-port':{nm:'A4 縦向き (210×297mm)',w:793,h:1122,page:'A4 portrait',ipad:false},
@@ -555,7 +653,6 @@ var PAPER_SIZES={
   'ipadmini-port':{nm:'iPad mini 壁紙 縦 (1488×2266)',w:744,h:1133,page:'197mm 300mm',ipad:true}
 };
 
-/* Fonts: Full-width Japanese (36) + Half-width Latin/Num (27) */
 var JP_FONTS=[
   ['hiragino','ヒラギノ角ゴ ProN','"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif',''],
   ['yugothic','游ゴシック','"Yu Gothic","YuGothic",sans-serif',''],
@@ -809,7 +906,7 @@ function getHol(ymdStr){
   return holCache[y][ymdStr]||'';
 }
 
-/* Default State (v31) */
+/* Default State (v32) */
 function defState(){
   var tStr=ymd(new Date());
   var ex1=parseTransit(EX1,[]);
@@ -820,6 +917,10 @@ function defState(){
       {id:'cd1',label:'共通テスト',date:'2027-01-16',on:true}
     ],
     ttExcludeDates:[],
+    subjectTeachers:[
+      {id:'st1',subject:'公大医進数学',teacher:'高橋 健一先生',match:'partial'},
+      {id:'st2',subject:'公大医進英語',teacher:'佐藤 陽子先生',match:'partial'}
+    ],
     gas:{readOnly:false,selectedCalIds:[],writeCalId:'',calendars:[]},
     cals:[
       {id:'c1',name:'授業・ゼミ',color:'#2563eb',hatch:'pat-diag-r',vis:true},
@@ -844,10 +945,10 @@ function defState(){
     ],
     evs:isGAS()?[]:[
       ex1,
-      {id:'e1',type:'normal',cal:'c1',title:'公大医進数学',date:'2026-12-07',s:'09:00',e:'10:30',all:false,loc:'302教室',tc:'高橋 健一先生',memo:'微積分の総合演習',imp:'★'},
+      {id:'e1',type:'normal',cal:'c1',title:'公大医進数学',date:'2026-12-07',s:'09:00',e:'10:30',all:false,loc:'302教室',tc:'',memo:'川口　理志\n微積分の総合演習',imp:'★'},
       {id:'e2',type:'normal',cal:'c1',title:'物理（電磁気）',date:'2026-12-07',s:'10:50',e:'12:20',all:false,loc:'204教室',tc:'鈴木 美咲講師',memo:'コンデンサー回路確認'},
       {id:'e3',type:'normal',cal:'c2',title:'化学：理論演習',date:'2026-12-08',s:'09:00',e:'10:30',all:false,loc:'自習室A',tc:'',memo:'重要問題集 p.84-91'},
-      {id:'e4',type:'normal',cal:'c1',title:'公大医進英語',date:'2026-12-08',s:'13:10',e:'14:40',all:false,loc:'301教室',tc:'佐藤 陽子先生',memo:'自由英作文添削'},
+      {id:'e4',type:'normal',cal:'c1',title:'公大医進英語',date:'2026-12-08',s:'13:10',e:'14:40',all:false,loc:'301教室',tc:'',memo:'自由英作文添削'},
       {id:'e5',type:'normal',cal:'c3',title:'共テゼミ 数学ⅠA',date:'2026-12-09',s:'13:10',e:'14:40',all:false,loc:'大講義室',tc:'田中 誠教授',memo:'本番形式70分＋解説',imp:'★重要',stOv:'solid'},
       {id:'e6',type:'normal',cal:'c2',title:'面談・出願確認',date:'2026-12-09',s:'13:40',e:'14:40',all:false,loc:'チューター室',tc:'',memo:'重複予定の並列表示確認'},
       {id:'e7',type:'normal',cal:'c2',title:'英語長文・過去問',date:'2026-12-10',s:'10:50',e:'12:20',all:false,loc:'自習室B',tc:'',memo:'2025年度 本試'},
@@ -860,7 +961,7 @@ function defState(){
       cdShow:true,cdBasis:'today',
       ws:1,sh:7,eh:21,axPos:'left',wn:true,wkC:1,hol:true,holNm:true,ot:'auto',
       tmSt:'inline',dur:true,loc:true,memo:true,
-      tc:true,tcPos:'meta',tNm:'full',tHon:'keep',tSp:true,iMode:'svg',
+      tc:true,tcBareName:true,tcMapAuto:true,tcPos:'meta',tNm:'full',tHon:'keep',tSp:true,iMode:'svg',
       tt:'overlay',termMode:'auto',termId:'t3',
       hybLane:true,hybLanePos:'left',hybLaneW:54,
       hybBand:'soft-guide',hybLblFmt:'badge-tm',hybLblPos:'top-right',
@@ -888,6 +989,8 @@ function defState(){
 }
 
 var S, hist=[], mZoom=null, ppMode=false, prNow=false, selEvId=null;
+var bulkMode=false, bulkSel=new Set();
+
 function save(skipH){
   if(!skipH){
     var j=JSON.stringify(S);
@@ -898,18 +1001,15 @@ function save(skipH){
 }
 function load(){
   try{
-    var r=localStorage.getItem(SK)||localStorage.getItem(SK_PREV);
+    var r=localStorage.getItem(SK)||localStorage.getItem(SK_PREV)||localStorage.getItem('wp_v30_cloud_ipad');
     if(!r)return defState();
     var p=JSON.parse(r),def=defState(),m=dMerge(def,p);
-    /* Migrate legacy single goalLabel/goalDate to countdowns array */
     if(!Array.isArray(p.countdowns)&&p.goalLabel&&p.goalDate){
       m.countdowns=[{id:'cd1',label:p.goalLabel,date:p.goalDate,on:true}];
     }
     if(!Array.isArray(m.ttExcludeDates))m.ttExcludeDates=[];
-    /* Ensure per-term Sat/Sun/Hol flags exist */
-    m.terms=(m.terms||def.terms).map(function(t){
-      return Object.assign({hideSat:false,hideSun:true,hideHol:true},t);
-    });
+    if(!Array.isArray(m.subjectTeachers))m.subjectTeachers=def.subjectTeachers;
+    m.terms=(m.terms||def.terms).map(function(t){return Object.assign({hideSat:false,hideSun:true,hideHol:true},t);});
     return m;
   }catch(e){return defState();}
 }
@@ -920,7 +1020,7 @@ function doUndo(){
   save(true);syncUI();renderAll();toast('元に戻しました');
 }
 
-/* Term Resolution & Timetable Visibility Check (v31) */
+/* Term Resolution & Timetable Visibility Check */
 function getActiveTerm(dateStr){
   if(S.v.termMode==='manual'){
     return S.terms.find(function(t){return t.id===S.v.termId;})||S.terms[0];
@@ -948,17 +1048,43 @@ function getTimetableSkipReason(dateStr,dw,hol,term){
   return '';
 }
 
-/* Teacher Formatting */
-function splitTc(ev){
-  if(ev.tc)return{t:ev.tc,b:ev.memo||''};
-  if(!ev.memo)return{t:'',b:''};
-  var t='',r=[];
-  String(ev.memo).split(/\r?\n/).forEach(function(l){
-    var m=l.trim().match(/^(?:講師|担当|教員|先生)\s*[：:]\s*(.+)$/);
-    if(m&&!t)t=m[1].trim();else r.push(l);
-  });
+/* Subject -> Teacher Mapping & Bare-Name Recognition (v32) */
+var NON_NAME_RE=/教室|講義|自習|演習|対策|模試|ゼミ|番線|キャンパス|高校|大学|予備校|確認|提出|締切|復習|予習|問題集|ホーム|号館|階|テスト|試験|面談|出願|過去問|課題|補講|休講|移動|徒歩|電車|バス|時間|分|円/;
+var BARE_NAME_RE=/^([一-龥々ヶァ-ヶー]{1,5})[\s　]+([一-龥々ヶぁ-んァ-ヶー]{1,5})(?:先生|講師|准教授|教授|教諭|氏|さん|様|T)?$/;
+
+function findMappedTeacher(title){
+  var t=String(title||'').trim();
+  if(!t||!Array.isArray(S.subjectTeachers))return '';
+  for(var i=0;i<S.subjectTeachers.length;i++){
+    var m=S.subjectTeachers[i];
+    if(!m.subject||!m.teacher)continue;
+    if(m.match==='exact'){if(t===m.subject.trim())return m.teacher.trim();}
+    else{if(t.indexOf(m.subject.trim())!==-1)return m.teacher.trim();}
+  }
+  return '';
+}
+
+function splitTc(ev,skipMap){
+  var t=ev.tc?String(ev.tc).trim():'',r=[];
+  if(ev.memo){
+    String(ev.memo).split(/\r?\n/).forEach(function(line){
+      var tr=line.trim();
+      if(!t&&tr){
+        var m=tr.match(/^(?:講師|担当|教員|先生)\s*[：:]\s*(.+)$/);
+        if(m){t=m[1].trim();return;}
+        if(S.v.tcBareName&&BARE_NAME_RE.test(tr)&&!NON_NAME_RE.test(tr)){
+          t=tr;return;
+        }
+      }
+      r.push(line);
+    });
+  }
+  if(!t&&!skipMap&&S.v.tcMapAuto){
+    t=findMappedTeacher(ev.title);
+  }
   return{t:t,b:r.join('\n').trim()};
 }
+
 function fmtTc(raw){
   if(!raw)return '';
   var b=raw.trim(),m=b.match(/(先生|講師|准教授|教授|教諭|氏|さん|様|T)$/),oh=m?m[1]:'',st=m?b.slice(0,-oh.length).trim():b;
@@ -1082,14 +1208,15 @@ function evInner(ev,rs,re){
   var impEl=ev.imp?('<span class="ev-imp">'+esc(ev.imp)+'</span>'):'';
   var tRow='<div class="ev-t" style="font-size:'+sz+'px;">'+impEl+esc(ev.title)+(v.tcPos==='title'&&tcEl?' '+tcEl:'')+'</div>';
   var bodyHtml=tRow+(v.tcPos==='sub'?tcEl:'')+locEl+(v.tcPos==='meta'?tcEl:'')+mEl;
+  var chk=(bulkMode&&bulkSel.has(ev.id))?'<div class="bulk-chk">✓</div>':'';
 
   if(v.tmSt==='top-bottom'&&!ev.all){
-    return '<div class="ev-in"><div class="ev-tr"><span class="ev-tm" style="font-size:'+msz+'px;">'+fTm(sM)+' '+dur+'</span></div><div class="ev-bd">'+bodyHtml+'</div><div class="ev-br"><span class="ev-tm" style="font-size:'+msz+'px;">'+fTm(eM)+'</span></div></div>';
+    return chk+'<div class="ev-in"><div class="ev-tr"><span class="ev-tm" style="font-size:'+msz+'px;">'+fTm(sM)+' '+dur+'</span></div><div class="ev-bd">'+bodyHtml+'</div><div class="ev-br"><span class="ev-tm" style="font-size:'+msz+'px;">'+fTm(eM)+'</span></div></div>';
   }
   var tm='';
   if(!ev.all&&v.tmSt!=='hidden')tm=v.tmSt==='start-only'?fTm(sM):(fTm(sM)+'–'+fTm(eM));
   var tr=(tm||dur)?('<div class="ev-tr"><span class="ev-tm" style="font-size:'+msz+'px;">'+tm+'</span><span class="ev-tm" style="font-size:'+msz+'px;opacity:.82;">'+dur+'</span></div>'):'';
-  return '<div class="ev-in">'+tr+'<div class="ev-bd">'+bodyHtml+'</div></div>';
+  return chk+'<div class="ev-in">'+tr+'<div class="ev-bd">'+bodyHtml+'</div></div>';
 }
 
 /* Transit Card Renderer */
@@ -1121,8 +1248,9 @@ function renderTransitCard(ev,inGridStyle){
     }
   });
   var head=v.trHead?('<div class="tr-head"><span>🚃 '+esc(ev.s)+'⇒'+esc(ev.e)+' ('+(ev.dur||0)+'分)</span>'+(ev.fare?'<span class="tr-fare">¥'+Number(ev.fare).toLocaleString()+'</span>':'')+'</div>'):'';
-  var cls='tr-card'+(inGridStyle?' in-grid':'')+(inGridStyle&&v.trFloat?' float-shadow':'')+(v.trDense==='compact'?' compact':'');
-  return '<div class="'+cls+'" data-eid="'+ev.id+'" style="'+(inGridStyle||'')+'">'+(isH?svgHatchOverlay('pat-diag-l'):'')+'<div style="position:relative;z-index:1;">'+head+'<div class="tr-chain">'+chain+'</div></div></div>';
+  var isSel=bulkMode&&bulkSel.has(ev.id);
+  var cls='tr-card'+(inGridStyle?' in-grid':'')+(inGridStyle&&v.trFloat?' float-shadow':'')+(v.trDense==='compact'?' compact':'')+(isSel?' bulk-sel':'');
+  return '<div class="'+cls+'" data-eid="'+ev.id+'" style="'+(inGridStyle||'')+'">'+(isSel?'<div class="bulk-chk">✓</div>':'')+(isH?svgHatchOverlay('pat-diag-l'):'')+'<div style="position:relative;z-index:1;">'+head+'<div class="tr-chain">'+chain+'</div></div></div>';
 }
 
 /* Hybrid Period Color Palette */
@@ -1202,7 +1330,6 @@ function renderSheet(){
   var ttl=S.view==='month'?(fD.getFullYear()+'年 '+(fD.getMonth()+1)+'月'):S.view==='day'?(fD.getFullYear()+'年 '+(fD.getMonth()+1)+'月'+fD.getDate()+'日（'+DOW[fD.getDay()]+'）'):(fD.getFullYear()+'年 '+(fD.getMonth()+1)+'/'+fD.getDate()+' – '+(lD.getMonth()+1)+'/'+lD.getDate());
   $('tbPeriod').textContent=ttl;
 
-  /* Countdown Pills (v31: ON/OFF + Multiple + Basis) */
   var cdHtml='';
   if(v.cdShow&&Array.isArray(S.countdowns)){
     var baseDt=v.cdBasis==='view'?pYmd(ymd(fD)):pYmd(ymd(new Date()));
@@ -1280,7 +1407,7 @@ function rTimeGrid(ds,evs,term){
     if(laneL)h+='<div class="cc"></div>';
     ds.forEach(function(d){
       var b=by[ymd(d)];
-      h+='<div class="lc">'+b.ad.map(function(ev){var st=blkStyleObj(ev);return '<div class="lch" data-eid="'+ev.id+'" style="'+st.css+'">'+svgHatchOverlay(st.hatch)+'<span style="position:relative;z-index:1;">'+esc(ev.title)+'</span></div>';}).join('')+b.tr.map(function(tr){return renderTransitCard(tr,'');}).join('')+'</div>';
+      h+='<div class="lc">'+b.ad.map(function(ev){var st=blkStyleObj(ev),isS=bulkMode&&bulkSel.has(ev.id);return '<div class="lch'+(isS?' bulk-sel':'')+'" data-eid="'+ev.id+'" style="'+st.css+'">'+svgHatchOverlay(st.hatch)+'<span style="position:relative;z-index:1;">'+esc(ev.title)+'</span></div>';}).join('')+b.tr.map(function(tr){return renderTransitCard(tr,'');}).join('')+'</div>';
     });
     if(laneR)h+='<div class="cc r-side"></div>';
     if(hasAxR)h+='<div class="cc r-side"></div>';
@@ -1290,7 +1417,7 @@ function rTimeGrid(ds,evs,term){
     h+='<div class="gr">';
     if(hasAxL)h+='<div class="cc">〜'+p2(v.sh)+':00</div>';
     if(laneL)h+='<div class="cc"></div>';
-    ds.forEach(function(d){h+='<div class="lc">'+by[ymd(d)].er.map(function(it){var st=blkStyleObj(it.ev);return '<div class="lch" data-eid="'+it.ev.id+'" style="'+st.css+'">'+fTm(it.rs)+' '+esc(it.ev.title)+'</div>';}).join('')+'</div>';});
+    ds.forEach(function(d){h+='<div class="lc">'+by[ymd(d)].er.map(function(it){var st=blkStyleObj(it.ev),isS=bulkMode&&bulkSel.has(it.ev.id);return '<div class="lch'+(isS?' bulk-sel':'')+'" data-eid="'+it.ev.id+'" style="'+st.css+'">'+fTm(it.rs)+' '+esc(it.ev.title)+'</div>';}).join('')+'</div>';});
     if(laneR)h+='<div class="cc r-side"></div>';
     if(hasAxR)h+='<div class="cc r-side"></div>';
     h+='</div>';
@@ -1330,7 +1457,6 @@ function rTimeGrid(ds,evs,term){
     for(var m=sMin+60;m<eMin;m+=60)h+='<div class="gl" style="top:'+(((m-sMin)/tot)*100)+'%;border-top:1px solid var(--s-gr,#cbd5e1);"></div>';
     for(var m2=sMin+30;m2<eMin;m2+=60)h+='<div class="gl" style="top:'+(((m2-sMin)/tot)*100)+'%;border-top:1px dashed rgba(148,163,184,.38);"></div>';
 
-    /* Hybrid Period Band Overlay with v31 Per-Term Sat/Sun/Hol & Exclude List */
     var dayTerm=getActiveTerm(ys);
     var skipReason=getTimetableSkipReason(ys,dw,hl,dayTerm);
     var exEntry=getExcludeEntry(ys);
@@ -1381,8 +1507,8 @@ function rTimeGrid(ds,evs,term){
         else if(v.trExpMode==='manual')hCss='min-height:'+(Number(v.trMinH)||68)+'px;height:auto;';
         h+=renderTransitCard(it.ev,'top:'+top+'%;'+hCss+'left:'+it.l+';width:'+it.w+';');
       }else{
-        var st=blkStyleObj(it.ev);
-        h+='<div class="ev '+(v.tmSt==='top-bottom'?'tb-m':'')+'" data-eid="'+it.ev.id+'" style="top:'+top+'%;height:'+ht+'%;left:'+it.l+';width:'+it.w+';'+st.css+'">'+svgHatchOverlay(st.hatch)+evInner(it.ev,it.rs,it.re)+'</div>';
+        var st=blkStyleObj(it.ev),isS=bulkMode&&bulkSel.has(it.ev.id);
+        h+='<div class="ev '+(v.tmSt==='top-bottom'?'tb-m':'')+(isS?' bulk-sel':'')+'" data-eid="'+it.ev.id+'" style="top:'+top+'%;height:'+ht+'%;left:'+it.l+';width:'+it.w+';'+st.css+'">'+svgHatchOverlay(st.hatch)+evInner(it.ev,it.rs,it.re)+'</div>';
       }
     });
     h+='</div>';
@@ -1396,7 +1522,7 @@ function rTimeGrid(ds,evs,term){
     h+='<div class="gr" style="border-top:1px solid var(--s-gr,#cbd5e1);border-bottom:none;">';
     if(hasAxL)h+='<div class="cc">'+fTm(eMin)+'〜</div>';
     if(laneL)h+='<div class="cc"></div>';
-    ds.forEach(function(d){h+='<div class="lc">'+by[ymd(d)].lt.map(function(it){var st=blkStyleObj(it.ev);return '<div class="lch" data-eid="'+it.ev.id+'" style="'+st.css+'">'+fTm(it.rs)+' '+esc(it.ev.title)+'</div>';}).join('')+'</div>';});
+    ds.forEach(function(d){h+='<div class="lc">'+by[ymd(d)].lt.map(function(it){var st=blkStyleObj(it.ev),isS=bulkMode&&bulkSel.has(it.ev.id);return '<div class="lch'+(isS?' bulk-sel':'')+'" data-eid="'+it.ev.id+'" style="'+st.css+'">'+fTm(it.rs)+' '+esc(it.ev.title)+'</div>';}).join('')+'</div>';});
     if(laneR)h+='<div class="cc r-side"></div>';
     if(hasAxR)h+='<div class="cc r-side"></div>';
     h+='</div>';
@@ -1416,7 +1542,7 @@ function rMonth(evs){
   for(var i=0;i<7;i++){var dw=(ws+i)%7;h+='<div class="dh '+(dw===0?'sun':dw===6?'sat':'')+'" style="padding:2px;"><div class="dh-dow">'+DOW[dw]+'</div></div>';}
   for(var j=0;j<42;j++){
     var dt=addD(st,j),ys=ymd(dt),dw=dt.getDay(),hl=S.v.hol?getHol(ys):'',es=evs.filter(function(e){return e.date===ys;}).sort(function(x,z){return pTm(x.s)-pTm(z.s);});
-    h+='<div class="mc '+(dt.getMonth()!==m?'om':'')+' '+(hl?'hol':dw===0?'sun':dw===6?'sat':'')+'" data-mdt="'+ys+'"><div class="mch"><span style="'+(ys===tod?'background:var(--s-ac);color:#fff;padding:0 5px;border-radius:99px;':'')+'">'+dt.getDate()+'</span><span style="font-size:8px;color:#be123c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(hl)+'</span></div>'+es.slice(0,4).map(function(ev){var stO=blkStyleObj(ev);return '<div class="mce" data-eid="'+ev.id+'" style="'+stO.css+'">'+(ev.type==='transit'?'🚃':(ev.all?'':ev.s+' '))+esc(ev.title)+'</div>';}).join('')+(es.length>4?'<div style="font-size:8px;color:#64748b;font-weight:700;">+'+(es.length-4)+'件</div>':'')+'</div>';
+    h+='<div class="mc '+(dt.getMonth()!==m?'om':'')+' '+(hl?'hol':dw===0?'sun':dw===6?'sat':'')+'" data-mdt="'+ys+'"><div class="mch"><span style="'+(ys===tod?'background:var(--s-ac);color:#fff;padding:0 5px;border-radius:99px;':'')+'">'+dt.getDate()+'</span><span style="font-size:8px;color:#be123c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(hl)+'</span></div>'+es.slice(0,4).map(function(ev){var stO=blkStyleObj(ev),isS=bulkMode&&bulkSel.has(ev.id);return '<div class="mce'+(isS?' bulk-sel':'')+'" data-eid="'+ev.id+'" style="'+stO.css+'">'+(ev.type==='transit'?'🚃':(ev.all?'':ev.s+' '))+esc(ev.title)+'</div>';}).join('')+(es.length>4?'<div style="font-size:8px;color:#64748b;font-weight:700;">+'+(es.length-4)+'件</div>':'')+'</div>';
   }
   return h+'</div>';
 }
@@ -1435,13 +1561,10 @@ function rTTGrid(ds,evs,term){
     ds.forEach(function(d){
       var ys=ymd(d),dw=d.getDay(),hl=getHol(ys),dayTerm=getActiveTerm(ys);
       var skip=getTimetableSkipReason(ys,dw,hl,dayTerm);
-      if(skip){
-        h+='<td class="ttt-off">'+(idx===0?esc(skip):'—')+'</td>';
-        return;
-      }
+      if(skip){h+='<td class="ttt-off">'+(idx===0?esc(skip):'—')+'</td>';return;}
       var ms=evs.filter(function(e){return e.date===ys&&!e.all&&e.type!=='transit'&&pTm(e.s)<pTm(pr.e)&&pTm(e.e)>pTm(pr.s);});
       if(!ms.length)h+='<td class="ttt-slash"></td>';
-      else h+='<td>'+ms.map(function(ev){var st=blkStyleObj(ev);return '<div class="ev" data-eid="'+ev.id+'" style="position:relative;margin-bottom:3px;'+st.css+'">'+svgHatchOverlay(st.hatch)+evInner(ev)+'</div>';}).join('')+'</td>';
+      else h+='<td>'+ms.map(function(ev){var st=blkStyleObj(ev),isS=bulkMode&&bulkSel.has(ev.id);return '<div class="ev'+(isS?' bulk-sel':'')+'" data-eid="'+ev.id+'" style="position:relative;margin-bottom:3px;'+st.css+'">'+svgHatchOverlay(st.hatch)+evInner(ev)+'</div>';}).join('')+'</td>';
     });
     h+='</tr>';
   });
@@ -1470,11 +1593,19 @@ function buildSidebar(){
   var paperOpts=Object.keys(PAPER_SIZES).map(function(k){return[k,PAPER_SIZES[k].nm];});
 
   $('p-ev').innerHTML=
-    '<div class="card"><div class="g2"><button type="button" id="bAdd" class="btn btn-p">＋ 予定/移動を追加</button><button type="button" id="bCalAdd" class="btn">＋ カレンダー</button></div></div>'+
+    '<div class="card">'+
+      '<div class="g2"><button type="button" id="bAdd" class="btn btn-p">＋ 予定/移動を追加</button><button type="button" id="bCalAdd" class="btn">＋ カレンダー</button></div>'+
+      '<button type="button" id="bOpenBulk" class="btn btn-sm">☑ 予定を複数一括編集（絞り込み可）</button>'+
+    '</div>'+
+    sec('🗂 カレンダー一覧（Google同期・色・網掛け）','<div id="calList" style="display:flex;flex-direction:column;gap:5px;"></div>',true)+
+    sec('📖 授業名 ⇔ 講師名 対応表（v32）',
+      sw('表示・同期時に授業名から自動補完','v.tcMapAuto')+
+      '<div id="stMapList" style="display:flex;flex-direction:column;gap:4px;"></div>'+
+      '<div class="g2"><button type="button" id="bStAdd" class="btn btn-xs">＋ 対応を追加</button><button type="button" id="bStExtract" class="btn btn-xs">📥 予定から自動抽出</button></div>'+
+      '<div class="g2"><button type="button" id="bStApplyFill" class="btn btn-p btn-xs">⚡ 空欄へ一括適用</button><button type="button" id="bStApplyOver" class="btn btn-xs">↻ 上書き一括適用</button></div>',true)+
     sec('📋 乗換案内テキスト一発取込',
       '<textarea id="qPaste" class="ta" rows="3" placeholder="乗換案内アプリの経路コピーを貼付..."></textarea>'+
-      '<div class="g2"><button type="button" id="bEx1" class="btn btn-sm">例1を読込</button><button type="button" id="bParseGo" class="btn btn-p btn-sm">⚡ 解析して追加</button></div>',true)+
-    sec('🗂 カレンダー一覧（色・網掛け）','<div id="calList" style="display:flex;flex-direction:column;gap:5px;"></div>',true)+
+      '<div class="g2"><button type="button" id="bEx1" class="btn btn-sm">例1を読込</button><button type="button" id="bParseGo" class="btn btn-p btn-sm">⚡ 解析して追加</button></div>')+
     sec('🎨 マイ路線カラー辞書','<div id="ldList" style="display:flex;flex-direction:column;gap:4px;"></div><button type="button" id="bLdAdd" class="btn btn-xs">＋ 路線ルール追加</button>');
 
   $('p-disp').innerHTML=
@@ -1497,7 +1628,7 @@ function buildSidebar(){
         '<div class="g2"><div><label class="lbl">開始日（単日可）</label><input type="date" id="exStart" class="inp"></div><div><label class="lbl">終了日（範囲時）</label><input type="date" id="exEnd" class="inp"></div></div>'+
         '<div style="display:flex;gap:5px;"><input id="exNote" class="inp" placeholder="理由メモ（例: 休校日・模試）" style="flex:1;"><button type="button" id="bExAdd" class="btn btn-p btn-sm">＋ 追加</button></div>'+
       '</div>'+
-      '<div id="exList" style="display:flex;flex-direction:column;gap:4px;"></div>',true)+
+      '<div id="exList" style="display:flex;flex-direction:column;gap:4px;"></div>')+
     sec('📌 ハイブリッド時限表示',
       sw('📌 専用時限レーン列を表示','v.hybLane')+
       '<div id="hybLaneBox" class="subbox"><div class="g2">'+
@@ -1519,19 +1650,10 @@ function buildSidebar(){
       '<div class="g2">'+rng('帯の濃さ','v.hybOp',4,30,1,'%','i')+rng('文字サイズ','v.hybFs',7,12,0.5,'px','f')+'</div>'+
       sw('☕ 休み時間・昼休みハイライト','v.hybBreak')+
       sw('印刷時はモノクロ線画化','v.hybPrintMono'))+
-    sec('📱 用紙サイズ・iPad壁紙＆時間軸',
-      sel('用紙 / 画面サイズ','v.paper',paperOpts)+
-      '<div id="ipadBox" class="subbox" style="display:none;">'+
-        sw('🔒 ロック画面の時計スペース確保','v.ipadSafe')+
-        rng('セーフエリア高さ','v.ipadSafeH',60,220,10,'px','i')+
-        sw('🖼 壁紙モード（余白・ガイド非表示）','v.wallpaperMode')+
-      '</div>'+
-      '<div class="g2">'+sel('週の開始曜日','v.ws',[[1,'月曜'],[0,'日曜'],[6,'土曜']],'i')+sel('時間軸位置','v.axPos',[['left','左のみ'],['right','右のみ'],['both','両側'],['none','非表示']])+'</div>'+
-      '<div class="g2">'+sel('表示開始','v.sh',hrsS,'i')+sel('表示終了(29時迄)','v.eh',hrsE,'i')+'</div>'+
-      '<div class="g2">'+sel('土日列幅圧縮','v.wkC',[[1,'100%'],[0.75,'75%'],[0.55,'55%']],'f')+sel('時間外スペース','v.ot',[['auto','自動表示'],['hide','非表示']])+'</div>'+
-      sw('週番号を表示','v.wn')+sw('日本の祝日・祝日名を表示','v.hol')+sw('下部メモ欄を表示','v.fMemo')+sw('ミニ月間カレンダーを表示','v.mCal'))+
-    sec('👤 教員名・敬称（11種）＆表示項目',
-      '<div class="tc-prev"><span>高橋 健一先生 →</span><strong id="tcPrevOut"></strong></div>'+
+    sec('👤 教員名・敬称（11種）＆自動認識',
+      '<div class="tc-prev"><span>川口　理志 →</span><strong id="tcPrevOut"></strong></div>'+
+      sw('メモの氏名単独行（例: 川口　理志）を自動認識','v.tcBareName')+
+      sw('授業名対応表から自動で講師名を補完','v.tcMapAuto')+
       '<div class="g2">'+
         sel('表示位置','v.tcPos',[['meta','メタ行'],['title','タイトル横'],['sub','タイトル下'],['none','非表示']])+
         sel('氏名抽出','v.tNm',[['full','フルネーム'],['surname','苗字のみ'],['initial','苗字＋イニシャル']])+
@@ -1543,7 +1665,18 @@ function buildSidebar(){
       ])+
       sw('苗字と敬称の間にスペースを入れる','v.tSp')+
       '<div class="g2">'+sel('時刻スタイル','v.tmSt',[['inline','横並び'],['top-bottom','上端・下端'],['start-only','開始のみ'],['hidden','非表示']])+sel('アイコン','v.iMode',[['svg','モノクロSVG'],['text','テキスト記号'],['emoji','絵文字'],['none','なし']])+'</div>'+
-      sw('所要時間(分)を表示','v.dur')+sw('場所を表示','v.loc')+sw('メモを表示','v.memo'))+
+      sw('所要時間(分)を表示','v.dur')+sw('場所を表示','v.loc')+sw('メモを表示','v.memo'),true)+
+    sec('📱 用紙サイズ・iPad壁紙＆時間軸',
+      sel('用紙 / 画面サイズ','v.paper',paperOpts)+
+      '<div id="ipadBox" class="subbox" style="display:none;">'+
+        sw('🔒 ロック画面の時計スペース確保','v.ipadSafe')+
+        rng('セーフエリア高さ','v.ipadSafeH',60,220,10,'px','i')+
+        sw('🖼 壁紙モード（余白・ガイド非表示）','v.wallpaperMode')+
+      '</div>'+
+      '<div class="g2">'+sel('週の開始曜日','v.ws',[[1,'月曜'],[0,'日曜'],[6,'土曜']],'i')+sel('時間軸位置','v.axPos',[['left','左のみ'],['right','右のみ'],['both','両側'],['none','非表示']])+'</div>'+
+      '<div class="g2">'+sel('表示開始','v.sh',hrsS,'i')+sel('表示終了(29時迄)','v.eh',hrsE,'i')+'</div>'+
+      '<div class="g2">'+sel('土日列幅圧縮','v.wkC',[[1,'100%'],[0.75,'75%'],[0.55,'55%']],'f')+sel('時間外スペース','v.ot',[['auto','自動表示'],['hide','非表示']])+'</div>'+
+      sw('週番号を表示','v.wn')+sw('日本の祝日・祝日名を表示','v.hol')+sw('下部メモ欄を表示','v.fMemo')+sw('ミニ月間カレンダーを表示','v.mCal'))+
     sec('🚃 移動ルート表示・軸内自動/手動拡張',
       sel('表示配置','v.trPlace',[['both','上部レーン＋時間軸内'],['dock-top','上部レーンのみ'],['grid','時間軸内のみ']])+
       '<div class="g2">'+sel('軸内高さモード','v.trExpMode',[['auto','自動拡張（推奨）'],['manual','手動最小高さ'],['strict','時間比例']])+sel('表示密度','v.trDense',[['smart','標準'],['compact','コンパクト']])+'</div>'+
@@ -1605,12 +1738,12 @@ function renderSlotFontBox(){
 }
 
 function renderPreviews(){
-  var sampleEv={id:'prev',cal:S.cals[0]?S.cals[0].id:'c1',title:'公大医進数学',s:'09:00',e:'10:30',loc:'302教室',tc:'高橋 健一先生',memo:'微積分の総合演習',imp:'★'};
+  var sampleEv={id:'prev',cal:S.cals[0]?S.cals[0].id:'c1',title:'公大医進数学',s:'09:00',e:'10:30',loc:'302教室',tc:'',memo:'川口　理志\n微積分の総合演習',imp:'★'};
   var st=blkStyleObj(sampleEv);
   var box=$('blkLiveBox');
   if(box)box.innerHTML='<div class="ev" style="position:relative;width:190px;min-height:54px;'+st.css+'">'+svgHatchOverlay(st.hatch)+evInner(sampleEv)+'</div>';
   var tcOut=$('tcPrevOut');
-  if(tcOut)tcOut.textContent=fmtTc('高橋 健一先生');
+  if(tcOut)tcOut.textContent=fmtTc('川口　理志');
   var fm=$('fontMixPrev');
   if(fm){
     fm.style.fontFamily=buildFontCss(S.d.fEn,S.d.fJp,S.d.fLocal);
@@ -1618,8 +1751,25 @@ function renderPreviews(){
   }
 }
 
-/* Render v31 Dynamic Lists: Countdowns, Active Term Flags, Excluded Dates */
-function renderV31Lists(){
+/* Render Dynamic Lists (v31 + v32 Subject-Teacher Mapping) */
+function renderDynamicLists(){
+  /* Subject -> Teacher Mapping */
+  var stm=$('stMapList');
+  if(stm){
+    var arr=S.subjectTeachers||[];
+    if(!arr.length){
+      stm.innerHTML='<div style="font-size:10px;color:#64748b;">未登録です。「＋ 対応を追加」または「予定から自動抽出」で登録できます。</div>';
+    }else{
+      stm.innerHTML=arr.map(function(m,i){
+        return '<div style="display:grid;grid-template-columns:1fr 1fr 48px 22px;gap:3px;align-items:center;">'+
+          '<input class="inp" data-stm="'+i+'" data-f="subject" value="'+esc(m.subject)+'" placeholder="授業名">'+
+          '<input class="inp" data-stm="'+i+'" data-f="teacher" value="'+esc(m.teacher)+'" placeholder="講師名">'+
+          '<select class="sel" data-stm="'+i+'" data-f="match" style="padding:3px 2px;font-size:10px;"><option value="partial" '+(m.match!=='exact'?'selected':'')+'>部分</option><option value="exact" '+(m.match==='exact'?'selected':'')+'>完全</option></select>'+
+          '<button type="button" class="btn btn-xs btn-d" data-stm-del="'+i+'">✕</button></div>';
+      }).join('');
+    }
+  }
+
   /* Countdowns */
   var cdEl=$('cdList');
   if(cdEl){
@@ -1661,7 +1811,7 @@ function renderAll(){
   var cl=$('calList');cl.innerHTML='';
   S.cals.forEach(function(c){
     var r=document.createElement('div');r.className='row-c';
-    r.innerHTML='<input type="checkbox" '+(c.vis?'checked':'')+'><span class="dot" style="background:'+c.color+';"></span><span style="flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(c.name)+'</span><button type="button" class="btn btn-xs">設定</button>';
+    r.innerHTML='<input type="checkbox" '+(c.vis?'checked':'')+'><span class="dot" style="background:'+c.color+';"></span><span style="flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+esc(c.name)+'">'+esc(c.name)+(c.isGas?' <span style="font-size:9px;color:#059669;">☁</span>':'')+'</span><button type="button" class="btn btn-xs">設定</button>';
     r.querySelector('input').onchange=function(e){c.vis=e.target.checked;save();renderSheet();};
     r.querySelector('button').onclick=function(){
       $('cId').value=c.id;$('cNm').value=c.name;$('cCol').value=c.color;
@@ -1704,7 +1854,7 @@ function renderAll(){
     el.appendChild(b);
   });
 
-  renderV31Lists();
+  renderDynamicLists();
   renderSlotFontBox();
   renderPreviews();
   renderSheet();
@@ -1727,6 +1877,85 @@ function syncUI(){
   if($('cdBox'))$('cdBox').style.display=S.v.cdShow?'flex':'none';
 }
 function setPP(on){ppMode=on;$('bPP').classList.toggle('btn-on',on);if($('bPP2'))$('bPP2').classList.toggle('btn-on',on);renderSheet();}
+
+/* Bulk Mode & Bulk Edit Modal (v32) */
+function updateBulkBar(){
+  $('bBulkMode').classList.toggle('btn-on',bulkMode);
+  $('bulkBar').classList.toggle('on',bulkMode);
+  $('bulkCntLbl').textContent=bulkSel.size+'件選択中';
+}
+function getBulkFilteredEvents(){
+  var q=($('bmQ')?$('bmQ').value:'').trim().toLowerCase();
+  var cf=$('bmCalF')?$('bmCalF').value:'';
+  var noTc=$('bmNoTc')&&$('bmNoTc').checked;
+  var visOnly=$('bmVisOnly')&&$('bmVisOnly').checked;
+  var visSet=visOnly?new Set(visDates().map(ymd)):null;
+  return S.evs.filter(function(ev){
+    if(cf&&ev.cal!==cf)return false;
+    if(visSet&&!visSet.has(ev.date))return false;
+    if(noTc&&splitTc(ev,true).t)return false;
+    if(q){
+      var hay=(ev.title+' '+(ev.loc||'')+' '+(ev.tc||'')+' '+(ev.memo||'')).toLowerCase();
+      if(hay.indexOf(q)===-1)return false;
+    }
+    return true;
+  }).sort(function(a,b){return (a.date+a.s).localeCompare(b.date+b.s);});
+}
+function renderBulkList(){
+  var list=getBulkFilteredEvents();
+  var box=$('bmList');
+  if(!list.length){
+    box.innerHTML='<div style="padding:10px;text-align:center;color:#64748b;font-size:11px;">条件に一致する予定がありません</div>';
+  }else{
+    box.innerHTML=list.map(function(ev){
+      var cal=S.cals.find(function(c){return c.id===ev.cal;})||{color:'#2563eb'};
+      var tc=splitTc(ev).t;
+      return '<label class="bulk-row"><input type="checkbox" data-bmid="'+ev.id+'" '+(bulkSel.has(ev.id)?'checked':'')+'><span class="dot" style="background:'+(ev.col||cal.color)+';"></span><span style="font-family:var(--f-ax,monospace);font-size:10px;color:#475569;white-space:nowrap;">'+ev.date.slice(5)+' '+(ev.all?'終日':ev.s)+'</span><strong style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(ev.title)+'</strong>'+(tc?'<span style="font-size:9.5px;background:#eff6ff;color:#1d4ed8;padding:1px 5px;border-radius:99px;">'+esc(fmtTc(tc))+'</span>':'<span style="font-size:9px;color:#94a3b8;">講師なし</span>')+'</label>';
+    }).join('');
+  }
+  $('bmStat').textContent='表示中: '+list.length+'件 / 選択中: '+bulkSel.size+'件';
+}
+function openBulkModal(){
+  $('bmCalF').innerHTML='<option value="">すべてのカレンダー</option>'+S.cals.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('');
+  $('bmCalSet').innerHTML='<option value="__keep__">変更しない</option>'+S.cals.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('');
+  $('bmStSet').innerHTML='<option value="__keep__">変更しない</option><option value="">全体継承に戻す</option>'+CARD_STYLES.map(function(c){return '<option value="'+c[0]+'">'+c[1]+'</option>';}).join('');
+  $('bmTcAct').value='keep';$('bmTcVal').value='';
+  $('bmLocAct').value='keep';$('bmLocVal').value='';
+  $('bmImpSet').value='__keep__';$('bmColAct').value='keep';
+  renderBulkList();
+  $('bulkMbg').classList.add('on');
+}
+
+/* Subject-Teacher Mapping Actions (v32) */
+function applySubjectTeacherMap(overwrite){
+  var cnt=0;
+  S.evs.forEach(function(ev){
+    if(ev.type==='transit')return;
+    var mapped=findMappedTeacher(ev.title);
+    if(!mapped)return;
+    var cur=splitTc(ev,true).t;
+    if(overwrite||!cur){
+      ev.tc=mapped;cnt++;
+    }
+  });
+  save();renderSheet();
+  toast(cnt+'件の予定に講師名を適用しました');
+}
+function extractSubjectTeacherMap(){
+  var added=0;
+  S.evs.forEach(function(ev){
+    if(ev.type==='transit'||!ev.title)return;
+    var tc=splitTc(ev,true).t;
+    if(!tc)return;
+    var exists=S.subjectTeachers.some(function(m){return m.subject.trim()===ev.title.trim();});
+    if(!exists){
+      S.subjectTeachers.push({id:uid('st'),subject:ev.title.trim(),teacher:tc,match:'partial'});
+      added++;
+    }
+  });
+  save();renderDynamicLists();
+  toast(added?(added+'件の授業⇔講師ペアを抽出しました'):'新しく抽出できるペアはありませんでした');
+}
 
 /* Event / Transit Modal */
 var mType='normal',mSts=[],mLgs=[];
@@ -1780,7 +2009,7 @@ function openEvM(ev){
   $('evMbg').classList.add('on');
 }
 
-/* Term Manager Modal (v31: Includes Per-Term Sat/Sun/Hol Ignore Checkboxes) */
+/* Term Manager Modal */
 function renderTmModal(){
   $('tmBody').innerHTML=S.terms.map(function(t,ti){
     var pRows=t.periods.map(function(pr,pi){
@@ -1797,7 +2026,7 @@ function renderTmModal(){
   }).join('');
 }
 
-/* GAS Sync Functions */
+/* GAS Sync Functions (v32 Fixed: Merge Google Calendars into S.cals & Bind Event Cal IDs) */
 function syncGas(){
   if(!isGAS()){
     setSyncPill('local','💻 ローカル');
@@ -1807,18 +2036,55 @@ function syncGas(){
   setSyncPill('busy','🔄 同期中...');
   var sIso=ymd(addD(pYmd(S.anchor),-21)),eIso=ymd(addD(pYmd(S.anchor),42));
   callGas('apiGetCalendars').then(function(cals){
-    S.gas.calendars=cals||[];
-    if(!S.gas.selectedCalIds.length)S.gas.selectedCalIds=S.gas.calendars.map(function(c){return c.id;});
-    if(!S.gas.writeCalId){var pr=S.gas.calendars.find(function(c){return c.isPrimary;})||S.gas.calendars[0];S.gas.writeCalId=pr?pr.id:'';}
+    var gCals=Array.isArray(cals)?cals:[];
+    S.gas.calendars=gCals;
+    if(gCals.length){
+      var prevMap={};
+      (S.cals||[]).forEach(function(c){prevMap[c.id]=c;});
+      var merged=gCals.map(function(gc,idx){
+        var prev=prevMap[gc.id];
+        return{
+          id:gc.id,
+          name:gc.name||gc.summary||gc.id,
+          color:(prev&&prev.color)?prev.color:(gc.color||'#2563eb'),
+          hatch:(prev&&prev.hatch)?prev.hatch:HATCH_LIST[idx%HATCH_LIST.length][0],
+          vis:(prev&&typeof prev.vis==='boolean')?prev.vis:true,
+          isGas:true
+        };
+      });
+      /* Preserve any custom local-only calendars created manually */
+      var dummyIds={c1:1,c2:1,c3:1,c4:1};
+      (S.cals||[]).forEach(function(c){
+        if(!c.isGas&&!dummyIds[c.id]&&!merged.some(function(m){return m.id===c.id;}))merged.push(c);
+      });
+      S.cals=merged;
+      S.gas.selectedCalIds=gCals.map(function(c){return c.id;});
+      if(!S.gas.writeCalId){
+        var pr=gCals.find(function(c){return c.isPrimary;})||gCals[0];
+        S.gas.writeCalId=pr?pr.id:'';
+      }
+    }
     return callGas('apiGetEvents',sIso,eIso,S.gas.selectedCalIds);
   }).then(function(res){
     if(res&&res.ok){
+      var prevEvMap={};
+      (S.evs||[]).forEach(function(e){if(e.gcalId)prevEvMap[e.gcalId]=e;prevEvMap[e.id]=e;});
+      var validCalIds=new Set(S.cals.map(function(c){return c.id;}));
+      var fallbackCal=S.cals[0]?S.cals[0].id:'c1';
       S.evs=(res.events||[]).map(function(e){
-        return{id:e.id,gcalId:e.gcalId,calendarId:e.calendarId,type:e.type||'normal',cal:S.cals[0].id,title:e.title,date:e.date,s:e.startTime||'09:00',e:e.endTime||'10:00',all:!!e.isAllDay,loc:e.location||'',tc:e.teacher||'',memo:e.note||'',col:e.calendarColor||'',stations:e.stations,legs:e.legs,dur:e.duration,fare:e.fare};
+        var prev=prevEvMap[e.gcalId]||prevEvMap[e.id]||{};
+        var calId=(e.calendarId&&validCalIds.has(e.calendarId))?e.calendarId:fallbackCal;
+        return{
+          id:e.id,gcalId:e.gcalId,calendarId:e.calendarId,type:e.type||'normal',cal:calId,
+          title:e.title,date:e.date,s:e.startTime||'09:00',e:e.endTime||'10:00',all:!!e.isAllDay,
+          loc:e.location||'',tc:e.teacher||prev.tc||'',memo:e.note||'',
+          imp:prev.imp||'',stOv:prev.stOv||'',bdSt:prev.bdSt||'',col:prev.col||'',txCol:prev.txCol||'',rad:prev.rad||'',
+          stations:e.stations,legs:e.legs,dur:e.duration,fare:e.fare,trH:prev.trH||0
+        };
       });
-      save(true);renderSheet();
+      save(true);renderAll();
       setSyncPill(S.gas.readOnly?'ro':'',S.gas.readOnly?('🔒 読専 '+res.syncedAt):('☁ 同期済 '+res.syncedAt));
-      if($('gasInfo'))$('gasInfo').textContent='GAS接続中（'+sIso+'〜'+eIso+' / '+S.evs.length+'件）';
+      if($('gasInfo'))$('gasInfo').textContent='GAS接続中（'+S.cals.length+'カレンダー / '+S.evs.length+'件）';
     }
   }).catch(function(err){
     setSyncPill('ro','⚠ 同期エラー');
@@ -1856,10 +2122,10 @@ function impIcs(txt,fn){
   save();renderAll();toast(cnt+'件の予定を読み込みました');
 }
 function expIcs(){
-  var ls=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v31//JP','X-WR-TIMEZONE:Asia/Tokyo'];
+  var ls=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v32//JP','X-WR-TIMEZONE:Asia/Tokyo'];
   S.evs.forEach(function(ev){
     var d=ev.date.replace(/-/g,'');
-    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v31','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
+    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v32','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
     if(ev.all)ls.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+ymd(addD(pYmd(ev.date),1)).replace(/-/g,''));
     else ls.push('DTSTART;TZID=Asia/Tokyo:'+d+'T'+(ev.s||'09:00').replace(':','')+'00','DTEND;TZID=Asia/Tokyo:'+d+'T'+(ev.e||'10:00').replace(':','')+'00');
     if(ev.loc)ls.push('LOCATION:'+ev.loc);
@@ -1867,7 +2133,7 @@ function expIcs(){
     ls.push('END:VEVENT');
   });
   ls.push('END:VCALENDAR');
-  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));a.download='weekly_planner_v31.ics';a.click();
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));a.download='weekly_planner_v32.ics';a.click();
   toast('.icsをエクスポートしました');
 }
 
@@ -1880,59 +2146,135 @@ function init(){
     var ev=(el.type==='checkbox'||el.tagName==='SELECT')?'change':'input';
     el.addEventListener(ev,function(){
       var ty=el.dataset.ty,val=el.type==='checkbox'?el.checked:(ty==='i'?parseInt(el.value,10):(ty==='f'?parseFloat(el.value):el.value));
-      sP(S,el.dataset.b,val);syncUI();save();renderV31Lists();renderPreviews();renderSheet();
+      sP(S,el.dataset.b,val);syncUI();save();renderDynamicLists();renderPreviews();renderSheet();
     });
   });
 
-  /* v31 Countdown Events */
+  /* v32 Subject-Teacher Mapping Events */
+  $('bStAdd').onclick=function(){
+    S.subjectTeachers.push({id:uid('st'),subject:'',teacher:'',match:'partial'});
+    save();renderDynamicLists();
+  };
+  $('bStExtract').onclick=extractSubjectTeacherMap;
+  $('bStApplyFill').onclick=function(){applySubjectTeacherMap(false);};
+  $('bStApplyOver').onclick=function(){applySubjectTeacherMap(true);};
+  $('stMapList').addEventListener('input',function(e){
+    var i=e.target.dataset.stm;if(i===undefined)return;
+    S.subjectTeachers[+i][e.target.dataset.f]=e.target.value;save(true);renderSheet();
+  });
+  $('stMapList').addEventListener('change',function(e){
+    var i=e.target.dataset.stm;if(i===undefined)return;
+    S.subjectTeachers[+i][e.target.dataset.f]=e.target.value;save();renderSheet();
+  });
+  $('stMapList').addEventListener('click',function(e){
+    var i=e.target.dataset.stmDel;if(i===undefined)return;
+    S.subjectTeachers.splice(+i,1);save();renderDynamicLists();renderSheet();
+  });
+
+  /* v32 Bulk Mode & Bulk Modal Events */
+  $('bBulkMode').onclick=function(){
+    bulkMode=!bulkMode;
+    if(!bulkMode)bulkSel.clear();
+    $('fbar').classList.remove('on');
+    updateBulkBar();renderSheet();
+    if(bulkMode)toast('シート上の予定をタップして複数選択できます');
+  };
+  $('bOpenBulk').onclick=$('bBulkOpen').onclick=openBulkModal;
+  $('bBulkClr').onclick=function(){bulkSel.clear();updateBulkBar();renderSheet();};
+  $('bBulkExit').onclick=function(){bulkMode=false;bulkSel.clear();updateBulkBar();renderSheet();};
+  $('bmMX').onclick=$('bmCan').onclick=function(){$('bulkMbg').classList.remove('on');};
+  ['bmQ','bmCalF','bmNoTc','bmVisOnly'].forEach(function(id){
+    $(id).addEventListener('input',renderBulkList);
+    $(id).addEventListener('change',renderBulkList);
+  });
+  $('bmList').addEventListener('change',function(e){
+    var id=e.target.dataset.bmid;if(!id)return;
+    if(e.target.checked)bulkSel.add(id);else bulkSel.delete(id);
+    updateBulkBar();renderBulkList();renderSheet();
+  });
+  $('bmSelAll').onclick=function(){
+    getBulkFilteredEvents().forEach(function(ev){bulkSel.add(ev.id);});
+    updateBulkBar();renderBulkList();renderSheet();
+  };
+  $('bmSelNone').onclick=function(){
+    bulkSel.clear();updateBulkBar();renderBulkList();renderSheet();
+  };
+  $('bmApply').onclick=function(){
+    if(!bulkSel.size){toast('対象の予定を選択してください',true);return;}
+    var tcAct=$('bmTcAct').value,tcVal=$('bmTcVal').value.trim();
+    var locAct=$('bmLocAct').value,locVal=$('bmLocVal').value.trim();
+    var calSet=$('bmCalSet').value,impSet=$('bmImpSet').value,stSet=$('bmStSet').value;
+    var colAct=$('bmColAct').value,colVal=$('bmColVal').value;
+    var cnt=0;
+    S.evs.forEach(function(ev){
+      if(!bulkSel.has(ev.id))return;
+      if(tcAct==='set')ev.tc=tcVal;
+      else if(tcAct==='clear')ev.tc='';
+      else if(tcAct==='map-fill'){var m1=findMappedTeacher(ev.title);if(m1&&!splitTc(ev,true).t)ev.tc=m1;}
+      else if(tcAct==='map-over'){var m2=findMappedTeacher(ev.title);if(m2)ev.tc=m2;}
+      if(locAct==='set')ev.loc=locVal;else if(locAct==='clear')ev.loc='';
+      if(calSet!=='__keep__')ev.cal=calSet;
+      if(impSet!=='__keep__')ev.imp=impSet;
+      if(stSet!=='__keep__')ev.stOv=stSet;
+      if(colAct==='set')ev.col=colVal;else if(colAct==='clear')ev.col='';
+      cnt++;
+    });
+    save();renderBulkList();renderSheet();
+    toast(cnt+'件の予定を一括更新しました');
+  };
+  $('bmDel').onclick=function(){
+    if(!bulkSel.size){toast('削除する予定を選択してください',true);return;}
+    if(!confirm(bulkSel.size+'件の予定を一括削除しますか？'))return;
+    S.evs=S.evs.filter(function(ev){return !bulkSel.has(ev.id);});
+    bulkSel.clear();updateBulkBar();save();renderBulkList();renderSheet();
+    toast('選択した予定を削除しました');
+  };
+
+  /* Countdown Events */
   $('bCdAdd').onclick=function(){
     S.countdowns.push({id:uid('cd'),label:'新しい目標',date:S.anchor,on:true});
-    save();renderV31Lists();renderSheet();
+    save();renderDynamicLists();renderSheet();
   };
   $('cdList').addEventListener('input',function(e){
     var i=e.target.dataset.cd;if(i===undefined)return;
-    var f=e.target.dataset.f;
-    S.countdowns[+i][f]=e.target.type==='checkbox'?e.target.checked:e.target.value;
+    S.countdowns[+i][e.target.dataset.f]=e.target.type==='checkbox'?e.target.checked:e.target.value;
     save(true);renderSheet();
   });
   $('cdList').addEventListener('change',function(e){
     var i=e.target.dataset.cd;if(i===undefined)return;
-    var f=e.target.dataset.f;
-    S.countdowns[+i][f]=e.target.type==='checkbox'?e.target.checked:e.target.value;
+    S.countdowns[+i][e.target.dataset.f]=e.target.type==='checkbox'?e.target.checked:e.target.value;
     save();renderSheet();
   });
   $('cdList').addEventListener('click',function(e){
     var i=e.target.dataset.cdDel;if(i===undefined)return;
-    S.countdowns.splice(+i,1);save();renderV31Lists();renderSheet();
+    S.countdowns.splice(+i,1);save();renderDynamicLists();renderSheet();
   });
 
-  /* v31 Active Term Quick Sat/Sun/Hol Toggles */
+  /* Active Term Quick Sat/Sun/Hol Toggles */
   $('curTermFlags').addEventListener('change',function(e){
     var f=e.target.dataset.tf;if(!f)return;
     var term=getActiveTerm(S.anchor);if(!term)return;
     term[f]=e.target.checked;save();renderSheet();
   });
 
-  /* v31 Timetable Exclude Dates (Single or Range) */
+  /* Timetable Exclude Dates */
   $('bExAdd').onclick=function(){
     var s=$('exStart').value,e=$('exEnd').value||s,note=$('exNote').value.trim();
     if(!s){toast('日付を選択してください',true);return;}
     if(e<s){var tmp=s;s=e;e=tmp;}
     var cur=pYmd(s),end=pYmd(e),cnt=0;
     while(cur<=end&&cnt<60){
-      var ds=ymd(cur);
-      var ex=getExcludeEntry(ds);
-      if(ex)ex.note=note||ex.note;
-      else S.ttExcludeDates.push({date:ds,note:note});
+      var ds=ymd(cur),ex=getExcludeEntry(ds);
+      if(ex)ex.note=note||ex.note;else S.ttExcludeDates.push({date:ds,note:note});
       cur=addD(cur,1);cnt++;
     }
     $('exEnd').value='';$('exNote').value='';
-    save();renderV31Lists();renderSheet();toast(cnt+'日分を除外日に登録しました');
+    save();renderDynamicLists();renderSheet();toast(cnt+'日分を除外日に登録しました');
   };
   $('exList').addEventListener('click',function(e){
     var ds=e.target.dataset.exDel;if(!ds)return;
     S.ttExcludeDates=S.ttExcludeDates.filter(function(x){return x.date!==ds;});
-    save();renderV31Lists();renderSheet();
+    save();renderDynamicLists();renderSheet();
   });
 
   var togSb=function(){if(innerWidth<=900){$('sb').classList.toggle('mopen');$('dbd').classList.toggle('on');}else{$('sb').classList.toggle('shut');setTimeout(updZoom,200);}};
@@ -1943,9 +2285,9 @@ function init(){
   };});
   document.querySelectorAll('#vSeg button').forEach(function(b){b.onclick=function(){S.view=b.dataset.view;save();syncUI();renderSheet();};});
   document.querySelectorAll('#ttSeg button').forEach(function(b){b.onclick=function(){S.v.tt=b.dataset.tt;save();syncUI();renderSheet();};});
-  var step=function(d){var a=pYmd(S.anchor);S.anchor=S.view==='month'?ymd(new Date(a.getFullYear(),a.getMonth()+d,1)):ymd(addD(a,S.view==='day'?d:d*7));save();renderV31Lists();renderSheet();};
+  var step=function(d){var a=pYmd(S.anchor);S.anchor=S.view==='month'?ymd(new Date(a.getFullYear(),a.getMonth()+d,1)):ymd(addD(a,S.view==='day'?d:d*7));save();renderDynamicLists();renderSheet();};
   $('bPrev').onclick=function(){step(-1);};$('bNext').onclick=function(){step(1);};
-  $('bToday').onclick=function(){S.anchor=ymd(new Date());save();renderV31Lists();renderSheet();};
+  $('bToday').onclick=function(){S.anchor=ymd(new Date());save();renderDynamicLists();renderSheet();};
   $('bUndo').onclick=doUndo;
   $('bPP').onclick=$('bPP2').onclick=function(){setPP(!ppMode);};
   var doPrn=function(){prNow=true;renderSheet();setTimeout(function(){window.print();prNow=false;renderSheet();},60);};
@@ -1954,7 +2296,7 @@ function init(){
   $('bSync').onclick=$('bGasSync').onclick=syncGas;
   $('bCloudSav').onclick=function(){
     if(!isGAS()){toast('ローカルモードのためブラウザに保存済です');return;}
-    callGas('apiSaveCloudConfig',{settings:S.v,design:S.d,print:S.p,terms:S.terms,lineDict:S.lineDict,countdowns:S.countdowns,ttExcludeDates:S.ttExcludeDates}).then(function(){toast('☁ 設定をGoogleドライブへ保存しました');}).catch(function(e){toast('保存失敗: '+e,true);});
+    callGas('apiSaveCloudConfig',{settings:S.v,design:S.d,print:S.p,terms:S.terms,lineDict:S.lineDict,countdowns:S.countdowns,ttExcludeDates:S.ttExcludeDates,subjectTeachers:S.subjectTeachers}).then(function(){toast('☁ 設定をGoogleドライブへ保存しました');}).catch(function(e){toast('保存失敗: '+e,true);});
   };
 
   /* Transit Quick Parse & Line Dict */
@@ -1962,7 +2304,7 @@ function init(){
   $('bParseGo').onclick=function(){
     var tr=parseTransit($('qPaste').value,S.lineDict);
     if(!tr){toast('経路テキストを貼り付けてください',true);return;}
-    S.evs.push(tr);S.anchor=tr.date;save();renderV31Lists();renderSheet();toast('移動ルートを追加しました');
+    S.evs.push(tr);S.anchor=tr.date;save();renderDynamicLists();renderSheet();toast('移動ルートを追加しました');
   };
   $('bLdAdd').onclick=function(){S.lineDict.push({kw:'新路線',s:'line-only',c:'',col:'#0284c7'});save();renderAll();};
   $('ldList').oninput=function(e){var i=e.target.dataset.ld;if(i===undefined)return;S.lineDict[+i][e.target.dataset.f]=e.target.value;save(true);};
@@ -2001,6 +2343,10 @@ function init(){
     var evEl=e.target.closest('[data-eid]');
     if(evEl){
       var ev=S.evs.find(function(x){return x.id===evEl.dataset.eid;});if(!ev)return;
+      if(bulkMode){
+        if(bulkSel.has(ev.id))bulkSel.delete(ev.id);else bulkSel.add(ev.id);
+        updateBulkBar();renderSheet();return;
+      }
       selEvId=ev.id;
       var r=evEl.getBoundingClientRect(),fb=$('fbar');
       $('fbStyle').value=ev.stOv||'';
@@ -2011,6 +2357,7 @@ function init(){
       fb.classList.add('on');return;
     }
     $('fbar').classList.remove('on');
+    if(bulkMode)return;
     var dc=e.target.closest('.dc');
     if(dc){var rect=dc.getBoundingClientRect(),m=Math.round((+dc.dataset.sm+((e.clientY-rect.top)/rect.height)*+dc.dataset.tm)/30)*30;openEvM({date:dc.dataset.dt,s:fTm(m),e:fTm(m+60)});return;}
     var mc=e.target.closest('[data-mdt]');
@@ -2097,7 +2444,7 @@ function init(){
   dics.ondrop=function(e){e.preventDefault();dics.classList.remove('over');var f=e.dataTransfer.files[0];if(f)f.text().then(function(t){impIcs(t,f.name);});};
   fics.onchange=function(){var f=fics.files[0];if(f)f.text().then(function(t){impIcs(t,f.name);});fics.value='';};
   $('bIcsEx').onclick=expIcs;
-  $('bJEx').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='weekly_planner_v31.json';a.click();};
+  $('bJEx').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='weekly_planner_v32.json';a.click();};
   $('bJIm').onclick=function(){$('jF').click();};
   $('jF').onchange=function(e){var f=e.target.files[0];if(f)f.text().then(function(t){try{S=dMerge(defState(),JSON.parse(t));save();syncUI();renderAll();toast('復元しました');}catch(x){toast('読込エラー',true);}});e.target.value='';};
   $('bReset').onclick=function(){S=defState();save();syncUI();renderAll();toast('初期化しました');};

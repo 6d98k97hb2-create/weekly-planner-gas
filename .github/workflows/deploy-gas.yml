@@ -47,3 +47,8 @@ jobs:
           DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
         run: |
           clasp update-deployment "$DEPLOYMENT_ID" -d "Auto-deploy $(date +'%Y-%m-%d %H:%M')"
+
+      - name: Check authenticated Google account
+        run: |
+          TOKEN=$(node -e "const c=JSON.parse(require('fs').readFileSync(process.env.HOME+'/.clasprc.json','utf8')); console.log((c.tokens&&c.tokens.default?c.tokens.default.access_token:c.token.access_token)||'');")
+          curl -s -H "Authorization: Bearer $TOKEN" "https://www.googleapis.com/oauth2/v2/userinfo" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log('ACCOUNT:', d.email || d);"

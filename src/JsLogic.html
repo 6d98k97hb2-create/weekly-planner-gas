@@ -1,0 +1,321 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+/* Line Matching & Flat SVG Icons */
+WP.matchLine = function(name, dict){
+  var raw = String(name||''), d = dict||[];
+  for(var i=0;i<d.length;i++){
+    if(d[i].kw && raw.indexOf(d[i].kw)!==-1) return {s:d[i].s||'line-only',c:d[i].c||'',col:d[i].col||'#0284c7',w:d[i].s==='walk'};
+  }
+  for(var j=0;j<WP.BUILTIN_LINES.length;j++){
+    if(WP.BUILTIN_LINES[j].m.test(raw)) return WP.BUILTIN_LINES[j];
+  }
+  return {s:'line-only',c:'',col:'#0284c7',w:false};
+};
+
+WP.renderFlatLineIcon = function(leg){
+  if(!leg || leg.s==='line-only') return '';
+  var col = leg.col||'#0284c7', code = WP.esc((leg.c||'').slice(0,3)), fs = code.length>=2?7.4:9.2;
+  if(leg.w || leg.s==='walk') return '<svg width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="10.8" cy="3.6" r="1.8" fill="#475569"/><path d="M9.8 6.5L8.2 11.2 5.8 16.5M10.2 6.8l2.2 3.8 2.1 5.6M7.2 8.8l3-1.6 3.2 2.3" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  if(leg.s==='ring-dark') return '<svg width="14" height="14" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="#fff" stroke="'+col+'" stroke-width="2.8"/><text x="9" y="9.6" text-anchor="middle" dominant-baseline="central" font-size="'+fs+'" font-weight="800" fill="#0f172a">'+code+'</text></svg>';
+  if(leg.s==='ring-color') return '<svg width="14" height="14" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="#fff" stroke="'+col+'" stroke-width="2.8"/><text x="9" y="9.6" text-anchor="middle" dominant-baseline="central" font-size="'+fs+'" font-weight="800" fill="'+col+'">'+code+'</text></svg>';
+  if(leg.s==='hankyu') return '<svg width="15" height="15" viewBox="0 0 18 18"><circle cx="9" cy="9" r="8.2" fill="'+col+'"/><circle cx="9" cy="9" r="6.5" fill="none" stroke="#fff" stroke-width="1.1"/><text x="9" y="9.5" text-anchor="middle" dominant-baseline="central" font-size="6.8" font-weight="800" fill="#fff">'+(code||'HK')+'</text></svg>';
+  if(leg.s==='square-fill') return '<svg width="14" height="14" viewBox="0 0 18 18"><rect x="1" y="1" width="16" height="16" rx="3.4" fill="'+col+'"/><text x="9" y="9.5" text-anchor="middle" dominant-baseline="central" font-size="'+fs+'" font-weight="800" fill="#fff">'+code+'</text></svg>';
+  if(leg.s==='square-ring') return '<svg width="14" height="14" viewBox="0 0 18 18"><rect x="2" y="2" width="14" height="14" rx="2.6" fill="#fff" stroke="'+col+'" stroke-width="2.5"/><text x="9" y="9.5" text-anchor="middle" dominant-baseline="central" font-size="'+fs+'" font-weight="800" fill="#0f172a">'+code+'</text></svg>';
+  if(leg.s==='shinkansen') return '<svg width="15" height="14" viewBox="0 0 20 16"><rect x="1" y="2" width="18" height="12" rx="5" fill="'+col+'"/><path d="M5 10h10l-2-4H7z" fill="#fff"/></svg>';
+  return '<svg width="14" height="14" viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="'+col+'"/><text x="9" y="9.6" text-anchor="middle" dominant-baseline="central" font-size="'+fs+'" font-weight="800" fill="#fff">'+code+'</text></svg>';
+};
+
+WP.parseTransit = function(raw, dict){
+  var lines = String(raw||'').split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean);
+  if(!lines.length) return null;
+  var title='', date='', sTime='08:00', eTime='09:00', dur=0, fare=0;
+  lines.forEach(function(l){
+    if(!title && (l.indexOf('⇒')!==-1||l.indexOf('→')!==-1) && l.indexOf('↓')!==0) title = l;
+    var dm = l.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
+    if(dm) date = dm[1]+'-'+WP.p2(dm[2])+'-'+WP.p2(dm[3]);
+    var tm = l.match(/^(\d{1,2}:\d{2})\s*[⇒→\-〜]\s*(\d{1,2}:\d{2})/);
+    if(tm){ sTime = tm[1].padStart(5,'0'); eTime = tm[2].padStart(5,'0'); }
+    var dM = l.match(/所要時間\s*(?:(\d+)時間)?\s*(\d+)分/);
+    if(dM) dur = (+dM[1]||0)*60 + (+dM[2]||0);
+    var fM = l.match(/運賃.*?(\d[\d,]*)\s*円/);
+    if(fM) fare = parseInt(fM[1].replace(/,/g,''),10)||0;
+  });
+  var rawStops=[], cur=null;
+  for(var i=0;i<lines.length;i++){
+    var l = lines[i];
+    if(l.indexOf('---')===0 || l.indexOf('(運賃内訳)')===0) break;
+    if(l.indexOf('■')===0){
+      if(cur) rawStops.push(cur);
+      cur = {name:l.replace(/^■\s*/,''),times:[],lines:[],depP:'',arrP:''};
+    } else if(cur && l.indexOf('↓')===0){
+      var b = l.replace(/^↓\s*/,'');
+      var tp = b.match(/^(\d{1,2}:\d{2})[〜~\-](\d{1,2}:\d{2})/);
+      if(tp){ cur.times.push({dep:tp[1].padStart(5,'0'),arr:tp[2].padStart(5,'0')}); continue; }
+      var pl = b.match(/^(.+?番線)発(?:\s*[→⇒]\s*(.+?番線)着)?/);
+      if(pl){ cur.depP=pl[1]; if(pl[2]) cur.arrP=pl[2]; continue; }
+      if(b.indexOf('出場：')===0 || b.indexOf('駅出口：')===0) continue;
+      cur.lines.push(b);
+    }
+  }
+  if(cur) rawStops.push(cur);
+  var stations=[], legs=[];
+  rawStops.forEach(function(s,idx){
+    var prevT = (idx>0 && rawStops[idx-1].times.length) ? rawStops[idx-1].times[rawStops[idx-1].times.length-1] : null;
+    var nextT = s.times.length ? s.times[0] : null;
+    stations.push({name:s.name,arr:prevT?prevT.arr:'',dep:nextT?nextT.dep:'',depP:s.depP,arrP:idx>0?rawStops[idx-1].arrP:''});
+    if(idx < rawStops.length-1){
+      var ln = s.lines.join(' / ')||'移動', p = WP.matchLine(ln, dict);
+      legs.push({ln:ln,col:p.col,c:p.c,s:p.s,w:!!p.w});
+    }
+  });
+  if(stations.length >= 2){
+    if(!title) title = stations[0].name+' ⇒ '+stations[stations.length-1].name;
+    if(stations[0].dep) sTime = stations[0].dep;
+    if(stations[stations.length-1].arr) eTime = stations[stations.length-1].arr;
+  }
+  return {
+    id:WP.uid('tr'),type:'transit',cal:'c4',title:title||'移動',date:date||WP.ymd(new Date()),
+    s:sTime,e:eTime,all:false,dur:dur||Math.max(15,WP.pTm(eTime)-WP.pTm(sTime)),
+    fare:fare,stations:stations,legs:legs,trH:0
+  };
+};
+
+/* Japanese Holidays (2000-2099) */
+var holCache = {};
+WP.getHol = function(ymdStr){
+  var y = +ymdStr.slice(0,4);
+  if(!holCache[y]){
+    var m = {}, set = function(mo,da,nm){ m[y+'-'+WP.p2(mo)+'-'+WP.p2(da)] = nm; };
+    var nthM = function(mo,n){ return 1+((8-new Date(y,mo-1,1).getDay())%7)+(n-1)*7; };
+    set(1,1,'元日'); set(1,nthM(1,2),'成人の日'); set(2,11,'建国記念の日'); if(y>=2020) set(2,23,'天皇誕生日');
+    set(3,Math.floor(20.8431+0.242194*(y-1980)-Math.floor((y-1980)/4)),'春分の日');
+    set(4,29,'昭和の日'); set(5,3,'憲法記念日'); set(5,4,'みどりの日'); set(5,5,'こどもの日');
+    set(7,nthM(7,3),'海の日'); if(y>=2016) set(8,11,'山の日'); set(9,nthM(9,3),'敬老の日');
+    set(9,Math.floor(23.2488+0.242194*(y-1980)-Math.floor((y-1980)/4)),'秋分の日');
+    set(10,nthM(10,2),'スポーツの日'); set(11,3,'文化の日'); set(11,23,'勤労感謝の日');
+    var ks = Object.keys(m).sort();
+    for(var i=0;i<ks.length-1;i++){
+      var d1 = WP.pYmd(ks[i]), d2 = WP.pYmd(ks[i+1]);
+      if(d2-d1 === 172800000){
+        var mid = WP.addD(d1,1);
+        if(!m[WP.ymd(mid)] && mid.getDay()!==0) m[WP.ymd(mid)] = '国民の休日';
+      }
+    }
+    Object.keys(Object.assign({},m)).sort().forEach(function(k){
+      var dt = WP.pYmd(k);
+      if(dt.getDay()===0){
+        var nx = WP.addD(dt,1);
+        while(m[WP.ymd(nx)]) nx = WP.addD(nx,1);
+        m[WP.ymd(nx)] = '振替休日';
+      }
+    });
+    holCache[y] = m;
+  }
+  return holCache[y][ymdStr] || '';
+};
+
+/* Term & Exclude Date Resolution */
+WP.getActiveTerm = function(dateStr){
+  var S = WP.S;
+  if(S.v.termMode==='manual'){
+    return S.terms.find(function(t){ return t.id===S.v.termId; }) || S.terms[0];
+  }
+  var d = dateStr || S.anchor;
+  for(var i=0;i<S.terms.length;i++){
+    var t = S.terms[i], s = t.startDate||'', e = t.endDate||'';
+    if(s && e){ if(s<=e ? (d>=s && d<=e) : (d>=s || d<=e)) return t; }
+  }
+  return S.terms[0];
+};
+WP.getExcludeEntry = function(dateStr){
+  var arr = WP.S.ttExcludeDates || [];
+  for(var i=0;i<arr.length;i++){ if(arr[i].date===dateStr) return arr[i]; }
+  return null;
+};
+WP.getTimetableSkipReason = function(dateStr, dw, hol, term){
+  var ex = WP.getExcludeEntry(dateStr);
+  if(ex) return ex.note || '除外日';
+  if(term){
+    if(hol && term.hideHol) return '祝日';
+    if(dw===0 && term.hideSun) return '日曜';
+    if(dw===6 && term.hideSat) return '土曜';
+  }
+  return '';
+};
+
+/* Teacher Extraction, Bare-Name Recognition & Subject Mapping */
+var NON_NAME_RE = /教室|講義|自習|演習|対策|模試|ゼミ|番線|キャンパス|高校|大学|予備校|確認|提出|締切|復習|予習|問題集|ホーム|号館|階|テスト|試験|面談|出願|過去問|課題|補講|休講|移動|徒歩|電車|バス|時間|分|円/;
+var BARE_NAME_RE = /^([一-龥々ヶァ-ヶー]{1,5})[\s ]+([一-龥々ヶぁ-んァ-ヶー]{1,5})(?:先生|講師|准教授|教授|教諭|氏|さん|様|T)?$/;
+
+WP.findMappedTeacher = function(title){
+  var t = String(title||'').trim(), arr = WP.S.subjectTeachers;
+  if(!t || !Array.isArray(arr)) return '';
+  for(var i=0;i<arr.length;i++){
+    var m = arr[i];
+    if(!m.subject || !m.teacher) continue;
+    if(m.match==='exact'){ if(t===m.subject.trim()) return m.teacher.trim(); }
+    else { if(t.indexOf(m.subject.trim())!==-1) return m.teacher.trim(); }
+  }
+  return '';
+};
+
+WP.splitTc = function(ev, skipMap){
+  var S = WP.S, t = ev.tc ? String(ev.tc).trim() : '', r = [];
+  if(ev.memo){
+    String(ev.memo).split(/\r?\n/).forEach(function(line){
+      var tr = line.trim();
+      if(!t && tr){
+        var m = tr.match(/^(?:講師|担当|教員|先生)\s*[：:]\s*(.+)$/);
+        if(m){ t = m[1].trim(); return; }
+        if(S.v.tcBareName && BARE_NAME_RE.test(tr) && !NON_NAME_RE.test(tr)){ t = tr; return; }
+      }
+      r.push(line);
+    });
+  }
+  if(!t && !skipMap && S.v.tcMapAuto) t = WP.findMappedTeacher(ev.title);
+  return {t:t, b:r.join('\n').trim()};
+};
+
+WP.fmtTc = function(raw){
+  if(!raw) return '';
+  var S = WP.S, b = raw.trim();
+  var m = b.match(/(先生|講師|准教授|教授|教諭|氏|さん|様|T)$/);
+  var oh = m?m[1]:'', st = m?b.slice(0,-oh.length).trim():b;
+  var nm = st, parts = st.split(/[\s ]+/);
+  if(S.v.tNm==='surname') nm = parts[0] || st.slice(0,2);
+  else if(S.v.tNm==='initial' && parts.length>1) nm = parts[0]+' '+parts[1].slice(0,1)+'.';
+  var sp = S.v.tSp ? ' ' : '', h = S.v.tHon;
+  if(h==='keep') return oh ? (nm+sp+oh) : nm;
+  if(h==='omit') return nm;
+  if(h==='paren') return '（'+nm+'）';
+  return nm + sp + h;
+};
+
+WP.ico = function(k){
+  var S = WP.S;
+  var m = ((WP.ppMode||WP.prNow) && S.p.prSvg && S.v.iMode!=='none') ? 'svg' : S.v.iMode;
+  if(m==='none') return '';
+  if(m==='svg'){
+    var p = {
+      tc:'<circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/>',
+      loc:'<path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>'
+    };
+    return '<svg class="ic-s" viewBox="0 0 24 24">'+(p[k]||'')+'</svg>';
+  }
+  if(m==='text') return '<span class="ic-t">'+(k==='tc'?'[講]':'@')+'</span>';
+  return '<span class="ic-e">'+(k==='tc'?'👤':'📍')+'</span>';
+};
+
+/* Date / Week Helpers */
+WP.wnNum = function(dt){
+  var d = new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate()));
+  d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));
+  var ys = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+  return 'W'+WP.p2(Math.ceil((((d-ys)/864e5)+1)/7));
+};
+WP.visDates = function(){
+  var S = WP.S, a = WP.pYmd(S.anchor);
+  if(S.view==='day') return [a];
+  if(S.view==='custom') return Array.from({length:Math.max(2,Math.min(14,+S.cvDays||5))}, function(_,i){ return WP.addD(a,i); });
+  var st = WP.addD(a, -((a.getDay()-(+S.v.ws||0)+7)%7));
+  return Array.from({length:7}, function(_,i){ return WP.addD(st,i); });
+};
+
+/* Visual Style & Layout Helpers */
+WP.svgHatchOverlay = function(patId){
+  if(!patId) return '';
+  return '<svg style="position:absolute;inset:0;width:100%;height:100%;opacity:.26;pointer-events:none;z-index:0;" aria-hidden="true"><rect width="100%" height="100%" fill="url(#'+patId+')"/></svg>';
+};
+WP.texCss = function(t){
+  if(t==='grid') return 'background-image:linear-gradient(to right,rgba(71,85,105,.12) 1px,transparent 1px),linear-gradient(to bottom,rgba(71,85,105,.12) 1px,transparent 1px);background-size:18px 18px;';
+  if(t==='dot') return 'background-image:radial-gradient(rgba(71,85,105,.22) 1.1px,transparent 1.1px);background-size:16px 16px;';
+  if(t==='cream') return 'background-color:#faf6eb;';
+  return '';
+};
+WP.blkStyleObj = function(ev){
+  var S = WP.S, rgba = WP.rgba;
+  var ci = Math.max(0, S.cals.findIndex(function(c){ return c.id===ev.cal; }));
+  var cal = S.cals[ci] || {color:'#2563eb',hatch:'pat-diag-r'};
+  var col = ev.col || cal.color || '#2563eb';
+  var g = S.d, p = S.p, isP = WP.ppMode || WP.prNow;
+  var stId = ev.stOv || g.st || 'accent';
+  var rad = (ev.rad!==undefined && ev.rad!=='' && ev.rad!==null) ? ev.rad : g.rad;
+  var bdSt = ev.bdSt || 'solid';
+  var bg = rgba(col,.14), tx = ev.txCol||'#0f172a', bd = '1px '+bdSt+' '+rgba(col,.38), ex = 'border-radius:'+rad+'px;';
+  var hatchPat = '';
+
+  if(isP && p.wire){ bg='#fff'; tx='#000'; bd='1px solid #0f172a'; }
+  else if(isP && p.hatch){ bg='#fff'; tx='#0f172a'; bd='1.2px solid '+(p.gray?'#1e293b':col); hatchPat=cal.hatch||'pat-diag-r'; }
+  else {
+    if(stId==='accent'){ ex+='border-left:4px solid '+col+';'; }
+    else if(stId==='solid'){ bg=col; tx=ev.txCol||'#fff'; bd='1px '+bdSt+' '+col; }
+    else if(stId==='pastel'){ bg=rgba(col,.18); bd='none'; }
+    else if(stId==='outline'){ bg='#fff'; bd='1.5px '+bdSt+' '+col; }
+    else if(stId==='top-bar'){ bg='#fff'; bd='1px solid #cbd5e1'; ex+='border-top:4px solid '+col+';'; }
+    else if(stId==='header-band'){ bg='#fff'; bd='1px solid '+col; ex+='border-top:6px solid '+col+';'; }
+    else if(stId==='grad-vivid'){ bg='linear-gradient(135deg,'+col+','+rgba(col,.72)+')'; tx=ev.txCol||'#fff'; bd='none'; }
+    else if(stId==='soft-grad'){ bg='linear-gradient(135deg,'+rgba(col,.2)+',#fff)'; bd='1px solid '+rgba(col,.4); }
+    else if(stId==='glass'){ bg='rgba(255,255,255,.78)'; bd='1px solid '+rgba(col,.5); ex+='border-left:3.5px solid '+col+';'; }
+    else if(stId==='pill-dot'){ bg=rgba(col,.18); bd='none'; ex='border-radius:10px;'; }
+    else if(stId==='dashed'){ bg='#fff'; bd='1.5px dashed '+col; }
+    else if(stId==='double-border'){ bg='#fff'; bd='3px double '+col; }
+    else if(stId==='bracket'){ bg=rgba(col,.12); bd='none'; ex='border-radius:0;border-top:2px solid '+col+';border-bottom:2px solid '+col+';'; }
+    else if(stId==='stripe-bg'){ bg='#fff'; bd='1px solid '+col; hatchPat='pat-diag-r'; }
+    else if(stId==='dot-bg'){ bg='#fff'; bd='1px solid '+col; hatchPat='pat-dots'; }
+    else if(stId==='sticky'){ bg=rgba(col,.18); bd='1px solid '+rgba(col,.35); ex+='border-bottom-right-radius:12px;'; }
+    else if(stId==='minimal'){ bg='transparent'; bd='none'; ex='border-radius:0;border-left:2.5px solid '+col+';'; }
+    else if(stId==='neobrutal'){ bg=rgba(col,.2); bd='2px solid #0f172a'; ex+='box-shadow:2px 2px 0 #0f172a;'; }
+  }
+  if(g.shOn && stId!=='neobrutal') ex+='box-shadow:0 2px 5px rgba(15,23,42,'+(g.shOp/100)+');';
+  return {css:'background:'+bg+';color:'+tx+';border:'+bd+';'+ex, hatch:hatchPat};
+};
+
+WP.layoutOvl = function(items){
+  if(!items.length) return [];
+  var arr = items.slice().sort(function(a,b){ return a.s-b.s || (b.e-b.s)-(a.e-a.s); }), grps=[], cur=[], me=-1;
+  arr.forEach(function(it){
+    if(!cur.length || it.s<me){ cur.push(it); me=Math.max(me,it.e); }
+    else { grps.push(cur); cur=[it]; me=it.e; }
+  });
+  if(cur.length) grps.push(cur);
+  var out = [];
+  grps.forEach(function(g){
+    var cols = [];
+    g.forEach(function(it){
+      var c = cols.findIndex(function(e){ return e<=it.s; });
+      if(c<0){ c=cols.length; cols.push(it.e); } else cols[c] = it.e;
+      it._c = c;
+    });
+    var n = cols.length, pw = 100/n;
+    g.forEach(function(it){ out.push(Object.assign({},it,{l:'calc('+(it._c*pw)+'% + 1px)',w:'calc('+pw+'% - 2px)'})); });
+  });
+  return out;
+};
+
+WP.calcTransitAutoH = function(ev){
+  var v = WP.S.v, stCnt = (ev.stations||[]).length||2;
+  var rows = Math.ceil(stCnt/(v.trDense==='compact'?4:3));
+  var h = (v.trHead?18:4) + rows*(v.trPlat!=='none'?34:25) + 8;
+  return Math.max(Number(v.trMinH)||56, h);
+};
+WP.getHybColor = function(idx){
+  var S = WP.S, v = S.v, isP = WP.ppMode || WP.prNow;
+  if(isP && v.hybPrintMono) return '#334155';
+  if(v.hybColor==='theme') return S.d.ac||'#2563eb';
+  if(v.hybColor==='mono') return '#475569';
+  if(v.hybColor==='warm') return WP.HYB_WARM[idx % WP.HYB_WARM.length];
+  if(v.hybColor==='custom') return v.hybCustomCol||'#2563eb';
+  return WP.HYB_MULTI[idx % WP.HYB_MULTI.length];
+};
+WP.fmtHybLabel = function(pr){
+  var f = WP.S.v.hybLblFmt;
+  if(f==='lbl') return WP.esc(pr.l);
+  if(f==='tm') return pr.s+'–'+pr.e;
+  if(f==='lbl-s') return WP.esc(pr.l)+' '+pr.s;
+  return WP.esc(pr.l)+' '+pr.s+'–'+pr.e;
+};
+})();
+</script>

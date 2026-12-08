@@ -2,11 +2,16 @@ const CONFIG_FILENAME = 'weekly_planner_v26_cloud_config.json';
 const META_START = '[WP_META]';
 const META_END = '[/WP_META]';
 
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Weekly Planner A4 — Cloud Sync')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0');
+  return HtmlService.createTemplateFromFile('Index')
+    .evaluate()
+    .setTitle('Weekly Planner A4 — v33')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 function getTz_() {

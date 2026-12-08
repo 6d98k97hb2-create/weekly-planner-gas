@@ -1,0 +1,386 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+WP.SK = 'wp_v32_cloud_ipad';
+WP.SK_PREV = 'wp_v31_cloud_ipad';
+WP.MM = 3.7795275591;
+WP.DOW = ['日','月','火','水','木','金','土'];
+
+/* Runtime State */
+WP.S = null;
+WP.hist = [];
+WP.mZoom = null;
+WP.ppMode = false;
+WP.prNow = false;
+WP.selEvId = null;
+WP.bulkMode = false;
+WP.bulkSel = new Set();
+
+/* Error Recovery */
+window.onerror = function(msg){
+  var b = document.getElementById('errBar');
+  if(b){ b.style.display='flex'; document.getElementById('errMsg').textContent='エラー: '+msg; }
+};
+document.addEventListener('DOMContentLoaded', function(){
+  var btn = document.getElementById('errReset');
+  if(btn) btn.onclick = function(){ try{ localStorage.removeItem(WP.SK); }catch(e){} location.reload(); };
+});
+
+/* Core Utilities */
+WP.$ = function(id){ return document.getElementById(id); };
+WP.uid = function(p){ return (p||'id') + Math.random().toString(36).slice(2,8); };
+WP.p2 = function(n){ return String(n).padStart(2,'0'); };
+WP.esc = function(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]);
+  });
+};
+WP.ymd = function(d){ return d.getFullYear()+'-'+WP.p2(d.getMonth()+1)+'-'+WP.p2(d.getDate()); };
+WP.pYmd = function(s){ var a=String(s||'2026-12-08').split('-').map(Number); return new Date(a[0],(a[1]||1)-1,a[2]||1); };
+WP.addD = function(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; };
+WP.pTm = function(s){ var m=String(s||'').match(/^(\d{1,2}):(\d{2})$/); return m?(+m[1]*60+ +m[2]):540; };
+WP.fTm = function(m){ return WP.p2(Math.floor(m/60))+':'+WP.p2(m%60); };
+WP.gP = function(o,p){ return p.split('.').reduce(function(a,k){ return a?a[k]:undefined; }, o); };
+WP.sP = function(o,p,v){
+  var k=p.split('.'), c=o;
+  for(var i=0;i<k.length-1;i++){ if(!c[k[i]]||typeof c[k[i]]!=='object') c[k[i]]={}; c=c[k[i]]; }
+  c[k[k.length-1]] = v;
+};
+WP.dMerge = function(a,b){
+  var o = Array.isArray(a) ? a.slice() : Object.assign({},a);
+  if(!b || typeof b!=='object') return o;
+  Object.keys(b).forEach(function(k){
+    o[k] = (b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a&&typeof a[k]==='object'&&!Array.isArray(a[k]))
+      ? WP.dMerge(a[k],b[k]) : b[k];
+  });
+  return o;
+};
+WP.rgba = function(hex,a){
+  var h = String(hex||'#2563eb').replace('#','');
+  if(h.length===3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  var n = parseInt(h,16)||0;
+  return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
+};
+WP.toast = function(msg,err){
+  var d = document.createElement('div');
+  d.className = 'toast' + (err?' err':'');
+  d.textContent = msg;
+  WP.$('toasts').appendChild(d);
+  setTimeout(function(){ d.remove(); }, 2400);
+};
+
+/* GAS Bridge */
+WP.isGAS = function(){ return typeof google!=='undefined' && google.script && typeof google.script.run==='object'; };
+WP.callGas = function(fn){
+  var args = Array.prototype.slice.call(arguments,1);
+  return new Promise(function(resolve,reject){
+    if(!WP.isGAS()){ reject(new Error('NOT_GAS')); return; }
+    var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+    if(typeof r[fn]==='function') r[fn].apply(r,args);
+    else reject(new Error('GAS関数なし: '+fn));
+  });
+};
+WP.setSyncPill = function(cls,txt){
+  var el = WP.$('syncPill');
+  if(el){ el.className='sync-pill '+cls; el.textContent=txt; }
+};
+
+/* Master Data: Paper Sizes (A4 + iPad Wallpapers) */
+WP.PAPER_SIZES = {
+  'a4-land':{nm:'A4 横向き (297×210mm)',w:1122,h:793,page:'A4 landscape',ipad:false},
+  'a4-port':{nm:'A4 縦向き (210×297mm)',w:793,h:1122,page:'A4 portrait',ipad:false},
+  'ipad11-land':{nm:'iPad 11" 壁紙 横 (2420×1668)',w:1210,h:834,page:'320mm 220mm',ipad:true},
+  'ipad11-port':{nm:'iPad 11" 壁紙 縦 (1668×2420)',w:834,h:1210,page:'220mm 320mm',ipad:true},
+  'ipad13-land':{nm:'iPad 13" 壁紙 横 (2752×2064)',w:1200,h:900,page:'317mm 238mm',ipad:true},
+  'ipad13-port':{nm:'iPad 13" 壁紙 縦 (2064×2752)',w:900,h:1200,page:'238mm 317mm',ipad:true},
+  'ipad109-land':{nm:'iPad 10.9" 壁紙 横 (2360×1640)',w:1180,h:820,page:'312mm 217mm',ipad:true},
+  'ipad109-port':{nm:'iPad 10.9" 壁紙 縦 (1640×2360)',w:820,h:1180,page:'217mm 312mm',ipad:true},
+  'ipadmini-land':{nm:'iPad mini 壁紙 横 (2266×1488)',w:1133,h:744,page:'300mm 197mm',ipad:true},
+  'ipadmini-port':{nm:'iPad mini 壁紙 縦 (1488×2266)',w:744,h:1133,page:'197mm 300mm',ipad:true}
+};
+
+/* Fonts: Full-width Japanese (36) + Half-width Latin/Num (27) */
+WP.JP_FONTS = [
+  ['hiragino','ヒラギノ角ゴ ProN','"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif',''],
+  ['yugothic','游ゴシック','"Yu Gothic","YuGothic",sans-serif',''],
+  ['meiryo','メイリオ','"Meiryo",sans-serif',''],
+  ['os-maru','OS丸ゴシック','"Hiragino Maru Gothic ProN","Rounded Mplus 1c",sans-serif',''],
+  ['os-mincho','OS明朝','"Hiragino Mincho ProN","Yu Mincho",serif',''],
+  ['os-mono','OS等幅','ui-monospace,"SF Mono",Menlo,monospace',''],
+  ['noto-sans','Noto Sans JP','"Noto Sans JP",sans-serif','Noto+Sans+JP:wght@400;700;800'],
+  ['biz-udpg','BIZ UDPGothic','"BIZ UDPGothic",sans-serif','BIZ+UDPGothic:wght@400;700'],
+  ['biz-udg','BIZ UDGothic','"BIZ UDGothic",sans-serif','BIZ+UDGothic:wght@400;700'],
+  ['zen-kaku','Zen Kaku Gothic New','"Zen Kaku Gothic New",sans-serif','Zen+Kaku+Gothic+New:wght@400;700'],
+  ['mplus-1p','M PLUS 1p','"M PLUS 1p",sans-serif','M+PLUS+1p:wght@400;700;800'],
+  ['mplus-2','M PLUS 2','"M PLUS 2",sans-serif','M+PLUS+2:wght@400;700'],
+  ['ibm-plex','IBM Plex Sans JP','"IBM Plex Sans JP",sans-serif','IBM+Plex+Sans+JP:wght@400;700'],
+  ['sawarabi-g','さわらびゴシック','"Sawarabi Gothic",sans-serif','Sawarabi+Gothic'],
+  ['kosugi','Kosugi','"Kosugi",sans-serif','Kosugi'],
+  ['mplus-rnd','M PLUS Rounded 1c','"M PLUS Rounded 1c",sans-serif','M+PLUS+Rounded+1c:wght@400;700'],
+  ['zen-maru','Zen Maru Gothic','"Zen Maru Gothic",sans-serif','Zen+Maru+Gothic:wght@400;700'],
+  ['kosugi-maru','Kosugi Maru','"Kosugi Maru",sans-serif','Kosugi+Maru'],
+  ['kiwi-maru','Kiwi Maru','"Kiwi Maru",serif','Kiwi+Maru:wght@400;500'],
+  ['noto-serif','Noto Serif JP','"Noto Serif JP",serif','Noto+Serif+JP:wght@400;700'],
+  ['shippori','しっぽり明朝','"Shippori Mincho",serif','Shippori+Mincho:wght@400;700'],
+  ['biz-udpm','BIZ UDPMincho','"BIZ UDPMincho",serif','BIZ+UDPMincho:wght@400;700'],
+  ['zen-old','Zen Old Mincho','"Zen Old Mincho",serif','Zen+Old+Mincho:wght@400;700'],
+  ['sawarabi-m','さわらび明朝','"Sawarabi Mincho",serif','Sawarabi+Mincho'],
+  ['hina','ひな明朝','"Hina Mincho",serif','Hina+Mincho'],
+  ['kaisei-opti','解星オプティ','"Kaisei Opti",serif','Kaisei+Opti:wght@400;700'],
+  ['kaisei-decol','解星デコール','"Kaisei Decol",serif','Kaisei+Decol:wght@400;700'],
+  ['klee-one','Klee One (教科書風)','"Klee One",cursive','Klee+One:wght@400;600'],
+  ['zen-kurenaido','Zen 紅道','"Zen Kurenaido",sans-serif','Zen+Kurenaido'],
+  ['yomogi','よもぎフォント','"Yomogi",cursive','Yomogi'],
+  ['hachi-maru','はちまるポップ','"Hachi Maru Pop",cursive','Hachi+Maru+Pop'],
+  ['yuji-syuku','Yuji Syuku (筆)','"Yuji Syuku",serif','Yuji+Syuku'],
+  ['dela','Dela Gothic One','"Dela Gothic One",sans-serif','Dela+Gothic+One'],
+  ['dotgothic','DotGothic16','"DotGothic16",monospace','DotGothic16'],
+  ['mplus-code','M PLUS 1 Code','"M PLUS 1 Code",monospace','M+PLUS+1+Code:wght@400;700'],
+  ['stick','Stick','"Stick",sans-serif','Stick']
+];
+
+WP.EN_FONTS = [
+  ['inherit','全角フォントに合わせる','',''],
+  ['helvetica','Helvetica Neue','"Helvetica Neue",Arial,sans-serif',''],
+  ['sf-pro','System UI / SF Pro','-apple-system,BlinkMacSystemFont,sans-serif',''],
+  ['inter','Inter','"Inter",sans-serif','Inter:wght@400;600;700;800'],
+  ['roboto','Roboto','"Roboto",sans-serif','Roboto:wght@400;700'],
+  ['roboto-cond','Roboto Condensed','"Roboto Condensed",sans-serif','Roboto+Condensed:wght@400;700'],
+  ['barlow-cond','Barlow Condensed','"Barlow Condensed",sans-serif','Barlow+Condensed:wght@500;700'],
+  ['oswald','Oswald','"Oswald",sans-serif','Oswald:wght@500;700'],
+  ['montserrat','Montserrat','"Montserrat",sans-serif','Montserrat:wght@500;700'],
+  ['poppins','Poppins','"Poppins",sans-serif','Poppins:wght@400;600;700'],
+  ['lato','Lato','"Lato",sans-serif','Lato:wght@400;700'],
+  ['open-sans','Open Sans','"Open Sans",sans-serif','Open+Sans:wght@400;700'],
+  ['outfit','Outfit','"Outfit",sans-serif','Outfit:wght@400;700'],
+  ['dm-sans','DM Sans','"DM Sans",sans-serif','DM+Sans:wght@400;700'],
+  ['plus-jakarta','Plus Jakarta Sans','"Plus Jakarta Sans",sans-serif','Plus+Jakarta+Sans:wght@500;700'],
+  ['space-grotesk','Space Grotesk','"Space Grotesk",sans-serif','Space+Grotesk:wght@500;700'],
+  ['nunito','Nunito','"Nunito",sans-serif','Nunito:wght@500;700'],
+  ['quicksand','Quicksand','"Quicksand",sans-serif','Quicksand:wght@500;700'],
+  ['georgia','Georgia','Georgia,"Times New Roman",serif',''],
+  ['playfair','Playfair Display','"Playfair Display",serif','Playfair+Display:wght@500;700'],
+  ['lora','Lora','"Lora",serif','Lora:wght@500;700'],
+  ['merriweather','Merriweather','"Merriweather",serif','Merriweather:wght@400;700'],
+  ['eb-garamond','EB Garamond','"EB Garamond",serif','EB+Garamond:wght@500;700'],
+  ['jetbrains','JetBrains Mono','"JetBrains Mono",monospace','JetBrains+Mono:wght@400;700'],
+  ['roboto-mono','Roboto Mono','"Roboto Mono",monospace','Roboto+Mono:wght@400;700'],
+  ['fira-code','Fira Code','"Fira Code",monospace','Fira+Code:wght@400;700'],
+  ['ibm-mono','IBM Plex Mono','"IBM Plex Mono",monospace','IBM+Plex+Mono:wght@400;700']
+];
+
+var loadedGFonts = {};
+WP.ensureGFont = function(spec){
+  if(!spec || loadedGFonts[spec]) return;
+  loadedGFonts[spec] = true;
+  var lk = document.createElement('link');
+  lk.rel = 'stylesheet';
+  lk.href = 'https://fonts.googleapis.com/css2?family=' + spec + '&display=swap';
+  document.head.appendChild(lk);
+};
+WP.buildFontCss = function(enId,jpId,local){
+  var en = WP.EN_FONTS.find(function(x){ return x[0]===enId; });
+  var jp = WP.JP_FONTS.find(function(x){ return x[0]===jpId; }) || WP.JP_FONTS[0];
+  if(en && en[3]) WP.ensureGFont(en[3]);
+  if(jp && jp[3]) WP.ensureGFont(jp[3]);
+  var arr = [];
+  if(local) arr.push('"'+local.replace(/"/g,'')+'"');
+  if(en && en[2]) arr.push(en[2]);
+  if(jp && jp[2]) arr.push(jp[2]);
+  return arr.join(', ');
+};
+
+WP.THEMES = [
+  {id:'blue',nm:'モダンブルー',ac:'#2563eb',gr:'#cbd5e1',bg:'#ffffff'},
+  {id:'indigo',nm:'ネイビー',ac:'#3730a3',gr:'#c7d2fe',bg:'#ffffff'},
+  {id:'sage',nm:'くすみセージ',ac:'#5b7b6c',gr:'#cbd5cf',bg:'#fdfaf2'},
+  {id:'mocha',nm:'モカ手帳',ac:'#8b6f5c',gr:'#d6ccc2',bg:'#faf6eb'},
+  {id:'hankyu',nm:'和モダン藍',ac:'#2b4c7e',gr:'#c7ccd4',bg:'#f7f3e8'},
+  {id:'rose',nm:'ダスティローズ',ac:'#b56b7b',gr:'#e2d5d9',bg:'#fdf2f4'},
+  {id:'craft',nm:'クラフト',ac:'#b4533c',gr:'#dcc7b8',bg:'#f5ead8'},
+  {id:'mono',nm:'モノクロ黒',ac:'#1e293b',gr:'#94a3b8',bg:'#ffffff'}
+];
+
+WP.CARD_STYLES = [
+  ['accent','1.左帯'],['solid','2.ベタ塗'],['pastel','3.パステル'],
+  ['outline','4.枠線'],['top-bar','5.上帯'],['header-band','6.ヘッダ帯'],
+  ['grad-vivid','7.濃グラデ'],['soft-grad','8.淡グラデ'],['glass','9.ガラス'],
+  ['pill-dot','10.ピル'],['dashed','11.破線'],['double-border','12.二重枠'],
+  ['bracket','13.上下線'],['stripe-bg','14.斜線柄'],['dot-bg','15.ドット柄'],
+  ['sticky','16.付箋風'],['minimal','17.ミニマル'],['neobrutal','18.ネオブル']
+];
+
+WP.HATCH_LIST = [
+  ['pat-diag-r','右斜線 ///'],['pat-diag-l','左斜線 \\\\\\'],['pat-dots','ドット •••'],
+  ['pat-cross','クロス XXX'],['pat-horiz','横線 ==='],['pat-vert','縦線 |||'],
+  ['pat-grid','方眼 +++'],['pat-dense','高密度斜線']
+];
+
+WP.ECO = [
+  ['std','標準カラー','フルカラー出力','linear-gradient(135deg,#2563eb,#eff6ff)',{gray:false,hatch:false,noSh:false,wo:false,crisp:false,hc:false,wire:false}],
+  ['eco','エコ薄塗り','影OFF・背景白地化','linear-gradient(135deg,#93c5fd,#fff)',{gray:false,hatch:false,noSh:true,wo:true,crisp:false,hc:false,wire:false}],
+  ['mono','モノクロ高コントラスト','枠・文字をくっきり','linear-gradient(135deg,#0f172a,#e2e8f0)',{gray:true,hatch:false,noSh:true,wo:true,crisp:true,hc:true,wire:false}],
+  ['hatch','白黒SVG網掛け','カレンダー別SVG模様','repeating-linear-gradient(45deg,#334155 0 2px,#fff 2px 6px)',{gray:true,hatch:true,noSh:true,wo:true,crisp:true,hc:true,wire:false}],
+  ['wire','超エコ線画','白地＋細枠線のみ','#ffffff',{gray:true,hatch:false,noSh:true,wo:true,crisp:true,hc:true,wire:true}]
+];
+
+WP.HYB_MULTI = ['#2563eb','#059669','#d97706','#7c3aed','#e11d48','#0284c7','#0d9488'];
+WP.HYB_WARM = ['#b45309','#9a3412','#a16207','#7c2d12','#92400e','#854d0e'];
+
+WP.EX1 = '中津(地下鉄) ⇒ 大阪大学 豊中キャンパス\n2027年1月17日(日)\n07:49 ⇒ 08:26\n------------------------------\n所要時間 37分\n運賃[IC優先] 430円\n乗換 1回\n距離 14.0 km\n------------------------------\n\n■中津(地下鉄)\n↓ 07:49〜07:51\n↓ OsakaMetro御堂筋線 天王寺行\n↓ 1番線発 → 1番線着\n■梅田(地下鉄)\n↓ 07:53〜07:57\n↓ 徒歩\n■大阪梅田(阪急線)\n↓ 08:00〜08:13\n↓ 阪急宝塚本線急行 宝塚行\n↓ 4・5番線発 → 1番線着\n■蛍池\n↓ 08:13〜08:15\n↓ 駅内徒歩\n↓ 08:15〜08:26\n↓ 徒歩\n■大阪大学 豊中キャンパス';
+
+WP.BUILTIN_LINES = [
+  {m:/徒歩/i,s:'walk',c:'',col:'#64748b',w:true},
+  {m:/阪急バス/i,s:'line-only',c:'',col:'#2e7d32',w:false},
+  {m:/バス/i,s:'line-only',c:'',col:'#16a34a',w:false},
+  {m:/御堂筋線|北大阪急行/i,s:'circle-fill',c:'M',col:'#E5171F',w:false},
+  {m:/谷町線/i,s:'circle-fill',c:'T',col:'#522886',w:false},
+  {m:/四つ橋線/i,s:'circle-fill',c:'Y',col:'#0078BA',w:false},
+  {m:/中央線/i,s:'circle-fill',c:'C',col:'#019A66',w:false},
+  {m:/千日前線/i,s:'circle-fill',c:'S',col:'#E44D93',w:false},
+  {m:/堺筋線/i,s:'circle-fill',c:'K',col:'#814721',w:false},
+  {m:/長堀鶴見緑地線/i,s:'circle-fill',c:'N',col:'#A9CC51',w:false},
+  {m:/今里筋線/i,s:'circle-fill',c:'I',col:'#EE7B1A',w:false},
+  {m:/銀座線/i,s:'ring-dark',c:'G',col:'#FF9500',w:false},
+  {m:/丸ノ内線/i,s:'ring-dark',c:'M',col:'#F62E36',w:false},
+  {m:/日比谷線/i,s:'ring-dark',c:'H',col:'#B5B5AC',w:false},
+  {m:/東西線/i,s:'ring-dark',c:'T',col:'#009BBF',w:false},
+  {m:/千代田線/i,s:'ring-dark',c:'C',col:'#00BB85',w:false},
+  {m:/山手線/i,s:'square-ring',c:'JY',col:'#80C241',w:false},
+  {m:/浅草線/i,s:'ring-color',c:'A',col:'#E85298',w:false},
+  {m:/大江戸線/i,s:'ring-color',c:'E',col:'#B6007A',w:false},
+  {m:/阪急.*神戸/i,s:'hankyu',c:'HK',col:'#0068B7',w:false},
+  {m:/阪急.*宝塚/i,s:'hankyu',c:'HK',col:'#F39800',w:false},
+  {m:/阪急.*京都|阪急.*千里/i,s:'hankyu',c:'HK',col:'#009944',w:false},
+  {m:/阪急/i,s:'hankyu',c:'HK',col:'#800020',w:false},
+  {m:/阪神/i,s:'square-fill',c:'HS',col:'#1E3A8A',w:false},
+  {m:/京阪/i,s:'square-fill',c:'KH',col:'#1D2088',w:false},
+  {m:/近鉄/i,s:'square-fill',c:'KT',col:'#C8102E',w:false},
+  {m:/南海/i,s:'square-fill',c:'NK',col:'#005BAC',w:false},
+  {m:/大阪モノレール|モノレール/i,s:'square-fill',c:'M',col:'#0072BC',w:false},
+  {m:/大阪環状線/i,s:'square-fill',c:'O',col:'#E60012',w:false},
+  {m:/JR.*京都|JR.*神戸|東海道|新快速/i,s:'square-fill',c:'A',col:'#0072BC',w:false},
+  {m:/新幹線/i,s:'shinkansen',c:'S',col:'#003399',w:false}
+];
+
+/* Default State & Persistence */
+WP.defState = function(){
+  var tStr = WP.ymd(new Date());
+  var ex1 = WP.parseTransit ? WP.parseTransit(WP.EX1, []) : null;
+  if(ex1){ ex1.id = 'e_tr1'; ex1.date = '2026-12-08'; }
+  var sampleEvs = [
+    {id:'e1',type:'normal',cal:'c1',title:'公大医進数学',date:'2026-12-07',s:'09:00',e:'10:30',all:false,loc:'302教室',tc:'',memo:'川口 理志\n微積分の総合演習',imp:'★'},
+    {id:'e2',type:'normal',cal:'c1',title:'物理（電磁気）',date:'2026-12-07',s:'10:50',e:'12:20',all:false,loc:'204教室',tc:'鈴木 美咲講師',memo:'コンデンサー回路確認'},
+    {id:'e3',type:'normal',cal:'c2',title:'化学：理論演習',date:'2026-12-08',s:'09:00',e:'10:30',all:false,loc:'自習室A',tc:'',memo:'重要問題集 p.84-91'},
+    {id:'e4',type:'normal',cal:'c1',title:'公大医進英語',date:'2026-12-08',s:'13:10',e:'14:40',all:false,loc:'301教室',tc:'',memo:'自由英作文添削'},
+    {id:'e5',type:'normal',cal:'c3',title:'共テゼミ 数学ⅠA',date:'2026-12-09',s:'13:10',e:'14:40',all:false,loc:'大講義室',tc:'田中 誠教授',memo:'本番形式70分＋解説',imp:'★重要',stOv:'solid'},
+    {id:'e6',type:'normal',cal:'c2',title:'面談・出願確認',date:'2026-12-09',s:'13:40',e:'14:40',all:false,loc:'チューター室',tc:'',memo:'重複予定の並列表示確認'},
+    {id:'e7',type:'normal',cal:'c2',title:'英語長文・過去問',date:'2026-12-10',s:'10:50',e:'12:20',all:false,loc:'自習室B',tc:'',memo:'2025年度 本試'},
+    {id:'e8',type:'normal',cal:'c1',title:'化学有機ゼミ',date:'2026-12-11',s:'14:55',e:'16:25',all:false,loc:'201教室',tc:'伊藤 健太先生',memo:'高分子化合物まとめ'},
+    {id:'e9',type:'normal',cal:'c3',title:'願書提出締切確認',date:'2026-12-12',s:'09:00',e:'10:00',all:true,loc:'',tc:'',memo:'郵送控え保管'}
+  ];
+  if(ex1) sampleEvs.unshift(ex1);
+
+  return {
+    view:'week', anchor:tStr, cvDays:5,
+    countdowns:[{id:'cd1',label:'共通テスト',date:'2027-01-16',on:true}],
+    ttExcludeDates:[],
+    subjectTeachers:[
+      {id:'st1',subject:'公大医進数学',teacher:'高橋 健一先生',match:'partial'},
+      {id:'st2',subject:'公大医進英語',teacher:'佐藤 陽子先生',match:'partial'}
+    ],
+    gas:{readOnly:false,selectedCalIds:[],writeCalId:'',calendars:[]},
+    cals:[
+      {id:'c1',name:'授業・ゼミ',color:'#2563eb',hatch:'pat-diag-r',vis:true},
+      {id:'c2',name:'自習・演習',color:'#059669',hatch:'pat-dots',vis:true},
+      {id:'c3',name:'模試・重要',color:'#e11d48',hatch:'pat-cross',vis:true},
+      {id:'c4',name:'移動・生活',color:'#0284c7',hatch:'pat-diag-l',vis:true}
+    ],
+    lineDict:[{kw:'阪急バス',s:'line-only',c:'',col:'#2e7d32'}],
+    terms:[
+      {id:'t1',name:'1学期・春ターム',startDate:'2026-04-01',endDate:'2026-07-19',hideSat:false,hideSun:true,hideHol:true,periods:[
+        {l:'1限',s:'08:50',e:'10:20'},{l:'2限',s:'10:35',e:'12:05'},{l:'3限',s:'13:00',e:'14:30'},{l:'4限',s:'14:45',e:'16:15'},{l:'5限',s:'16:30',e:'18:00'}
+      ]},
+      {id:'t2',name:'夏期講習ターム',startDate:'2026-07-20',endDate:'2026-08-31',hideSat:false,hideSun:false,hideHol:false,periods:[
+        {l:'1講',s:'09:00',e:'10:30'},{l:'2講',s:'10:45',e:'12:15'},{l:'3講',s:'13:15',e:'14:45'},{l:'4講',s:'15:00',e:'16:30'}
+      ]},
+      {id:'t3',name:'2学期・秋冬ターム',startDate:'2026-09-01',endDate:'2026-12-20',hideSat:false,hideSun:true,hideHol:true,periods:[
+        {l:'1限',s:'09:00',e:'10:30'},{l:'2限',s:'10:50',e:'12:20'},{l:'3限',s:'13:10',e:'14:40'},{l:'4限',s:'14:55',e:'16:25'},{l:'5限',s:'16:40',e:'18:10'}
+      ]},
+      {id:'t4',name:'冬期・直前ターム',startDate:'2026-12-21',endDate:'2027-03-31',hideSat:false,hideSun:false,hideHol:false,periods:[
+        {l:'1コマ',s:'09:30',e:'11:00'},{l:'2コマ',s:'11:15',e:'12:45'},{l:'3コマ',s:'13:45',e:'15:15'},{l:'4コマ',s:'15:30',e:'17:00'}
+      ]}
+    ],
+    evs: WP.isGAS() ? [] : sampleEvs,
+    memos:{},
+    v:{
+      paper:'a4-land',ipadSafe:true,ipadSafeH:120,wallpaperMode:false,
+      cdShow:true,cdBasis:'today',
+      ws:1,sh:7,eh:21,axPos:'left',wn:true,wkC:1,hol:true,holNm:true,ot:'auto',
+      tmSt:'inline',dur:true,loc:true,memo:true,
+      tc:true,tcBareName:true,tcMapAuto:true,tcPos:'meta',tNm:'full',tHon:'keep',tSp:true,iMode:'svg',
+      tt:'overlay',termMode:'auto',termId:'t3',
+      hybLane:true,hybLanePos:'left',hybLaneW:54,
+      hybBand:'soft-guide',hybLblFmt:'badge-tm',hybLblPos:'top-right',
+      hybColor:'multi',hybCustomCol:'#2563eb',hybOp:12,hybBd:'dashed',hybFs:8.5,
+      hybBreak:true,hybPrintMono:true,
+      trPlace:'both',trTime:'arr-dep',trPlat:'dep-only',trLeg:'flat-svg',trLn:true,trHead:true,
+      trExpMode:'auto',trMinH:68,trDense:'smart',trFloat:true,
+      fMemo:true,mCal:true
+    },
+    d:{
+      theme:'blue',ac:'#2563eb',gr:'#cbd5e1',bg:'#ffffff',tex:'none',
+      st:'accent',rad:5,shOn:true,shOp:15,
+      sz:10,lhT:1.12,lhD:1.15,gap:1.5,epy:3,
+      fJp:'hiragino',fEn:'helvetica',fLocal:'',
+      slots:{hd:{jp:'',en:''},dw:{jp:'',en:''},ax:{jp:'',en:''},tt:{jp:'',en:''},dt:{jp:'',en:''},ft:{jp:'',en:''}}
+    },
+    p:{
+      eco:'std',gray:false,hatch:false,noSh:true,wo:false,crisp:false,hc:false,wire:false,
+      prSvg:true,mt:7,mr:7,mb:7,ml:7,bPos:'none',bMm:12,hole:false
+    }
+  };
+};
+
+WP.save = function(skipH){
+  if(!skipH){
+    var j = JSON.stringify(WP.S);
+    if(WP.hist[WP.hist.length-1] !== j){
+      WP.hist.push(j);
+      if(WP.hist.length > 25) WP.hist.shift();
+    }
+    var u = WP.$('bUndo');
+    if(u) u.disabled = WP.hist.length <= 1;
+  }
+  try{ localStorage.setItem(WP.SK, JSON.stringify(WP.S)); }catch(e){}
+};
+
+WP.load = function(){
+  try{
+    var r = localStorage.getItem(WP.SK) || localStorage.getItem(WP.SK_PREV) || localStorage.getItem('wp_v30_cloud_ipad');
+    if(!r) return WP.defState();
+    var p = JSON.parse(r), def = WP.defState(), m = WP.dMerge(def, p);
+    if(!Array.isArray(p.countdowns) && p.goalLabel && p.goalDate){
+      m.countdowns = [{id:'cd1',label:p.goalLabel,date:p.goalDate,on:true}];
+    }
+    if(!Array.isArray(m.ttExcludeDates)) m.ttExcludeDates = [];
+    if(!Array.isArray(m.subjectTeachers)) m.subjectTeachers = def.subjectTeachers;
+    m.terms = (m.terms || def.terms).map(function(t){ return Object.assign({hideSat:false,hideSun:true,hideHol:true}, t); });
+    return m;
+  }catch(e){ return WP.defState(); }
+};
+
+WP.doUndo = function(){
+  if(WP.hist.length <= 1) return;
+  WP.hist.pop();
+  WP.S = JSON.parse(WP.hist[WP.hist.length-1]);
+  WP.$('bUndo').disabled = WP.hist.length <= 1;
+  WP.save(true);
+  if(WP.syncUI) WP.syncUI();
+  if(WP.renderAll) WP.renderAll();
+  WP.toast('元に戻しました');
+};
+})();
+</script>

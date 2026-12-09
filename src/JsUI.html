@@ -11,7 +11,7 @@ function rng(lbl,path,mn,mx,st,u,ty){ return '<div><div class="rng-h"><span>'+lb
 function sec(title,body,open){ return '<details class="sec"'+(open?' open':'')+'><summary>'+title+'</summary><div class="sec-in">'+body+'</div></details>'; }
 
 function ensureDefaults(){
-  var v = WP.S.v;
+  var v = WP.S.v, p = WP.S.p;
   if(v.shortOn===undefined) v.shortOn = false;
   if(v.shortMin===undefined) v.shortMin = 45;
   if(v.shortTm===undefined) v.shortTm = true;
@@ -20,6 +20,9 @@ function ensureDefaults(){
   if(v.shortLoc===undefined) v.shortLoc = false;
   if(v.shortMemo===undefined) v.shortMemo = false;
   if(v.hybOverlap===undefined) v.hybOverlap = 'normal';
+  if(p.scope===undefined) p.scope = 'single';
+  if(!p.rngS) p.rngS = WP.S.anchor || WP.ymd(new Date());
+  if(!p.rngE) p.rngE = WP.ymd(WP.addD(WP.pYmd(p.rngS), 21));
 }
 
 /* Inject Per-Event Display Filter into Event Modal */
@@ -46,6 +49,26 @@ function injectEvDispFilter(){
       '<button type="button" id="eDOvClr" class="btn btn-xs">↺ すべて継承に戻す</button>'+
     '</div>';
   mb.appendChild(d);
+}
+
+/* v36: Inject Fallback Print/PDF Modal (for Popup-Blocked Environments) */
+function injectPrintFallbackModal(){
+  if($('prFbMbg')) return;
+  var d = document.createElement('div');
+  d.id = 'prFbMbg';
+  d.className = 'mbg';
+  d.innerHTML =
+    '<div class="mdl" style="max-width:440px;">'+
+      '<div class="m-h"><span>🖨 印刷 / PDF 出力オプション</span><button type="button" id="prFbX" class="btn btn-i btn-sm">✕</button></div>'+
+      '<div class="m-b">'+
+        '<div id="prFbMsg" style="font-size:11.5px;line-height:1.5;color:#334155;"></div>'+
+        '<a id="prFbLink" class="btn btn-p" target="_blank" rel="noopener" style="text-decoration:none;">🌐 印刷専用タブを開く（推奨）</a>'+
+        '<button type="button" id="prFbDl" class="btn">📄 印刷用HTMLファイルを保存</button>'+
+        '<button type="button" id="prFbDirect" class="btn btn-sm">🖨 この画面から直接印刷を試す</button>'+
+      '</div>'+
+    '</div>';
+  document.body.appendChild(d);
+  $('prFbX').onclick = function(){ d.classList.remove('on'); };
 }
 
 function readEvDispOv(){
@@ -103,7 +126,7 @@ WP.buildSidebar = function(){
         '<div style="display:flex;gap:5px;"><input id="exNote" class="inp" placeholder="理由メモ（例: 休校日・模試）" style="flex:1;"><button type="button" id="bExAdd" class="btn btn-p btn-sm">＋ 追加</button></div>'+
       '</div>'+
       '<div id="exList" style="display:flex;flex-direction:column;gap:4px;"></div>')+
-    sec('📌 ハイブリッド時限表示（v35）',
+    sec('📌 ハイブリッド時限表示',
       sw('📌 専用時限レーン列を表示','v.hybLane')+
       '<div id="hybLaneBox" class="subbox"><div class="g2">'+
         sel('レーン配置','v.hybLanePos',[['left','時間軸の右隣'],['right','カレンダー右端']])+
@@ -207,7 +230,23 @@ WP.buildSidebar = function(){
       rng('ブロック上下余白','d.epy',0,8,0.5,'px','f'));
 
   $('p-prn').innerHTML =
-    '<div class="card"><div class="ctitle">🖨 エコ印刷＆SVG網掛けプリセット</div><div id="ecoList" style="display:flex;flex-direction:column;gap:5px;"></div><div class="g2"><button type="button" id="bPP2" class="btn">👁 印刷確認</button><button type="button" id="bPrn2" class="btn btn-p">🖨 A4印刷</button></div></div>'+
+    '<div class="card">'+
+      '<div class="ctitle">🖨 印刷・PDF出力（v36 GAS/iPad対応）</div>'+
+      sel('印刷範囲','p.scope',[['single','現在の1枚のみ印刷'],['range','指定期間を含む週をすべて印刷']])+
+      '<div id="prRngBox" class="subbox">'+
+        '<div class="g2">'+
+          '<div><label class="lbl">開始日</label><input type="date" class="inp" data-b="p.rngS"></div>'+
+          '<div><label class="lbl">終了日</label><input type="date" class="inp" data-b="p.rngE"></div>'+
+        '</div>'+
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">'+
+          '<span id="prRngStat" style="font-size:10.5px;font-weight:800;color:#2563eb;"></span>'+
+          '<button type="button" id="bGasSyncRng" class="btn btn-xs">🔄 指定期間を同期</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="g2"><button type="button" id="bPP2" class="btn">👁 印刷確認</button><button type="button" id="bPrn2" class="btn btn-p">🖨 印刷 / PDF</button></div>'+
+      '<button type="button" id="bPrnHtml" class="btn btn-sm">📄 印刷用HTMLを保存（オフライン印刷用）</button>'+
+    '</div>'+
+    sec('🎨 エコ印刷＆SVG網掛けプリセット','<div id="ecoList" style="display:flex;flex-direction:column;gap:5px;"></div>',true)+
     sec('☁ Googleカレンダー＆ドライブ同期 (GAS)',
       '<div id="gasInfo" style="font-size:10.5px;color:#475569;">環境を確認中...</div>'+
       sw('🔒 読込専用（安全モード）','gas.readOnly')+
@@ -294,6 +333,10 @@ WP.renderDynamicLists = function(){
       }).join('');
     }
   }
+  if($('prRngStat') && WP.getPrintWeekAnchors){
+    var wks = WP.getPrintWeekAnchors(S.p.rngS, S.p.rngE);
+    $('prRngStat').textContent = '対象: 全 '+wks.length+' 週（'+wks.length+'枚）';
+  }
 };
 
 WP.renderAll = function(){
@@ -367,6 +410,7 @@ WP.syncUI = function(){
   if($('hybLaneBox')) $('hybLaneBox').style.display = S.v.hybLane ? 'flex' : 'none';
   if($('cdBox')) $('cdBox').style.display = S.v.cdShow ? 'flex' : 'none';
   if($('shortBox')) $('shortBox').style.display = S.v.shortOn ? 'flex' : 'none';
+  if($('prRngBox')) $('prRngBox').style.display = (S.p.scope === 'range') ? 'flex' : 'none';
 };
 
 WP.setPP = function(on){
@@ -374,6 +418,47 @@ WP.setPP = function(on){
   $('bPP').classList.toggle('btn-on', on);
   if($('bPP2')) $('bPP2').classList.toggle('btn-on', on);
   WP.renderSheet();
+};
+
+/* v36: Reliable Print / PDF Execution (Bypassing GAS iframe Restrictions) */
+WP.execPrint = function(downloadOnly){
+  var p = WP.S.p;
+  var built = WP.buildPrintDocument(p.scope || 'single', p.rngS, p.rngE);
+  var blob = new Blob([built.doc], {type:'text/html;charset=utf-8'});
+  var url = URL.createObjectURL(blob);
+
+  if(downloadOnly){
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'weekly_planner_print_'+(p.scope==='range'?('range_'+built.count+'w'):WP.S.anchor)+'.html';
+    a.click();
+    WP.toast('印刷用HTML（'+built.count+'枚）を保存しました');
+    return;
+  }
+
+  /* Open synchronously inside user click to avoid iPad Safari popup block */
+  var win = null;
+  try { win = window.open('', '_blank'); } catch(e){ win = null; }
+  if(win){
+    try {
+      win.document.open();
+      win.document.write(built.doc);
+      win.document.close();
+      WP.toast('印刷専用タブを開きました（全'+built.count+'枚）');
+      return;
+    } catch(e){}
+  }
+
+  /* Fallback if popup blocked by Safari */
+  $('prFbMsg').textContent = 'ブラウザのポップアップブロックにより印刷タブを自動で開けませんでした（全'+built.count+'枚）。下のボタンから印刷専用タブを開くか、HTMLを保存してください。';
+  $('prFbLink').href = url;
+  $('prFbDl').onclick = function(){ WP.execPrint(true); };
+  $('prFbDirect').onclick = function(){
+    $('prFbMbg').classList.remove('on');
+    WP.prNow = true; WP.renderSheet();
+    setTimeout(function(){ window.print(); WP.prNow = false; WP.renderSheet(); }, 80);
+  };
+  $('prFbMbg').classList.add('on');
 };
 
 /* Bulk Mode & Bulk Edit Modal */
@@ -526,8 +611,8 @@ WP.renderTmModal = function(){
   }).join('');
 };
 
-/* GAS Sync */
-WP.syncGas = function(){
+/* GAS Sync (Supports Custom Date Range for Multi-Week Print) */
+WP.syncGas = function(optStart, optEnd){
   var S = WP.S;
   if(!WP.isGAS()){
     WP.setSyncPill('local','💻 ローカル');
@@ -535,7 +620,8 @@ WP.syncGas = function(){
     return;
   }
   WP.setSyncPill('busy','🔄 同期中...');
-  var sIso = WP.ymd(WP.addD(WP.pYmd(S.anchor),-21)), eIso = WP.ymd(WP.addD(WP.pYmd(S.anchor),42));
+  var sIso = optStart || WP.ymd(WP.addD(WP.pYmd(S.anchor),-21));
+  var eIso = optEnd || WP.ymd(WP.addD(WP.pYmd(S.anchor),42));
   WP.callGas('apiGetCalendars').then(function(cals){
     var gCals = Array.isArray(cals) ? cals : [];
     S.gas.calendars = gCals;
@@ -583,7 +669,8 @@ WP.syncGas = function(){
       });
       WP.save(true); WP.renderAll();
       WP.setSyncPill(S.gas.readOnly?'ro':'', S.gas.readOnly?('🔒 読専 '+res.syncedAt):('☁ 同期済 '+res.syncedAt));
-      if($('gasInfo')) $('gasInfo').textContent = 'GAS接続中（'+S.cals.length+'カレンダー / '+S.evs.length+'件）';
+      if($('gasInfo')) $('gasInfo').textContent = 'GAS接続中（'+sIso+'〜'+eIso+' / '+S.evs.length+'件）';
+      if(optStart) WP.toast('指定期間（'+sIso+'〜'+eIso+'）の予定を同期しました');
     }
   }).catch(function(err){
     WP.setSyncPill('ro','⚠ 同期エラー');
@@ -621,10 +708,10 @@ WP.impIcs = function(txt, fn){
   WP.save(); WP.renderAll(); WP.toast(cnt+'件の予定を読み込みました');
 };
 WP.expIcs = function(){
-  var ls = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v35//JP','X-WR-TIMEZONE:Asia/Tokyo'];
+  var ls = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v36//JP','X-WR-TIMEZONE:Asia/Tokyo'];
   WP.S.evs.forEach(function(ev){
     var d = ev.date.replace(/-/g,'');
-    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v35','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
+    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v36','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
     if(ev.all) ls.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+WP.ymd(WP.addD(WP.pYmd(ev.date),1)).replace(/-/g,''));
     else ls.push('DTSTART;TZID=Asia/Tokyo:'+d+'T'+(ev.s||'09:00').replace(':','')+'00','DTEND;TZID=Asia/Tokyo:'+d+'T'+(ev.e||'10:00').replace(':','')+'00');
     if(ev.loc) ls.push('LOCATION:'+ev.loc);
@@ -632,7 +719,7 @@ WP.expIcs = function(){
     ls.push('END:VEVENT');
   });
   ls.push('END:VCALENDAR');
-  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})); a.download = 'weekly_planner_v35.ics'; a.click();
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})); a.download = 'weekly_planner_v36.ics'; a.click();
   WP.toast('.icsをエクスポートしました');
 };
 
@@ -641,6 +728,7 @@ WP.init = function(){
   WP.S = WP.load();
   ensureDefaults();
   injectEvDispFilter();
+  injectPrintFallbackModal();
   WP.buildSidebar();
 
   document.querySelectorAll('[data-b]').forEach(function(el){
@@ -755,10 +843,15 @@ WP.init = function(){
   $('bToday').onclick = function(){ WP.S.anchor=WP.ymd(new Date()); WP.save(); WP.renderDynamicLists(); WP.renderSheet(); };
   $('bUndo').onclick = WP.doUndo;
   $('bPP').onclick = $('bPP2').onclick = function(){ WP.setPP(!WP.ppMode); };
-  var doPrn = function(){ WP.prNow=true; WP.renderSheet(); setTimeout(function(){ window.print(); WP.prNow=false; WP.renderSheet(); },60); };
-  $('bPrint').onclick = $('bPrn2').onclick = doPrn;
+  $('bPrint').onclick = $('bPrn2').onclick = function(){ WP.execPrint(false); };
+  $('bPrnHtml').onclick = function(){ WP.execPrint(true); };
   $('bAdd').onclick = $('bAddTop').onclick = function(){ WP.openEvM(null); };
-  $('bSync').onclick = $('bGasSync').onclick = WP.syncGas;
+  $('bSync').onclick = $('bGasSync').onclick = function(){ WP.syncGas(); };
+  $('bGasSyncRng').onclick = function(){
+    var wks = WP.getPrintWeekAnchors(WP.S.p.rngS, WP.S.p.rngE);
+    if(!wks.length) return;
+    WP.syncGas(wks[0], WP.ymd(WP.addD(WP.pYmd(wks[wks.length-1]), 6)));
+  };
   $('bCloudSav').onclick = function(){
     if(!WP.isGAS()){ WP.toast('ローカルモードのためブラウザに保存済です'); return; }
     var S = WP.S;
@@ -915,7 +1008,7 @@ WP.init = function(){
   dics.ondrop = function(e){ e.preventDefault(); dics.classList.remove('over'); var f=e.dataTransfer.files[0]; if(f) f.text().then(function(t){ WP.impIcs(t,f.name); }); };
   fics.onchange = function(){ var f=fics.files[0]; if(f) f.text().then(function(t){ WP.impIcs(t,f.name); }); fics.value=''; };
   $('bIcsEx').onclick = WP.expIcs;
-  $('bJEx').onclick = function(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(WP.S,null,2)],{type:'application/json'})); a.download='weekly_planner_v35.json'; a.click(); };
+  $('bJEx').onclick = function(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(WP.S,null,2)],{type:'application/json'})); a.download='weekly_planner_v36.json'; a.click(); };
   $('bJIm').onclick = function(){ $('jF').click(); };
   $('jF').onchange = function(e){ var f=e.target.files[0]; if(f) f.text().then(function(t){ try{ WP.S=WP.dMerge(WP.defState(),JSON.parse(t)); ensureDefaults(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('復元しました'); }catch(x){ WP.toast('読込エラー',true); } }); e.target.value=''; };
   $('bReset').onclick = function(){ WP.S=WP.defState(); ensureDefaults(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('初期化しました'); };

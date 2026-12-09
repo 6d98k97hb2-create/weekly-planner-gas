@@ -10,6 +10,54 @@ function sel(lbl,path,opts,ty){ return '<div><label class="lbl">'+lbl+'</label><
 function rng(lbl,path,mn,mx,st,u,ty){ return '<div><div class="rng-h"><span>'+lbl+'</span><span class="rng-v" data-val="'+path+'" data-u="'+(u||'')+'"></span></div><input type="range" min="'+mn+'" max="'+mx+'" step="'+st+'" data-b="'+path+'" data-ty="'+(ty||'f')+'"></div>'; }
 function sec(title,body,open){ return '<details class="sec"'+(open?' open':'')+'><summary>'+title+'</summary><div class="sec-in">'+body+'</div></details>'; }
 
+function ensureV34Defaults(){
+  var v = WP.S.v;
+  if(v.shortOn===undefined) v.shortOn = false;
+  if(v.shortMin===undefined) v.shortMin = 45;
+  if(v.shortTm===undefined) v.shortTm = true;
+  if(v.shortDur===undefined) v.shortDur = false;
+  if(v.shortTc===undefined) v.shortTc = false;
+  if(v.shortLoc===undefined) v.shortLoc = false;
+  if(v.shortMemo===undefined) v.shortMemo = false;
+}
+
+/* Inject Per-Event Display Filter into Event Modal (keeps Index.html untouched) */
+function injectEvDispFilter(){
+  if($('eDispSec')) return;
+  var mb = document.querySelector('#evMbg .m-b');
+  if(!mb) return;
+  var d = document.createElement('details');
+  d.id = 'eDispSec';
+  d.className = 'sec';
+  var opt = '<option value="">継承</option><option value="show">強制表示</option><option value="hide">非表示</option>';
+  d.innerHTML =
+    '<summary>👁 この予定だけの表示項目フィルタ</summary>'+
+    '<div class="sec-in">'+
+      '<div class="g3">'+
+        '<div><label class="lbl">時刻</label><select id="eDOvTm" class="sel">'+opt+'</select></div>'+
+        '<div><label class="lbl">所要時間</label><select id="eDOvDur" class="sel">'+opt+'</select></div>'+
+        '<div><label class="lbl">担当教員</label><select id="eDOvTc" class="sel">'+opt+'</select></div>'+
+      '</div>'+
+      '<div class="g2">'+
+        '<div><label class="lbl">場所・教室</label><select id="eDOvLoc" class="sel">'+opt+'</select></div>'+
+        '<div><label class="lbl">メモ</label><select id="eDOvMemo" class="sel">'+opt+'</select></div>'+
+      '</div>'+
+      '<button type="button" id="eDOvClr" class="btn btn-xs">↺ すべて継承に戻す</button>'+
+    '</div>';
+  mb.appendChild(d);
+}
+
+function readEvDispOv(){
+  var o = {
+    tm: $('eDOvTm') ? $('eDOvTm').value : '',
+    dur: $('eDOvDur') ? $('eDOvDur').value : '',
+    tc: $('eDOvTc') ? $('eDOvTc').value : '',
+    loc: $('eDOvLoc') ? $('eDOvLoc').value : '',
+    memo: $('eDOvMemo') ? $('eDOvMemo').value : ''
+  };
+  return (o.tm||o.dur||o.tc||o.loc||o.memo) ? o : null;
+}
+
 WP.buildSidebar = function(){
   var hrsS = Array.from({length:13}, function(_,h){ return [h, WP.p2(h)+':00']; });
   var hrsE = Array.from({length:12}, function(_,i){ return [i+18, i+18>=24 ? (i+18+':00(翌'+(i-6)+'時)') : (i+18+':00')]; });
@@ -75,9 +123,20 @@ WP.buildSidebar = function(){
       '<div class="g2">'+rng('帯の濃さ','v.hybOp',4,30,1,'%','i')+rng('文字サイズ','v.hybFs',7,12,0.5,'px','f')+'</div>'+
       sw('☕ 休み時間・昼休みハイライト','v.hybBreak')+
       sw('印刷時はモノクロ線画化','v.hybPrintMono'))+
+    sec('⏱ 短時間予定の表示絞り込み（v34）',
+      sw('一定時間未満の予定の表示を絞り込む','v.shortOn')+
+      '<div id="shortBox" class="subbox">'+
+        rng('しきい値（〜分未満に適用）','v.shortMin',15,120,5,'分未満','i')+
+        '<div style="font-size:10px;font-weight:700;color:#475569;">短時間予定で表示する項目（タイトルは常時表示）</div>'+
+        sw('時刻を表示','v.shortTm')+
+        sw('所要時間(分)を表示','v.shortDur')+
+        sw('担当教員を表示','v.shortTc')+
+        sw('場所・教室を表示','v.shortLoc')+
+        sw('メモを表示','v.shortMemo')+
+      '</div>',true)+
     sec('👤 教員名・敬称（11種）＆自動認識',
-      '<div class="tc-prev"><span>川口 理志 →</span><strong id="tcPrevOut"></strong></div>'+
-      sw('メモの氏名単独行（例: 川口 理志）を自動認識','v.tcBareName')+
+      '<div class="tc-prev"><span>川口　理志 →</span><strong id="tcPrevOut"></strong></div>'+
+      sw('メモの氏名単独行（例: 川口　理志）を自動認識','v.tcBareName')+
       sw('授業名対応表から自動で講師名を補完','v.tcMapAuto')+
       '<div class="g2">'+
         sel('表示位置','v.tcPos',[['meta','メタ行'],['title','タイトル横'],['sub','タイトル下'],['none','非表示']])+
@@ -90,7 +149,7 @@ WP.buildSidebar = function(){
       ])+
       sw('苗字と敬称の間にスペースを入れる','v.tSp')+
       '<div class="g2">'+sel('時刻スタイル','v.tmSt',[['inline','横並び'],['top-bottom','上端・下端'],['start-only','開始のみ'],['hidden','非表示']])+sel('アイコン','v.iMode',[['svg','モノクロSVG'],['text','テキスト記号'],['emoji','絵文字'],['none','なし']])+'</div>'+
-      sw('所要時間(分)を表示','v.dur')+sw('場所を表示','v.loc')+sw('メモを表示','v.memo'),true)+
+      sw('所要時間(分)を表示','v.dur')+sw('場所を表示','v.loc')+sw('メモを表示','v.memo'))+
     sec('📱 用紙サイズ・iPad壁紙＆時間軸',
       sel('用紙 / 画面サイズ','v.paper',paperOpts)+
       '<div id="ipadBox" class="subbox" style="display:none;">'+
@@ -164,11 +223,11 @@ WP.renderSlotFontBox = function(){
 
 WP.renderPreviews = function(){
   var S = WP.S;
-  var sampleEv = {id:'prev',cal:S.cals[0]?S.cals[0].id:'c1',title:'公大医進数学',s:'09:00',e:'10:30',loc:'302教室',tc:'',memo:'川口 理志\n微積分の総合演習',imp:'★'};
+  var sampleEv = {id:'prev',cal:S.cals[0]?S.cals[0].id:'c1',title:'公大医進数学',s:'09:00',e:'10:30',loc:'302教室',tc:'',memo:'川口　理志\n微積分の総合演習',imp:'★'};
   var st = WP.blkStyleObj(sampleEv), box = $('blkLiveBox');
   if(box) box.innerHTML = '<div class="ev" style="position:relative;width:190px;min-height:54px;'+st.css+'">'+WP.svgHatchOverlay(st.hatch)+WP.evInner(sampleEv)+'</div>';
   var tcOut = $('tcPrevOut');
-  if(tcOut) tcOut.textContent = WP.fmtTc('川口 理志');
+  if(tcOut) tcOut.textContent = WP.fmtTc('川口　理志');
   var fm = $('fontMixPrev');
   if(fm){
     fm.style.fontFamily = WP.buildFontCss(S.d.fEn, S.d.fJp, S.d.fLocal);
@@ -295,6 +354,7 @@ WP.syncUI = function(){
   if($('ipadBox')) $('ipadBox').style.display = ps.ipad ? 'flex' : 'none';
   if($('hybLaneBox')) $('hybLaneBox').style.display = S.v.hybLane ? 'flex' : 'none';
   if($('cdBox')) $('cdBox').style.display = S.v.cdShow ? 'flex' : 'none';
+  if($('shortBox')) $('shortBox').style.display = S.v.shortOn ? 'flex' : 'none';
 };
 
 WP.setPP = function(on){
@@ -384,8 +444,8 @@ var mType = 'normal', mSts = [], mLgs = [];
 function updateModalLivePrev(){
   var ev = {
     cal:$('eCal').value,title:$('eTtl').value||'予定サンプル',s:$('eS').value||'09:00',e:$('eE').value||'10:30',
-    loc:$('eLoc').value,tc:$('eTc').value,memo:$('eMemo').value,imp:$('eImp').value,
-    stOv:$('eStOv').value,bdSt:$('eBdSt').value,
+    all:$('eAll').checked,loc:$('eLoc').value,tc:$('eTc').value,memo:$('eMemo').value,imp:$('eImp').value,
+    stOv:$('eStOv').value,bdSt:$('eBdSt').value,dispOv:readEvDispOv(),
     col:$('eColUse').value?$('eCol').value:'',txCol:$('eTxUse').value?$('eTxCol').value:'',rad:$('eRad').value
   };
   var st = WP.blkStyleObj(ev);
@@ -407,7 +467,7 @@ function setMType(t){
 }
 WP.openEvM = function(ev){
   var S = WP.S, nw = !ev || !ev.id;
-  var o = nw ? Object.assign({id:'',type:'normal',cal:S.cals[0]?S.cals[0].id:'c1',title:'',date:S.anchor,s:'09:00',e:'10:30',all:false,loc:'',tc:'',memo:'',imp:'',stOv:'',bdSt:'',col:'',txCol:'',rad:'',dur:30,fare:0,trH:0},ev||{}) : ev;
+  var o = nw ? Object.assign({id:'',type:'normal',cal:S.cals[0]?S.cals[0].id:'c1',title:'',date:S.anchor,s:'09:00',e:'10:30',all:false,loc:'',tc:'',memo:'',imp:'',stOv:'',bdSt:'',col:'',txCol:'',rad:'',dispOv:null,dur:30,fare:0,trH:0},ev||{}) : ev;
   $('evMTtl').textContent = nw ? '予定・移動を追加' : '予定・移動を編集';
   $('eId').value = o.id; $('eTtl').value = o.title||'';
   $('eCal').innerHTML = S.cals.map(function(c){ return '<option value="'+c.id+'">'+WP.esc(c.name)+'</option>'; }).join('');
@@ -421,6 +481,12 @@ WP.openEvM = function(ev){
   $('eCol').value = o.col||'#2563eb'; $('eColUse').value = o.col?'1':'';
   $('eTxCol').value = o.txCol||'#0f172a'; $('eTxUse').value = o.txCol?'1':'';
   $('eRad').value = (o.rad!==undefined&&o.rad!==null) ? o.rad : '';
+  var dov = o.dispOv || {};
+  if($('eDOvTm')) $('eDOvTm').value = dov.tm||'';
+  if($('eDOvDur')) $('eDOvDur').value = dov.dur||'';
+  if($('eDOvTc')) $('eDOvTc').value = dov.tc||'';
+  if($('eDOvLoc')) $('eDOvLoc').value = dov.loc||'';
+  if($('eDOvMemo')) $('eDOvMemo').value = dov.memo||'';
   mSts = o.stations ? JSON.parse(JSON.stringify(o.stations)) : [{name:'出発地',arr:'',dep:'08:00',depP:''},{name:'到着地',arr:'08:30',dep:'',depP:''}];
   mLgs = o.legs ? JSON.parse(JSON.stringify(o.legs)) : [{ln:'路線名',col:'#0284c7',c:'',s:'line-only',w:false}];
   setMType(o.type||'normal');
@@ -499,6 +565,7 @@ WP.syncGas = function(){
           title:e.title,date:e.date,s:e.startTime||'09:00',e:e.endTime||'10:00',all:!!e.isAllDay,
           loc:e.location||'',tc:e.teacher||prev.tc||'',memo:e.note||'',
           imp:prev.imp||'',stOv:prev.stOv||'',bdSt:prev.bdSt||'',col:prev.col||'',txCol:prev.txCol||'',rad:prev.rad||'',
+          dispOv:prev.dispOv||null,
           stations:e.stations,legs:e.legs,dur:e.duration,fare:e.fare,trH:prev.trH||0
         };
       });
@@ -542,10 +609,10 @@ WP.impIcs = function(txt, fn){
   WP.save(); WP.renderAll(); WP.toast(cnt+'件の予定を読み込みました');
 };
 WP.expIcs = function(){
-  var ls = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v33//JP','X-WR-TIMEZONE:Asia/Tokyo'];
+  var ls = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v34//JP','X-WR-TIMEZONE:Asia/Tokyo'];
   WP.S.evs.forEach(function(ev){
     var d = ev.date.replace(/-/g,'');
-    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v33','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
+    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v34','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
     if(ev.all) ls.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+WP.ymd(WP.addD(WP.pYmd(ev.date),1)).replace(/-/g,''));
     else ls.push('DTSTART;TZID=Asia/Tokyo:'+d+'T'+(ev.s||'09:00').replace(':','')+'00','DTEND;TZID=Asia/Tokyo:'+d+'T'+(ev.e||'10:00').replace(':','')+'00');
     if(ev.loc) ls.push('LOCATION:'+ev.loc);
@@ -553,13 +620,15 @@ WP.expIcs = function(){
     ls.push('END:VEVENT');
   });
   ls.push('END:VCALENDAR');
-  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})); a.download = 'weekly_planner_v33.ics'; a.click();
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})); a.download = 'weekly_planner_v34.ics'; a.click();
   WP.toast('.icsをエクスポートしました');
 };
 
 /* Boot & Bind */
 WP.init = function(){
   WP.S = WP.load();
+  ensureV34Defaults();
+  injectEvDispFilter();
   WP.buildSidebar();
 
   document.querySelectorAll('[data-b]').forEach(function(el){
@@ -752,8 +821,14 @@ WP.init = function(){
   var cEv = function(){ $('evMbg').classList.remove('on'); };
   $('evMX').onclick = $('eCan').onclick = cEv;
   $('mNorm').onclick = function(){ setMType('normal'); }; $('mTran').onclick = function(){ setMType('transit'); };
-  $('eAll').onchange = function(e){ $('eTRow').style.display = e.target.checked ? 'none' : 'grid'; };
-  ['eTtl','eCal','eS','eE','eLoc','eTc','eMemo','eImp','eStOv','eBdSt','eRad'].forEach(function(id){ $(id).addEventListener('input',updateModalLivePrev); $(id).addEventListener('change',updateModalLivePrev); });
+  $('eAll').onchange = function(e){ $('eTRow').style.display = e.target.checked ? 'none' : 'grid'; updateModalLivePrev(); };
+  ['eTtl','eCal','eS','eE','eLoc','eTc','eMemo','eImp','eStOv','eBdSt','eRad','eDOvTm','eDOvDur','eDOvTc','eDOvLoc','eDOvMemo'].forEach(function(id){
+    if($(id)){ $(id).addEventListener('input',updateModalLivePrev); $(id).addEventListener('change',updateModalLivePrev); }
+  });
+  if($('eDOvClr')) $('eDOvClr').onclick = function(){
+    ['eDOvTm','eDOvDur','eDOvTc','eDOvLoc','eDOvMemo'].forEach(function(id){ if($(id)) $(id).value=''; });
+    updateModalLivePrev();
+  };
   $('eCol').oninput = function(){ $('eColUse').value='1'; updateModalLivePrev(); };
   $('eColClr').onclick = function(){ $('eColUse').value=''; updateModalLivePrev(); };
   $('eTxCol').oninput = function(){ $('eTxUse').value='1'; updateModalLivePrev(); };
@@ -778,6 +853,7 @@ WP.init = function(){
       s:$('eS').value||'09:00',e:$('eE').value||'10:30',loc:$('eLoc').value.trim(),tc:$('eTc').value.trim(),
       memo:$('eMemo').value,imp:$('eImp').value,stOv:$('eStOv').value,bdSt:$('eBdSt').value,
       col:$('eColUse').value?$('eCol').value:'',txCol:$('eTxUse').value?$('eTxCol').value:'',rad:$('eRad').value,
+      dispOv:readEvDispOv(),
       dur:+$('eDur').value||0,fare:+$('eFare').value||0,trH:+$('eTrH').value||0,stations:mSts,legs:mLgs
     };
     if(id){ var i=WP.S.evs.findIndex(function(x){ return x.id===id; }); if(i>=0) WP.S.evs[i]=o; } else WP.S.evs.push(o);
@@ -827,10 +903,10 @@ WP.init = function(){
   dics.ondrop = function(e){ e.preventDefault(); dics.classList.remove('over'); var f=e.dataTransfer.files[0]; if(f) f.text().then(function(t){ WP.impIcs(t,f.name); }); };
   fics.onchange = function(){ var f=fics.files[0]; if(f) f.text().then(function(t){ WP.impIcs(t,f.name); }); fics.value=''; };
   $('bIcsEx').onclick = WP.expIcs;
-  $('bJEx').onclick = function(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(WP.S,null,2)],{type:'application/json'})); a.download='weekly_planner_v33.json'; a.click(); };
+  $('bJEx').onclick = function(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(WP.S,null,2)],{type:'application/json'})); a.download='weekly_planner_v34.json'; a.click(); };
   $('bJIm').onclick = function(){ $('jF').click(); };
-  $('jF').onchange = function(e){ var f=e.target.files[0]; if(f) f.text().then(function(t){ try{ WP.S=WP.dMerge(WP.defState(),JSON.parse(t)); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('復元しました'); }catch(x){ WP.toast('読込エラー',true); } }); e.target.value=''; };
-  $('bReset').onclick = function(){ WP.S=WP.defState(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('初期化しました'); };
+  $('jF').onchange = function(e){ var f=e.target.files[0]; if(f) f.text().then(function(t){ try{ WP.S=WP.dMerge(WP.defState(),JSON.parse(t)); ensureV34Defaults(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('復元しました'); }catch(x){ WP.toast('読込エラー',true); } }); e.target.value=''; };
+  $('bReset').onclick = function(){ WP.S=WP.defState(); ensureV34Defaults(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('初期化しました'); };
 
   /* Zoom */
   $('zIn').onclick = function(){ WP.mZoom = Math.min(2,(WP.mZoom==null?1:WP.mZoom)+0.15); WP.updZoom(); };

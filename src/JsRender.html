@@ -30,53 +30,145 @@ WP.evInner = function(ev, rs, re){
   if(ov.loc==='show') showLoc = true; else if(ov.loc==='hide') showLoc = false;
   if(ov.memo==='show') showMemo = true; else if(ov.memo==='hide') showMemo = false;
 
-  var dur = (!ev.all && showDur) ? (durMin+'分') : '';
+  /* Granular Detail Placement */
+  var durPos = v.durPos || 'time-right';
+  var locPos = v.locPos || 'after-title';
+  var tcPos = v.tcPos || 'meta';
+  var tcPosEff = (tcPos === 'none') ? 'meta' : tcPos;
+  var memoPos = v.memoPos || 'after-meta';
+  var metaInline = (v.metaLayout === 'inline');
+
+  var durTxt = (!ev.all && showDur) ? (durMin+'分') : '';
   var sp = (v.tc || ov.tc==='show') ? WP.splitTc(ev) : {t:'', b:ev.memo||''};
-  var tcPosEff = v.tcPos==='none' ? 'meta' : v.tcPos;
   var tcTxt = (showTc && sp.t) ? WP.fmtTc(sp.t) : '';
+  var locTxt = (showLoc && ev.loc) ? ev.loc : '';
+  var memoTxt = (showMemo && sp.b) ? sp.b : '';
+
   var tcEl = tcTxt ? ('<span class="ev-tc" style="font-size:'+msz+'px;">'+WP.ico('tc')+WP.esc(tcTxt)+'</span>') : '';
-  var locEl = (showLoc && ev.loc) ? ('<div class="ev-l" style="font-size:'+msz+'px;">'+WP.ico('loc')+WP.esc(ev.loc)+'</div>') : '';
-  var mEl = (showMemo && sp.b) ? ('<div class="ev-m" style="font-size:'+msz+'px;">'+WP.esc(sp.b)+'</div>') : '';
+  var locTag = metaInline && locPos==='meta' ? 'span' : 'div';
+  var locEl = locTxt ? ('<'+locTag+' class="ev-l" style="font-size:'+msz+'px;'+(locTag==='span'?'display:inline-flex;align-items:center;':'')+'">'+WP.ico('loc')+WP.esc(locTxt)+'</'+locTag+'>') : '';
+  var durBadge = durTxt ? ('<span class="ev-tm" style="font-size:'+msz+'px;opacity:.85;">('+durTxt+')</span>') : '';
+  var mEl = memoTxt ? ('<div class="ev-m" style="font-size:'+msz+'px;">'+WP.esc(memoTxt)+'</div>') : '';
   var impEl = ev.imp ? ('<span class="ev-imp">'+WP.esc(ev.imp)+'</span>') : '';
-  var tRow = '<div class="ev-t" style="font-size:'+sz+'px;">'+impEl+WP.esc(ev.title)+(tcPosEff==='title'&&tcEl?' '+tcEl:'')+'</div>';
-  var bodyHtml = tRow + (tcPosEff==='sub'?tcEl:'') + locEl + (tcPosEff==='meta'?tcEl:'') + mEl;
+
+  var tExtras = [];
+  if(durTxt && durPos==='title-right') tExtras.push('<span class="ev-tm" style="font-size:'+msz+'px;opacity:.82;margin-left:3px;">('+durTxt+')</span>');
+  if(locTxt && locPos==='title-inline') tExtras.push('<span class="ev-l" style="font-size:'+msz+'px;margin-left:4px;display:inline;">'+WP.ico('loc')+WP.esc(locTxt)+'</span>');
+  if(tcEl && tcPosEff==='title') tExtras.push(' '+tcEl);
+  var tRow = '<div class="ev-t" style="font-size:'+sz+'px;">'+impEl+WP.esc(ev.title)+tExtras.join('')+'</div>';
+
+  var subParts = [];
+  if(tcEl && tcPosEff==='sub') subParts.push(tcEl);
+  if(locEl && locPos==='after-title') subParts.push(locEl);
+  if(mEl && memoPos==='before-meta') subParts.push(mEl);
+
+  var metaParts = [];
+  if(locEl && locPos==='meta') metaParts.push(locEl);
+  if(tcEl && tcPosEff==='meta') metaParts.push(tcEl);
+  if(durBadge && durPos==='meta') metaParts.push(durBadge);
+  var metaHtml = '';
+  if(metaParts.length){
+    metaHtml = metaInline
+      ? ('<div style="display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;min-width:0;">'+metaParts.join('')+'</div>')
+      : metaParts.join('');
+  }
+
+  var midMemo = (mEl && memoPos==='after-meta') ? mEl : '';
+  var botParts = [];
+  if(locEl && locPos==='bottom') botParts.push(locEl);
+  if(tcEl && tcPosEff==='bottom') botParts.push(tcEl);
+  if(mEl && memoPos==='bottom') botParts.push(mEl);
+
+  var bodyHtml = tRow + subParts.join('') + metaHtml + midMemo + botParts.join('');
   var chk = (WP.bulkMode && WP.bulkSel.has(ev.id)) ? '<div class="bulk-chk">✓</div>' : '';
 
-  if(v.tmSt==='top-bottom' && !ev.all){
-    var topTxt = (showTm ? WP.fTm(sM) : '') + (showTm && dur ? ' ' : '') + dur;
-    var topRow = topTxt ? ('<div class="ev-tr"><span class="ev-tm" style="font-size:'+msz+'px;">'+topTxt+'</span></div>') : '';
-    var botRow = showTm ? ('<div class="ev-br"><span class="ev-tm" style="font-size:'+msz+'px;">'+WP.fTm(eM)+'</span></div>') : '';
-    return chk+'<div class="ev-in">'+topRow+'<div class="ev-bd">'+bodyHtml+'</div>'+botRow+'</div>';
+  var botL = '', botR = '';
+  if(v.tmSt==='top-bottom' && !ev.all && showTm) botL = '<span class="ev-tm" style="font-size:'+msz+'px;">'+WP.fTm(eM)+'</span>';
+  if(durTxt && durPos==='bottom-left'){
+    botL = botL ? (botL+' <span class="ev-tm" style="font-size:'+msz+'px;opacity:.82;">('+durTxt+')</span>') : ('<span class="ev-tm" style="font-size:'+msz+'px;opacity:.82;">'+durTxt+'</span>');
   }
+  if(durTxt && durPos==='bottom-right') botR = '<span class="ev-tm" style="font-size:'+msz+'px;opacity:.82;">'+durTxt+'</span>';
+  var botRow = (botL || botR) ? ('<div class="ev-br"><span>'+botL+'</span><span>'+botR+'</span></div>') : '';
+
   var tm = '';
-  if(!ev.all && showTm) tm = v.tmSt==='start-only' ? WP.fTm(sM) : (WP.fTm(sM)+'–'+WP.fTm(eM));
-  var tr = (tm||dur) ? ('<div class="ev-tr"><span class="ev-tm" style="font-size:'+msz+'px;">'+tm+'</span><span class="ev-tm" style="font-size:'+msz+'px;opacity:.82;">'+dur+'</span></div>') : '';
-  return chk+'<div class="ev-in">'+tr+'<div class="ev-bd">'+bodyHtml+'</div></div>';
+  if(!ev.all && showTm){
+    if(v.tmSt==='top-bottom' || v.tmSt==='start-only') tm = WP.fTm(sM);
+    else tm = WP.fTm(sM)+'–'+WP.fTm(eM);
+  }
+  var topL = tm, topR = '';
+  if(durTxt && durPos==='time-inline'){
+    topL = tm ? (tm+' ('+durTxt+')') : durTxt;
+  } else if(durTxt && durPos==='time-right'){
+    topR = durTxt;
+  }
+  var tr = (topL || topR) ? ('<div class="ev-tr"><span class="ev-tm" style="font-size:'+msz+'px;">'+topL+'</span><span class="ev-tm" style="font-size:'+msz+'px;opacity:.82;">'+topR+'</span></div>') : '';
+
+  return chk+'<div class="ev-in">'+tr+'<div class="ev-bd">'+bodyHtml+'</div>'+botRow+'</div>';
 };
 
+/* v38: Transit Card with Per-Section Fare, Breakdown Row, Platforms & Gate/Exit */
 WP.renderTransitCard = function(ev, inGridStyle){
   var S = WP.S, v = S.v, isP = WP.ppMode || WP.prNow, isH = isP && S.p.hatch;
   var sts = ev.stations||[], legs = ev.legs||[], chain = '';
+  var fMode = v.trFareMode || 'both';
+  var showTotalFare = (fMode==='both' || fMode==='breakdown' || fMode==='all' || fMode==='total-only');
+  var showLegFare = (fMode==='both' || fMode==='leg' || fMode==='all');
+  var showBreakdown = (fMode==='breakdown' || fMode==='all');
+  var showExit = (v.trExit !== false);
+
   sts.forEach(function(st, i){
     var term = i===0 || i===sts.length-1, tm = '';
     if(v.trTime==='dep-only') tm = st.dep ? (st.dep+'発') : (st.arr ? (st.arr+'着') : '');
     else if(v.trTime==='short') tm = (st.arr&&st.dep) ? (st.arr.split(':')[1]+'/'+st.dep.split(':')[1]) : (st.dep||st.arr||'');
-    else tm = (st.arr&&st.dep) ? (st.arr+'/'+st.dep) : (i===0&&st.dep ? (st.dep+'発') : (st.arr ? (st.arr+'着') : (st.dep||'')));
+    else tm = (st.arr&&st.dep) ? (st.arr+'着/'+st.dep+'発') : (i===0&&st.dep ? (st.dep+'発') : (st.arr ? (st.arr+'着') : (st.dep||'')));
+
     var pl = '';
-    if(v.trPlat==='dep-only') pl = st.depP||'';
-    else if(v.trPlat==='both') pl = (st.arrP&&st.depP) ? (st.arrP+'→'+st.depP) : (st.depP||st.arrP||'');
-    chain += '<div class="tr-node '+(term?'term':'')+'"><div class="tr-stn">'+WP.esc(st.name)+'</div>'+(tm?'<div class="tr-tm">'+WP.esc(tm)+'</div>':'')+(pl?'<div class="tr-pl">'+WP.esc(pl)+'</div>':'')+'</div>';
+    if(v.trPlat==='dep-only') pl = st.depP ? (st.depP+'発') : '';
+    else if(v.trPlat==='both'){
+      if(st.arrP && st.depP) pl = st.arrP+'着→'+st.depP+'発';
+      else if(st.arrP) pl = st.arrP+'着';
+      else if(st.depP) pl = st.depP+'発';
+    }
+    var exHtml = (showExit && st.exit) ? ('<div style="font-size:6.6px;color:#475569;background:#f1f5f9;border-radius:2px;padding:0 2px;margin-top:1px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;">'+WP.esc(st.exit)+'</div>') : '';
+
+    chain += '<div class="tr-node '+(term?'term':'')+'"><div class="tr-stn">'+WP.esc(st.name)+'</div>'+(tm?'<div class="tr-tm">'+WP.esc(tm)+'</div>':'')+(pl?'<div class="tr-pl">'+WP.esc(pl)+'</div>':'')+exHtml+'</div>';
+
     if(i < legs.length){
       var lg = legs[i], col = lg.w ? '#64748b' : (lg.col||'#0284c7');
       var ic = v.trLeg==='flat-svg' ? WP.renderFlatLineIcon(lg) : '';
       var sLn = (lg.ln||'').split(' ')[0].replace(/^OsakaMetro/,'');
-      chain += '<div class="tr-leg" title="'+WP.esc(lg.ln)+'">'+(ic?'<div class="tr-leg-ic">'+ic+'</div>':'')+'<div class="tr-leg-bar '+(lg.w?'walk':'')+'" style="background:'+col+';"></div>'+(v.trLn?'<div class="tr-leg-sub">'+WP.esc(sLn)+'</div>':'')+'</div>';
+      var lfHtml = (showLegFare && Number(lg.fare)>0)
+        ? ('<div style="font-size:6.8px;font-weight:800;color:#0f172a;background:#fef3c7;border:1px solid #fcd34d;border-radius:3px;padding:0 3px;margin-top:1px;font-family:var(--f-ax,inherit);white-space:nowrap;">¥'+Number(lg.fare).toLocaleString()+'</div>')
+        : '';
+      chain += '<div class="tr-leg" title="'+WP.esc(lg.ln)+(lg.fare?' (¥'+lg.fare+')':'')+'">'+(ic?'<div class="tr-leg-ic">'+ic+'</div>':'')+'<div class="tr-leg-bar '+(lg.w?'walk':'')+'" style="background:'+col+';"></div>'+(v.trLn?'<div class="tr-leg-sub">'+WP.esc(sLn)+'</div>':'')+lfHtml+'</div>';
     }
   });
-  var head = v.trHead ? ('<div class="tr-head"><span>🚃 '+WP.esc(ev.s)+'⇒'+WP.esc(ev.e)+' ('+(ev.dur||0)+'分)</span>'+(ev.fare?'<span class="tr-fare">¥'+Number(ev.fare).toLocaleString()+'</span>':'')+'</div>') : '';
+
+  /* Section Fare Breakdown Row */
+  var fbHtml = '';
+  if(showBreakdown){
+    var fbItems = (ev.fareBreakdown && ev.fareBreakdown.length) ? ev.fareBreakdown : [];
+    if(!fbItems.length){
+      legs.forEach(function(lg, idx){
+        if(Number(lg.fare)>0 && sts[idx] && sts[idx+1]){
+          fbItems.push({from:sts[idx].name, to:sts[idx+1].name, fare:Number(lg.fare)});
+        }
+      });
+    }
+    if(fbItems.length){
+      fbHtml = '<div style="margin-top:2.5px;padding-top:2px;border-top:1px dotted #cbd5e1;display:flex;flex-wrap:wrap;gap:2px 6px;font-size:7px;color:#334155;line-height:1.2;">'+
+        fbItems.map(function(fb){
+          return '<span style="white-space:nowrap;">'+WP.esc(fb.from)+'〜'+WP.esc(fb.to)+' <strong style="font-family:var(--f-ax,inherit);color:#0f172a;">¥'+Number(fb.fare).toLocaleString()+'</strong></span>';
+        }).join('')+'</div>';
+    }
+  }
+
+  var head = v.trHead
+    ? ('<div class="tr-head"><span>🚃 '+WP.esc(ev.s)+'⇒'+WP.esc(ev.e)+' ('+(ev.dur||0)+'分)</span>'+(showTotalFare && ev.fare?'<span class="tr-fare">計¥'+Number(ev.fare).toLocaleString()+'</span>':'')+'</div>')
+    : '';
   var isSel = WP.bulkMode && WP.bulkSel.has(ev.id);
   var cls = 'tr-card'+(inGridStyle?' in-grid':'')+(inGridStyle&&v.trFloat?' float-shadow':'')+(v.trDense==='compact'?' compact':'')+(isSel?' bulk-sel':'');
-  return '<div class="'+cls+'" data-eid="'+ev.id+'" style="'+(inGridStyle||'')+'">'+(isSel?'<div class="bulk-chk">✓</div>':'')+(isH?WP.svgHatchOverlay('pat-diag-l'):'')+'<div style="position:relative;z-index:1;">'+head+'<div class="tr-chain">'+chain+'</div></div></div>';
+  return '<div class="'+cls+'" data-eid="'+ev.id+'" style="'+(inGridStyle||'')+'">'+(isSel?'<div class="bulk-chk">✓</div>':'')+(isH?WP.svgHatchOverlay('pat-diag-l'):'')+'<div style="position:relative;z-index:1;">'+head+'<div class="tr-chain">'+chain+'</div>'+fbHtml+'</div></div>';
 };
 
 WP.miniCal = function(vds){
@@ -96,7 +188,7 @@ WP.miniCal = function(vds){
   return h+'</div></div>';
 };
 
-/* v36: Reusable Sheet Descriptor (used for both Live Canvas & Multi-Week Print/PDF) */
+/* Reusable Sheet Descriptor (Live Canvas & Multi-Week Print/PDF) */
 WP.buildSheetModel = function(){
   var S = WP.S, g = S.d, v = S.v, p = S.p, isP = WP.ppMode || WP.prNow;
   var ps = WP.PAPER_SIZES[v.paper] || WP.PAPER_SIZES['a4-land'];
@@ -181,7 +273,6 @@ WP.renderSheet = function(){
   WP.updZoom();
 };
 
-/* v36: Multi-Week Range Calculation & Standalone Print/PDF Document Builder */
 WP.getPrintWeekAnchors = function(startStr, endStr){
   var ws = +WP.S.v.ws || 0;
   var sDt = WP.pYmd(startStr || WP.S.anchor);
@@ -211,7 +302,6 @@ WP.buildPrintSheetsHtml = function(mode, startStr, endStr){
       ps = m.ps;
       var varCss = Object.keys(m.vars).map(function(k){ return k+':'+m.vars[k]+';'; }).join('');
       var stAttr = 'width:'+m.ps.w+'px;height:'+m.ps.h+'px;font-family:'+m.baseF.replace(/"/g,"'")+';background:'+m.bg+';'+varCss;
-      /* Replace <textarea> with static <div> in print output so multi-line text never clips */
       var cleanInner = m.inner.replace(/<textarea[^>]*>([\s\S]*?)<\/textarea>/gi, function(_, txt){
         return '<div style="flex:1;font-size:10px;line-height:1.45;white-space:pre-wrap;overflow:hidden;">'+txt+'</div>';
       });
@@ -340,11 +430,40 @@ WP.rTimeGrid = function(ds, evs, term){
     h += '</div>';
   }
 
+  var axStep = Math.max(15, Number(v.axStep) || 60);
   var buildAxis = function(r){
     var ax = '<div class="ax'+(r?' r-side':'')+'">';
-    for(var m=sMin+60;m<eMin;m+=60) ax += '<div class="ax-t" style="top:'+(((m-sMin)/tot)*100)+'%;">'+WP.fTm(m)+'</div>';
+    for(var m = sMin + axStep; m < eMin; m += axStep){
+      var isSub = (m % 60 !== 0);
+      ax += '<div class="ax-t" style="top:'+(((m-sMin)/tot)*100)+'%;'+(isSub?'font-size:7.5px;opacity:.68;':'')+'">'+WP.fTm(m)+'</div>';
+    }
     return ax+'</div>';
   };
+
+  var mainSt = v.glMainSt || 'solid';
+  var mainW = Number(v.glMainW) || 1;
+  var mainOp = (v.glMainOp!=null ? Number(v.glMainOp) : 100) / 100;
+  var mainCol = WP.rgba(v.glMainCol || S.d.gr || '#cbd5e1', mainOp);
+
+  var subStep = (v.glSubStep!=null) ? Number(v.glSubStep) : 30;
+  var subSt = v.glSubSt || 'dashed';
+  var subW = Number(v.glSubW) || 1;
+  var subOp = (v.glSubOp!=null ? Number(v.glSubOp) : 38) / 100;
+  var subCol = WP.rgba(v.glSubCol || '#94a3b8', subOp);
+
+  var gridLinesHtml = '';
+  if(mainSt !== 'none'){
+    for(var gm = sMin + 60; gm < eMin; gm += 60){
+      gridLinesHtml += '<div class="gl" style="top:'+(((gm-sMin)/tot)*100)+'%;border-top:'+mainW+'px '+mainSt+' '+mainCol+';"></div>';
+    }
+  }
+  if(subStep > 0 && subStep < 60 && subSt !== 'none'){
+    for(var sm = sMin + subStep; sm < eMin; sm += subStep){
+      if(sm % 60 === 0) continue;
+      gridLinesHtml += '<div class="gl" style="top:'+(((sm-sMin)/tot)*100)+'%;border-top:'+subW+'px '+subSt+' '+subCol+';"></div>';
+    }
+  }
+
   var buildPeriodLane = function(r){
     var pl = '<div class="pl-col'+(r?' r-side':'')+'">', ps = term.periods||[];
     var noText = (v.hybLblFmt === 'none');
@@ -375,9 +494,7 @@ WP.rTimeGrid = function(ds, evs, term){
 
   ds.forEach(function(d, dIdx){
     var ys = WP.ymd(d), dw = d.getDay(), hl = WP.getHol(ys), hlDisp = v.hol ? hl : '', bg = hlDisp?'hol':dw===0?'sun':dw===6?'sat':'';
-    h += '<div class="dc '+bg+'" data-dt="'+ys+'" data-sm="'+sMin+'" data-tm="'+tot+'">';
-    for(var m=sMin+60;m<eMin;m+=60) h += '<div class="gl" style="top:'+(((m-sMin)/tot)*100)+'%;border-top:1px solid var(--s-gr,#cbd5e1);"></div>';
-    for(var m2=sMin+30;m2<eMin;m2+=60) h += '<div class="gl" style="top:'+(((m2-sMin)/tot)*100)+'%;border-top:1px dashed rgba(148,163,184,.38);"></div>';
+    h += '<div class="dc '+bg+'" data-dt="'+ys+'" data-sm="'+sMin+'" data-tm="'+tot+'">' + gridLinesHtml;
 
     var dayTerm = WP.getActiveTerm(ys), skipReason = WP.getTimetableSkipReason(ys, dw, hl, dayTerm), exEntry = WP.getExcludeEntry(ys);
     var frontLabels = '';
@@ -439,7 +556,8 @@ WP.rTimeGrid = function(ds, evs, term){
         h += WP.renderTransitCard(it.ev, 'top:'+top+'%;'+hCss+'left:'+it.l+';width:'+it.w+';');
       } else {
         var st = WP.blkStyleObj(it.ev), isS = WP.bulkMode && WP.bulkSel.has(it.ev.id);
-        h += '<div class="ev '+(v.tmSt==='top-bottom'?'tb-m':'')+(isS?' bulk-sel':'')+'" data-eid="'+it.ev.id+'" style="top:'+top+'%;height:'+ht+'%;left:'+it.l+';width:'+it.w+';'+st.css+'">'+WP.svgHatchOverlay(st.hatch)+WP.evInner(it.ev,it.rs,it.re)+'</div>';
+        var tbCls = (v.tmSt==='top-bottom' || v.durPos==='bottom-left' || v.durPos==='bottom-right') ? 'tb-m' : '';
+        h += '<div class="ev '+tbCls+(isS?' bulk-sel':'')+'" data-eid="'+it.ev.id+'" style="top:'+top+'%;height:'+ht+'%;left:'+it.l+';width:'+it.w+';'+st.css+'">'+WP.svgHatchOverlay(st.hatch)+WP.evInner(it.ev,it.rs,it.re)+'</div>';
       }
     });
     if(frontLabels) h += frontLabels;

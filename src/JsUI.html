@@ -20,6 +20,25 @@ function ensureDefaults(){
   if(v.shortLoc===undefined) v.shortLoc = false;
   if(v.shortMemo===undefined) v.shortMemo = false;
   if(v.hybOverlap===undefined) v.hybOverlap = 'normal';
+  if(v.durPos===undefined) v.durPos = 'time-right';
+  if(v.locPos===undefined) v.locPos = 'after-title';
+  if(v.memoPos===undefined) v.memoPos = 'after-meta';
+  if(v.metaLayout===undefined) v.metaLayout = 'stack';
+  if(v.glMainSt===undefined) v.glMainSt = 'solid';
+  if(v.glMainW===undefined) v.glMainW = 1;
+  if(v.glMainOp===undefined) v.glMainOp = 100;
+  if(v.glMainCol===undefined) v.glMainCol = '';
+  if(v.glSubStep===undefined) v.glSubStep = 30;
+  if(v.glSubSt===undefined) v.glSubSt = 'dashed';
+  if(v.glSubW===undefined) v.glSubW = 1;
+  if(v.glSubOp===undefined) v.glSubOp = 38;
+  if(v.glSubCol===undefined) v.glSubCol = '';
+  if(v.axStep===undefined) v.axStep = 60;
+  if(v.snapStep===undefined) v.snapStep = 'auto';
+  /* v38 Defaults: Per-Section Fare & Exit Display */
+  if(v.trFareMode===undefined) v.trFareMode = 'both';
+  if(v.trExit===undefined) v.trExit = true;
+
   if(p.scope===undefined) p.scope = 'single';
   if(!p.rngS) p.rngS = WP.S.anchor || WP.ymd(new Date());
   if(!p.rngE) p.rngE = WP.ymd(WP.addD(WP.pYmd(p.rngS), 21));
@@ -51,7 +70,7 @@ function injectEvDispFilter(){
   mb.appendChild(d);
 }
 
-/* v36: Inject Fallback Print/PDF Modal (for Popup-Blocked Environments) */
+/* Inject Fallback Print/PDF Modal */
 function injectPrintFallbackModal(){
   if($('prFbMbg')) return;
   var d = document.createElement('div');
@@ -94,32 +113,108 @@ WP.buildSidebar = function(){
       '<div class="g2"><button type="button" id="bAdd" class="btn btn-p">＋ 予定/移動を追加</button><button type="button" id="bCalAdd" class="btn">＋ カレンダー</button></div>'+
       '<button type="button" id="bOpenBulk" class="btn btn-sm">☑ 予定を複数一括編集（絞り込み可）</button>'+
     '</div>'+
+    sec('📋 乗換案内テキスト一発取込（v38）',
+      '<textarea id="qPaste" class="ta" rows="3" placeholder="Yahoo!乗換案内等のテキストを貼付（着発・のりば・改札・区間運賃内訳を自動抽出）..."></textarea>'+
+      '<div class="g2"><button type="button" id="bEx1" class="btn btn-sm">サンプル読込</button><button type="button" id="bParseGo" class="btn btn-p btn-sm">⚡ 解析して追加</button></div>',true)+
     sec('🗂 カレンダー一覧（Google同期・色・網掛け）','<div id="calList" style="display:flex;flex-direction:column;gap:5px;"></div>',true)+
     sec('📖 授業名 ⇔ 講師名 対応表',
       sw('表示・同期時に授業名から自動補完','v.tcMapAuto')+
       '<div id="stMapList" style="display:flex;flex-direction:column;gap:4px;"></div>'+
       '<div class="g2"><button type="button" id="bStAdd" class="btn btn-xs">＋ 対応を追加</button><button type="button" id="bStExtract" class="btn btn-xs">📥 予定から自動抽出</button></div>'+
-      '<div class="g2"><button type="button" id="bStApplyFill" class="btn btn-p btn-xs">⚡ 空欄へ一括適用</button><button type="button" id="bStApplyOver" class="btn btn-xs">↻ 上書き一括適用</button></div>',true)+
-    sec('📋 乗換案内テキスト一発取込',
-      '<textarea id="qPaste" class="ta" rows="3" placeholder="乗換案内アプリの経路コピーを貼付..."></textarea>'+
-      '<div class="g2"><button type="button" id="bEx1" class="btn btn-sm">例1を読込</button><button type="button" id="bParseGo" class="btn btn-p btn-sm">⚡ 解析して追加</button></div>')+
+      '<div class="g2"><button type="button" id="bStApplyFill" class="btn btn-p btn-xs">⚡ 空欄へ一括適用</button><button type="button" id="bStApplyOver" class="btn btn-xs">↻ 上書き一括適用</button></div>')+
     sec('🎨 マイ路線カラー辞書','<div id="ldList" style="display:flex;flex-direction:column;gap:4px;"></div><button type="button" id="bLdAdd" class="btn btn-xs">＋ 路線ルール追加</button>');
 
   $('p-disp').innerHTML =
+    sec('🚃 移動ルート表示・区間運賃・のりば（v38）',
+      sel('表示配置','v.trPlace',[['both','上部レーン＋時間軸内'],['dock-top','上部レーンのみ'],['grid','時間軸内のみ']])+
+      sel('運賃の表示方式（区間別対応）','v.trFareMode',[
+        ['both','合計＋各区間に運賃バッジ（推奨）'],
+        ['breakdown','合計＋下部に区間運賃内訳行'],
+        ['all','合計＋区間バッジ＋下部内訳行'],
+        ['leg','区間バッジのみ（合計なし）'],
+        ['total-only','合計運賃のみ'],
+        ['none','運賃を非表示']
+      ])+
+      '<div class="g2">'+
+        sel('駅時刻','v.trTime',[['arr-dep','着/発両方'],['dep-only','発のみ'],['short','分短縮']])+
+        sel('のりば','v.trPlat',[['both','発着両方（推奨）'],['dep-only','発のりばのみ'],['none','非表示']])+
+      '</div>'+
+      '<div class="g2">'+sel('軸内高さモード','v.trExpMode',[['auto','自動拡張（推奨）'],['manual','手動最小高さ'],['strict','時間比例']])+sel('表示密度','v.trDense',[['smart','標準'],['compact','コンパクト']])+'</div>'+
+      rng('最小高さ(px)','v.trMinH',40,150,4,'px','i')+
+      sw('改札・出口情報を表示','v.trExit')+
+      sw('路線名ラベルを表示','v.trLn')+
+      sw('運賃・所要時間ヘッダを表示','v.trHead')+
+      sw('前面フロート影を強調','v.trFloat'),true)+
+    sec('📐 時間線のデザイン＆n分単位',
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>正時線（60分ごとの主線）</span><button type="button" id="bGlMainColRst" class="btn btn-xs">テーマ色</button></div>'+
+        '<div class="g3">'+
+          sel('線種','v.glMainSt',[['solid','実線'],['dashed','破線'],['dotted','点線'],['none','なし']])+
+          '<div><label class="lbl">色</label><input type="color" id="glMainColPk" value="#cbd5e1"></div>'+
+          sel('軸ラベル','v.axStep',[[60,'60分毎'],[30,'30分毎'],[120,'2時間毎']],'i')+
+        '</div>'+
+        '<div class="g2">'+
+          rng('太さ','v.glMainW',0.5,2.5,0.5,'px','f')+
+          rng('濃さ','v.glMainOp',10,100,5,'%','i')+
+        '</div>'+
+      '</div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>補助線（n分単位）</span><button type="button" id="bGlSubColRst" class="btn btn-xs">既定色</button></div>'+
+        '<div class="g3">'+
+          sel('n分単位','v.glSubStep',[[0,'なし'],[5,'5分毎'],[10,'10分毎'],[15,'15分毎'],[20,'20分毎'],[30,'30分毎']],'i')+
+          sel('線種','v.glSubSt',[['dashed','破線'],['dotted','点線'],['solid','実線']])+
+          '<div><label class="lbl">色</label><input type="color" id="glSubColPk" value="#94a3b8"></div>'+
+        '</div>'+
+        '<div class="g2">'+
+          rng('太さ','v.glSubW',0.5,2,0.5,'px','f')+
+          rng('濃さ','v.glSubOp',5,80,5,'%','i')+
+        '</div>'+
+      '</div>'+
+      sel('空き枠クリック時のスナップ単位','v.snapStep',[['auto','補助線に連動（既定30分）'],['5','5分単位'],['10','10分単位'],['15','15分単位'],['20','20分単位'],['30','30分単位'],['60','60分単位']]))+
+    sec('👤 教員名・予定詳細の表示位置',
+      '<div class="tc-prev"><span>川口　理志 →</span><strong id="tcPrevOut"></strong></div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>各詳細項目の配置</span></div>'+
+        '<div class="g2">'+
+          sel('時刻スタイル','v.tmSt',[['inline','上部横並び'],['top-bottom','上端・下端'],['start-only','開始のみ'],['hidden','非表示']])+
+          sel('所要時間の位置','v.durPos',[['time-right','上部右端'],['time-inline','時刻の横 (n分)'],['title-right','タイトル横'],['meta','メタ行'],['bottom-right','ブロック右下'],['bottom-left','ブロック左下']])+
+        '</div>'+
+        '<div class="g2">'+
+          sel('場所・教室の位置','v.locPos',[['after-title','タイトル下'],['title-inline','タイトル横'],['meta','メタ行'],['bottom','ブロック最下部']])+
+          sel('担当教員の位置','v.tcPos',[['meta','メタ行'],['title','タイトル横'],['sub','タイトル直下'],['bottom','ブロック最下部'],['none','非表示']])+
+        '</div>'+
+        '<div class="g2">'+
+          sel('メモの位置','v.memoPos',[['after-meta','メタ行の下'],['before-meta','タイトル直下'],['bottom','ブロック最下部']])+
+          sel('メタ行の並べ方','v.metaLayout',[['stack','縦積み（1行1項目）'],['inline','横並び（省スペース）']])+
+        '</div>'+
+      '</div>'+
+      sw('メモの氏名単独行（例: 川口　理志）を自動認識','v.tcBareName')+
+      sw('授業名対応表から自動で講師名を補完','v.tcMapAuto')+
+      '<div class="g2">'+
+        sel('氏名抽出','v.tNm',[['full','フルネーム'],['surname','苗字のみ'],['initial','苗字＋イニシャル']])+
+        sel('アイコン','v.iMode',[['svg','モノクロSVG'],['text','テキスト記号'],['emoji','絵文字'],['none','なし']])+
+      '</div>'+
+      sel('敬称統一（11種）','v.tHon',[
+        ['keep','元の表記のまま'],['omit','敬称省略'],['先生','〇〇 先生'],['講師','〇〇 講師'],
+        ['教授','〇〇 教授'],['准教授','〇〇 准教授'],['氏','〇〇 氏'],['さん','〇〇 さん'],
+        ['様','〇〇 様'],['T','〇〇 T'],['paren','（〇〇）括弧囲み']
+      ])+
+      sw('苗字と敬称の間にスペースを入れる','v.tSp')+
+      sw('所要時間(分)を表示','v.dur')+sw('場所を表示','v.loc')+sw('メモを表示','v.memo'))+
     sec('⏳ 目標日カウントダウン（CD）設定',
       sw('カウントダウンを表示（切替）','v.cdShow')+
       '<div id="cdBox" class="subbox">'+
         sel('カウント基準日','v.cdBasis',[['today','今日から起算'],['view','表示週の初日から起算']])+
         '<div id="cdList" style="display:flex;flex-direction:column;gap:5px;"></div>'+
         '<button type="button" id="bCdAdd" class="btn btn-xs">＋ 目標日を追加</button>'+
-      '</div>',true)+
+      '</div>')+
     sec('📚 ターム・学期別 時限＆土日祝無視設定',
       '<div class="g2">'+sel('切替モード','v.termMode',[['auto','日付から自動判定'],['manual','手動選択']])+'<div><label class="lbl">手動ターム</label><select id="selTermMan" class="sel" data-b="v.termId"></select></div></div>'+
       '<div class="subbox">'+
         '<div class="ctitle"><span id="curTermLbl">適用中ターム</span><span style="font-size:9px;color:#64748b;">時間割を無視する日</span></div>'+
         '<div style="display:flex;gap:5px;flex-wrap:wrap;" id="curTermFlags"></div>'+
       '</div>'+
-      '<button type="button" id="bTmMgr" class="btn btn-p btn-sm">⚙ 全ターム期間・時限・土日祝設定を編集</button>',true)+
+      '<button type="button" id="bTmMgr" class="btn btn-p btn-sm">⚙ 全ターム期間・時限・土日祝設定を編集</button>')+
     sec('🚫 時間割を強制非表示にする日（除外日リスト）',
       '<div class="subbox">'+
         '<div class="g2"><div><label class="lbl">開始日（単日可）</label><input type="date" id="exStart" class="inp"></div><div><label class="lbl">終了日（範囲時）</label><input type="date" id="exEnd" class="inp"></div></div>'+
@@ -157,7 +252,7 @@ WP.buildSidebar = function(){
       '</div>'+
       '<div class="g2">'+rng('帯の濃さ','v.hybOp',4,30,1,'%','i')+rng('文字サイズ','v.hybFs',7,12,0.5,'px','f')+'</div>'+
       sw('☕ 休み時間・昼休みハイライト','v.hybBreak')+
-      sw('印刷時はモノクロ線画化','v.hybPrintMono'),true)+
+      sw('印刷時はモノクロ線画化','v.hybPrintMono'))+
     sec('⏱ 短時間予定の表示絞り込み',
       sw('一定時間未満の予定の表示を絞り込む','v.shortOn')+
       '<div id="shortBox" class="subbox">'+
@@ -169,22 +264,6 @@ WP.buildSidebar = function(){
         sw('場所・教室を表示','v.shortLoc')+
         sw('メモを表示','v.shortMemo')+
       '</div>')+
-    sec('👤 教員名・敬称（11種）＆自動認識',
-      '<div class="tc-prev"><span>川口　理志 →</span><strong id="tcPrevOut"></strong></div>'+
-      sw('メモの氏名単独行（例: 川口　理志）を自動認識','v.tcBareName')+
-      sw('授業名対応表から自動で講師名を補完','v.tcMapAuto')+
-      '<div class="g2">'+
-        sel('表示位置','v.tcPos',[['meta','メタ行'],['title','タイトル横'],['sub','タイトル下'],['none','非表示']])+
-        sel('氏名抽出','v.tNm',[['full','フルネーム'],['surname','苗字のみ'],['initial','苗字＋イニシャル']])+
-      '</div>'+
-      sel('敬称統一（11種）','v.tHon',[
-        ['keep','元の表記のまま'],['omit','敬称省略'],['先生','〇〇 先生'],['講師','〇〇 講師'],
-        ['教授','〇〇 教授'],['准教授','〇〇 准教授'],['氏','〇〇 氏'],['さん','〇〇 さん'],
-        ['様','〇〇 様'],['T','〇〇 T'],['paren','（〇〇）括弧囲み']
-      ])+
-      sw('苗字と敬称の間にスペースを入れる','v.tSp')+
-      '<div class="g2">'+sel('時刻スタイル','v.tmSt',[['inline','横並び'],['top-bottom','上端・下端'],['start-only','開始のみ'],['hidden','非表示']])+sel('アイコン','v.iMode',[['svg','モノクロSVG'],['text','テキスト記号'],['emoji','絵文字'],['none','なし']])+'</div>'+
-      sw('所要時間(分)を表示','v.dur')+sw('場所を表示','v.loc')+sw('メモを表示','v.memo'))+
     sec('📱 用紙サイズ・iPad壁紙＆時間軸',
       sel('用紙 / 画面サイズ','v.paper',paperOpts)+
       '<div id="ipadBox" class="subbox" style="display:none;">'+
@@ -195,14 +274,7 @@ WP.buildSidebar = function(){
       '<div class="g2">'+sel('週の開始曜日','v.ws',[[1,'月曜'],[0,'日曜'],[6,'土曜']],'i')+sel('時間軸位置','v.axPos',[['left','左のみ'],['right','右のみ'],['both','両側'],['none','非表示']])+'</div>'+
       '<div class="g2">'+sel('表示開始','v.sh',hrsS,'i')+sel('表示終了(29時迄)','v.eh',hrsE,'i')+'</div>'+
       '<div class="g2">'+sel('土日列幅圧縮','v.wkC',[[1,'100%'],[0.75,'75%'],[0.55,'55%']],'f')+sel('時間外スペース','v.ot',[['auto','自動表示'],['hide','非表示']])+'</div>'+
-      sw('週番号を表示','v.wn')+sw('日本の祝日・祝日名を表示','v.hol')+sw('下部メモ欄を表示','v.fMemo')+sw('ミニ月間カレンダーを表示','v.mCal'))+
-    sec('🚃 移動ルート表示・軸内自動/手動拡張',
-      sel('表示配置','v.trPlace',[['both','上部レーン＋時間軸内'],['dock-top','上部レーンのみ'],['grid','時間軸内のみ']])+
-      '<div class="g2">'+sel('軸内高さモード','v.trExpMode',[['auto','自動拡張（推奨）'],['manual','手動最小高さ'],['strict','時間比例']])+sel('表示密度','v.trDense',[['smart','標準'],['compact','コンパクト']])+'</div>'+
-      rng('最小高さ(px)','v.trMinH',40,150,4,'px','i')+
-      sw('前面フロート影を強調','v.trFloat')+
-      '<div class="g2">'+sel('駅時刻','v.trTime',[['arr-dep','着/発'],['dep-only','発のみ'],['short','分短縮']])+sel('のりば','v.trPlat',[['dep-only','発のりばのみ'],['both','発着両方'],['none','非表示']])+'</div>'+
-      sw('路線名ラベルを表示','v.trLn')+sw('運賃・所要時間ヘッダを表示','v.trHead'));
+      sw('週番号を表示','v.wn')+sw('日本の祝日・祝日名を表示','v.hol')+sw('下部メモ欄を表示','v.fMemo')+sw('ミニ月間カレンダーを表示','v.mCal'));
 
   $('p-look').innerHTML =
     sec('🎨 予定ブロックデザイン（18種＋ライブプレビュー）',
@@ -231,7 +303,7 @@ WP.buildSidebar = function(){
 
   $('p-prn').innerHTML =
     '<div class="card">'+
-      '<div class="ctitle">🖨 印刷・PDF出力（v36 GAS/iPad対応）</div>'+
+      '<div class="ctitle">🖨 印刷・PDF出力（GAS/iPad対応）</div>'+
       sel('印刷範囲','p.scope',[['single','現在の1枚のみ印刷'],['range','指定期間を含む週をすべて印刷']])+
       '<div id="prRngBox" class="subbox">'+
         '<div class="g2">'+
@@ -405,6 +477,8 @@ WP.syncUI = function(){
     var v = WP.gP(S, el.dataset.val); if(v===undefined) return;
     el.textContent = ((typeof v==='number'&&!Number.isInteger(v))?v.toFixed(2).replace(/0$/,''):v) + (el.dataset.u||'');
   });
+  if($('glMainColPk')) $('glMainColPk').value = S.v.glMainCol || S.d.gr || '#cbd5e1';
+  if($('glSubColPk')) $('glSubColPk').value = S.v.glSubCol || '#94a3b8';
   var ps = WP.PAPER_SIZES[S.v.paper] || WP.PAPER_SIZES['a4-land'];
   if($('ipadBox')) $('ipadBox').style.display = ps.ipad ? 'flex' : 'none';
   if($('hybLaneBox')) $('hybLaneBox').style.display = S.v.hybLane ? 'flex' : 'none';
@@ -420,7 +494,7 @@ WP.setPP = function(on){
   WP.renderSheet();
 };
 
-/* v36: Reliable Print / PDF Execution (Bypassing GAS iframe Restrictions) */
+/* Reliable Print / PDF Execution */
 WP.execPrint = function(downloadOnly){
   var p = WP.S.p;
   var built = WP.buildPrintDocument(p.scope || 'single', p.rngS, p.rngE);
@@ -436,7 +510,6 @@ WP.execPrint = function(downloadOnly){
     return;
   }
 
-  /* Open synchronously inside user click to avoid iPad Safari popup block */
   var win = null;
   try { win = window.open('', '_blank'); } catch(e){ win = null; }
   if(win){
@@ -449,7 +522,6 @@ WP.execPrint = function(downloadOnly){
     } catch(e){}
   }
 
-  /* Fallback if popup blocked by Safari */
   $('prFbMsg').textContent = 'ブラウザのポップアップブロックにより印刷タブを自動で開けませんでした（全'+built.count+'枚）。下のボタンから印刷専用タブを開くか、HTMLを保存してください。';
   $('prFbLink').href = url;
   $('prFbDl').onclick = function(){ WP.execPrint(true); };
@@ -536,8 +608,8 @@ WP.extractSubjectTeacherMap = function(){
   WP.toast(added ? (added+'件の授業⇔講師ペアを抽出しました') : '新しく抽出できるペアはありませんでした');
 };
 
-/* Event / Transit Modal */
-var mType = 'normal', mSts = [], mLgs = [];
+/* Event / Transit Modal (v38: Arr/Dep Platforms, Exit, Per-Leg Fare Editing) */
+var mType = 'normal', mSts = [], mLgs = [], mFares = [];
 function updateModalLivePrev(){
   var ev = {
     cal:$('eCal').value,title:$('eTtl').value||'予定サンプル',s:$('eS').value||'09:00',e:$('eE').value||'10:30',
@@ -551,8 +623,24 @@ function updateModalLivePrev(){
 function renderModalSts(){
   $('eStList').innerHTML = mSts.map(function(st,i){
     var lg = mLgs[i];
-    return '<div class="subbox"><div class="g4"><input class="inp" data-ms="'+i+'" data-f="name" value="'+WP.esc(st.name)+'" placeholder="駅名"><input class="inp" data-ms="'+i+'" data-f="arr" value="'+WP.esc(st.arr||'')+'" placeholder="着"><input class="inp" data-ms="'+i+'" data-f="dep" value="'+WP.esc(st.dep||'')+'" placeholder="発"><input class="inp" data-ms="'+i+'" data-f="depP" value="'+WP.esc(st.depP||'')+'" placeholder="発のりば"></div>'+
-      (lg?'<div class="g3" style="margin-top:4px;"><input class="inp" data-ml="'+i+'" data-f="ln" value="'+WP.esc(lg.ln)+'" placeholder="路線名"><input class="inp" data-ml="'+i+'" data-f="c" value="'+WP.esc(lg.c||'')+'" placeholder="記号"><input type="color" data-ml="'+i+'" data-f="col" value="'+(lg.col||'#0284c7')+'" style="height:24px;"></div>':'')+'</div>';
+    return '<div class="subbox">'+
+      '<div class="g3">'+
+        '<input class="inp" data-ms="'+i+'" data-f="name" value="'+WP.esc(st.name)+'" placeholder="駅・地点名">'+
+        '<input class="inp" data-ms="'+i+'" data-f="arr" value="'+WP.esc(st.arr||'')+'" placeholder="着時刻(07:51)">'+
+        '<input class="inp" data-ms="'+i+'" data-f="dep" value="'+WP.esc(st.dep||'')+'" placeholder="発時刻(07:53)">'+
+      '</div>'+
+      '<div class="g3" style="margin-top:4px;">'+
+        '<input class="inp" data-ms="'+i+'" data-f="arrP" value="'+WP.esc(st.arrP||'')+'" placeholder="着のりば(1番線)">'+
+        '<input class="inp" data-ms="'+i+'" data-f="depP" value="'+WP.esc(st.depP||'')+'" placeholder="発のりば(4番線)">'+
+        '<input class="inp" data-ms="'+i+'" data-f="exit" value="'+WP.esc(st.exit||'')+'" placeholder="改札・出口">'+
+      '</div>'+
+      (lg?'<div class="g4" style="margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1;">'+
+        '<input class="inp" data-ml="'+i+'" data-f="ln" value="'+WP.esc(lg.ln)+'" placeholder="路線名・徒歩">'+
+        '<input class="inp" data-ml="'+i+'" data-f="c" value="'+WP.esc(lg.c||'')+'" placeholder="記号(M/HK)">'+
+        '<input type="number" class="inp" data-ml="'+i+'" data-f="fare" value="'+(Number(lg.fare)||0)+'" placeholder="区間運賃(円)" min="0">'+
+        '<input type="color" data-ml="'+i+'" data-f="col" value="'+(lg.col||'#0284c7')+'" style="height:24px;">'+
+      '</div>':'')+
+    '</div>';
   }).join('');
 }
 function setMType(t){
@@ -564,7 +652,7 @@ function setMType(t){
 }
 WP.openEvM = function(ev){
   var S = WP.S, nw = !ev || !ev.id;
-  var o = nw ? Object.assign({id:'',type:'normal',cal:S.cals[0]?S.cals[0].id:'c1',title:'',date:S.anchor,s:'09:00',e:'10:30',all:false,loc:'',tc:'',memo:'',imp:'',stOv:'',bdSt:'',col:'',txCol:'',rad:'',dispOv:null,dur:30,fare:0,trH:0},ev||{}) : ev;
+  var o = nw ? Object.assign({id:'',type:'normal',cal:S.cals[0]?S.cals[0].id:'c1',title:'',date:S.anchor,s:'09:00',e:'10:30',all:false,loc:'',tc:'',memo:'',imp:'',stOv:'',bdSt:'',col:'',txCol:'',rad:'',dispOv:null,dur:30,fare:0,fareBreakdown:[],trH:0},ev||{}) : ev;
   $('evMTtl').textContent = nw ? '予定・移動を追加' : '予定・移動を編集';
   $('eId').value = o.id; $('eTtl').value = o.title||'';
   $('eCal').innerHTML = S.cals.map(function(c){ return '<option value="'+c.id+'">'+WP.esc(c.name)+'</option>'; }).join('');
@@ -584,8 +672,9 @@ WP.openEvM = function(ev){
   if($('eDOvTc')) $('eDOvTc').value = dov.tc||'';
   if($('eDOvLoc')) $('eDOvLoc').value = dov.loc||'';
   if($('eDOvMemo')) $('eDOvMemo').value = dov.memo||'';
-  mSts = o.stations ? JSON.parse(JSON.stringify(o.stations)) : [{name:'出発地',arr:'',dep:'08:00',depP:''},{name:'到着地',arr:'08:30',dep:'',depP:''}];
-  mLgs = o.legs ? JSON.parse(JSON.stringify(o.legs)) : [{ln:'路線名',col:'#0284c7',c:'',s:'line-only',w:false}];
+  mSts = o.stations ? JSON.parse(JSON.stringify(o.stations)) : [{name:'出発地',arr:'',dep:'08:00',arrP:'',depP:'',exit:''},{name:'到着地',arr:'08:30',dep:'',arrP:'',depP:'',exit:''}];
+  mLgs = o.legs ? JSON.parse(JSON.stringify(o.legs)) : [{ln:'路線名',col:'#0284c7',c:'',s:'line-only',w:false,fare:0}];
+  mFares = o.fareBreakdown ? JSON.parse(JSON.stringify(o.fareBreakdown)) : [];
   setMType(o.type||'normal');
   renderModalSts();
   updateModalLivePrev();
@@ -611,7 +700,7 @@ WP.renderTmModal = function(){
   }).join('');
 };
 
-/* GAS Sync (Supports Custom Date Range for Multi-Week Print) */
+/* GAS Sync */
 WP.syncGas = function(optStart, optEnd){
   var S = WP.S;
   if(!WP.isGAS()){
@@ -664,7 +753,8 @@ WP.syncGas = function(optStart, optEnd){
           loc:e.location||'',tc:e.teacher||prev.tc||'',memo:e.note||'',
           imp:prev.imp||'',stOv:prev.stOv||'',bdSt:prev.bdSt||'',col:prev.col||'',txCol:prev.txCol||'',rad:prev.rad||'',
           dispOv:prev.dispOv||null,
-          stations:e.stations,legs:e.legs,dur:e.duration,fare:e.fare,trH:prev.trH||0
+          stations:e.stations||prev.stations,legs:e.legs||prev.legs,dur:e.duration||prev.dur,fare:e.fare||prev.fare,
+          fareBreakdown:e.fareBreakdown||prev.fareBreakdown||[],trH:prev.trH||0
         };
       });
       WP.save(true); WP.renderAll();
@@ -708,10 +798,10 @@ WP.impIcs = function(txt, fn){
   WP.save(); WP.renderAll(); WP.toast(cnt+'件の予定を読み込みました');
 };
 WP.expIcs = function(){
-  var ls = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v36//JP','X-WR-TIMEZONE:Asia/Tokyo'];
+  var ls = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v38//JP','X-WR-TIMEZONE:Asia/Tokyo'];
   WP.S.evs.forEach(function(ev){
     var d = ev.date.replace(/-/g,'');
-    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v36','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
+    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v38','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
     if(ev.all) ls.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+WP.ymd(WP.addD(WP.pYmd(ev.date),1)).replace(/-/g,''));
     else ls.push('DTSTART;TZID=Asia/Tokyo:'+d+'T'+(ev.s||'09:00').replace(':','')+'00','DTEND;TZID=Asia/Tokyo:'+d+'T'+(ev.e||'10:00').replace(':','')+'00');
     if(ev.loc) ls.push('LOCATION:'+ev.loc);
@@ -719,7 +809,7 @@ WP.expIcs = function(){
     ls.push('END:VEVENT');
   });
   ls.push('END:VCALENDAR');
-  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})); a.download = 'weekly_planner_v36.ics'; a.click();
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})); a.download = 'weekly_planner_v38.ics'; a.click();
   WP.toast('.icsをエクスポートしました');
 };
 
@@ -738,6 +828,11 @@ WP.init = function(){
       WP.sP(WP.S, el.dataset.b, val); WP.syncUI(); WP.save(); WP.renderDynamicLists(); WP.renderPreviews(); WP.renderSheet();
     });
   });
+
+  if($('glMainColPk')) $('glMainColPk').oninput = function(e){ WP.S.v.glMainCol = e.target.value; WP.save(true); WP.renderSheet(); };
+  if($('bGlMainColRst')) $('bGlMainColRst').onclick = function(){ WP.S.v.glMainCol = ''; WP.syncUI(); WP.save(); WP.renderSheet(); };
+  if($('glSubColPk')) $('glSubColPk').oninput = function(e){ WP.S.v.glSubCol = e.target.value; WP.save(true); WP.renderSheet(); };
+  if($('bGlSubColRst')) $('bGlSubColRst').onclick = function(){ WP.S.v.glSubCol = ''; WP.syncUI(); WP.save(); WP.renderSheet(); };
 
   /* Subject-Teacher Mapping */
   $('bStAdd').onclick = function(){ WP.S.subjectTeachers.push({id:WP.uid('st'),subject:'',teacher:'',match:'partial'}); WP.save(); WP.renderDynamicLists(); };
@@ -861,11 +956,15 @@ WP.init = function(){
   };
 
   /* Transit Quick Parse & Line Dict */
-  $('bEx1').onclick = function(){ $('qPaste').value = WP.EX1; };
+  $('bEx1').onclick = function(){
+    $('qPaste').value = '中津(地下鉄) ⇒ 豊中総合学館\n2027年1月17日(日)\n07:49 ⇒ 08:28\n------------------------------\n所要時間 39分\n運賃[IC優先] 430円\n乗換 1回\n距離 15.7 km\n------------------------------\n\n■中津(地下鉄)\n↓ 07:49〜07:51\n↓ OsakaMetro御堂筋線 天王寺行\n↓ 1番線発 → 1番線着\n■梅田(地下鉄)\n↓ 07:53〜07:57\n↓ 徒歩\n■大阪梅田(阪急線)\n↓ 08:00〜08:15\n↓ 阪急宝塚本線急行 宝塚行\n↓ 4・5番線発 → 1番線着\n■石橋阪大前\n↓ 08:15〜08:16\n↓ 駅内徒歩\n↓ 出場：西改札口\n↓ 駅出口：西口\n↓ 08:16〜08:28\n↓ 徒歩\n■豊中総合学館\n---\n(運賃内訳)\n中津(地下鉄)〜梅田(地下鉄) 190円\n大阪梅田(阪急線)〜石橋阪大前 240円';
+  };
   $('bParseGo').onclick = function(){
     var tr = WP.parseTransit($('qPaste').value, WP.S.lineDict);
     if(!tr){ WP.toast('経路テキストを貼り付けてください',true); return; }
-    WP.S.evs.push(tr); WP.S.anchor = tr.date; WP.save(); WP.renderDynamicLists(); WP.renderSheet(); WP.toast('移動ルートを追加しました');
+    WP.S.evs.push(tr); WP.S.anchor = tr.date; WP.save(); WP.renderDynamicLists(); WP.renderSheet();
+    var fbCnt = (tr.fareBreakdown||[]).length;
+    WP.toast('移動ルートを追加（'+tr.stations.length+'駅 / 区間運賃'+fbCnt+'件）');
   };
   $('bLdAdd').onclick = function(){ WP.S.lineDict.push({kw:'新路線',s:'line-only',c:'',col:'#0284c7'}); WP.save(); WP.renderAll(); };
   $('ldList').oninput = function(e){ var i=e.target.dataset.ld; if(i===undefined) return; WP.S.lineDict[+i][e.target.dataset.f]=e.target.value; WP.save(true); };
@@ -885,8 +984,9 @@ WP.init = function(){
     else if(act==='trAuto') ev.trH = 0;
     else if(act==='rev' && ev.type==='transit'){
       var cp = JSON.parse(JSON.stringify(ev)); cp.id = WP.uid('tr');
-      cp.stations = (cp.stations||[]).reverse().map(function(s){ return {name:s.name,arr:'',dep:'',depP:'',arrP:''}; });
+      cp.stations = (cp.stations||[]).reverse().map(function(s){ return {name:s.name,arr:'',dep:'',arrP:'',depP:'',exit:''}; });
       cp.legs = (cp.legs||[]).reverse();
+      cp.fareBreakdown = (cp.fareBreakdown||[]).slice().reverse().map(function(fb){ return {from:fb.to,to:fb.from,fare:fb.fare}; });
       if(cp.stations.length>=2) cp.title = cp.stations[0].name+' ⇒ '+cp.stations[cp.stations.length-1].name;
       WP.S.evs.push(cp); WP.toast('復路を作成しました');
     }
@@ -916,7 +1016,13 @@ WP.init = function(){
     $('fbar').classList.remove('on');
     if(WP.bulkMode) return;
     var dc = e.target.closest('.dc');
-    if(dc){ var rect=dc.getBoundingClientRect(), m=Math.round((+dc.dataset.sm+((e.clientY-rect.top)/rect.height)*+dc.dataset.tm)/30)*30; WP.openEvM({date:dc.dataset.dt,s:WP.fTm(m),e:WP.fTm(m+60)}); return; }
+    if(dc){
+      var rect = dc.getBoundingClientRect();
+      var snap = WP.S.v.snapStep==='auto' ? (Number(WP.S.v.glSubStep)||30) : (Number(WP.S.v.snapStep)||30);
+      var m = Math.round((+dc.dataset.sm + ((e.clientY - rect.top) / rect.height) * +dc.dataset.tm) / snap) * snap;
+      WP.openEvM({date:dc.dataset.dt, s:WP.fTm(m), e:WP.fTm(m + Math.max(snap, 60))});
+      return;
+    }
     var mc = e.target.closest('[data-mdt]');
     if(mc) WP.openEvM({date:mc.dataset.mdt,s:'09:00',e:'10:00'});
   });
@@ -941,25 +1047,39 @@ WP.init = function(){
   $('eParseBtn').onclick = function(){
     var tr = WP.parseTransit($('eRawTr').value, WP.S.lineDict); if(!tr) return;
     $('eDate').value=tr.date; $('eS').value=tr.s; $('eE').value=tr.e; $('eTtl').value=tr.title; $('eDur').value=tr.dur; $('eFare').value=tr.fare;
-    mSts = tr.stations; mLgs = tr.legs; renderModalSts();
+    mSts = tr.stations; mLgs = tr.legs; mFares = tr.fareBreakdown || [];
+    renderModalSts();
+    WP.toast('経路を解析しました（'+mSts.length+'駅 / 区間運賃'+mFares.length+'件）');
   };
-  $('eAddSt').onclick = function(){ mSts.push({name:'経由駅',arr:'',dep:'',depP:''}); mLgs.push({ln:'路線名',col:'#0284c7',c:'',s:'line-only',w:false}); renderModalSts(); };
+  $('eAddSt').onclick = function(){ mSts.push({name:'経由駅',arr:'',dep:'',arrP:'',depP:'',exit:''}); mLgs.push({ln:'路線名',col:'#0284c7',c:'',s:'line-only',w:false,fare:0}); renderModalSts(); };
   $('eStList').oninput = function(e){
     if(e.target.dataset.ms!==undefined) mSts[+e.target.dataset.ms][e.target.dataset.f] = e.target.value;
     if(e.target.dataset.ml!==undefined){
-      var idx=+e.target.dataset.ml, f=e.target.dataset.f; mLgs[idx][f]=e.target.value;
+      var idx=+e.target.dataset.ml, f=e.target.dataset.f;
+      mLgs[idx][f] = (f==='fare') ? (parseInt(e.target.value,10)||0) : e.target.value;
       if(f==='ln'){ var p=WP.matchLine(e.target.value, WP.S.lineDict); mLgs[idx].col=p.col; mLgs[idx].c=p.c; mLgs[idx].s=p.s; mLgs[idx].w=p.w; }
+      if(f==='fare'){
+        var sumF = mLgs.reduce(function(acc,x){ return acc + (Number(x.fare)||0); }, 0);
+        if(sumF > 0) $('eFare').value = sumF;
+      }
     }
   };
   $('eSav').onclick = function(){
     var id = $('eId').value, t = $('eTtl').value.trim(); if(!t){ WP.toast('タイトルを入力してください',true); return; }
+    var syncedFares = [];
+    mLgs.forEach(function(lg, idx){
+      if(Number(lg.fare)>0 && mSts[idx] && mSts[idx+1]){
+        syncedFares.push({from:mSts[idx].name, to:mSts[idx+1].name, fare:Number(lg.fare)});
+      }
+    });
     var o = {
       id:id||WP.uid('e'),type:mType,cal:$('eCal').value,title:t,date:$('eDate').value,all:$('eAll').checked,
       s:$('eS').value||'09:00',e:$('eE').value||'10:30',loc:$('eLoc').value.trim(),tc:$('eTc').value.trim(),
       memo:$('eMemo').value,imp:$('eImp').value,stOv:$('eStOv').value,bdSt:$('eBdSt').value,
       col:$('eColUse').value?$('eCol').value:'',txCol:$('eTxUse').value?$('eTxCol').value:'',rad:$('eRad').value,
       dispOv:readEvDispOv(),
-      dur:+$('eDur').value||0,fare:+$('eFare').value||0,trH:+$('eTrH').value||0,stations:mSts,legs:mLgs
+      dur:+$('eDur').value||0,fare:+$('eFare').value||0,fareBreakdown:syncedFares.length?syncedFares:mFares,
+      trH:+$('eTrH').value||0,stations:mSts,legs:mLgs
     };
     if(id){ var i=WP.S.evs.findIndex(function(x){ return x.id===id; }); if(i>=0) WP.S.evs[i]=o; } else WP.S.evs.push(o);
     cEv(); WP.save(); WP.renderSheet(); WP.toast('保存しました');
@@ -1008,7 +1128,7 @@ WP.init = function(){
   dics.ondrop = function(e){ e.preventDefault(); dics.classList.remove('over'); var f=e.dataTransfer.files[0]; if(f) f.text().then(function(t){ WP.impIcs(t,f.name); }); };
   fics.onchange = function(){ var f=fics.files[0]; if(f) f.text().then(function(t){ WP.impIcs(t,f.name); }); fics.value=''; };
   $('bIcsEx').onclick = WP.expIcs;
-  $('bJEx').onclick = function(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(WP.S,null,2)],{type:'application/json'})); a.download='weekly_planner_v36.json'; a.click(); };
+  $('bJEx').onclick = function(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(WP.S,null,2)],{type:'application/json'})); a.download='weekly_planner_v38.json'; a.click(); };
   $('bJIm').onclick = function(){ $('jF').click(); };
   $('jF').onchange = function(e){ var f=e.target.files[0]; if(f) f.text().then(function(t){ try{ WP.S=WP.dMerge(WP.defState(),JSON.parse(t)); ensureDefaults(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('復元しました'); }catch(x){ WP.toast('読込エラー',true); } }); e.target.value=''; };
   $('bReset').onclick = function(){ WP.S=WP.defState(); ensureDefaults(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('初期化しました'); };

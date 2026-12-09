@@ -8,7 +8,7 @@ WP.evInner = function(ev, rs, re){
   var sM = rs!=null ? rs : WP.pTm(ev.s), eM = re!=null ? re : WP.pTm(ev.e);
   var durMin = Math.max(0, eM - sM);
 
-  /* v34: Base -> Short-Event Filter -> Per-Event Override */
+  /* Base -> Short-Event Filter -> Per-Event Override */
   var showTm = (v.tmSt !== 'hidden');
   var showDur = !!v.dur;
   var showTc = !!(v.tc && v.tcPos !== 'none');
@@ -249,11 +249,18 @@ WP.rTimeGrid = function(ds, evs, term){
   };
   var buildPeriodLane = function(r){
     var pl = '<div class="pl-col'+(r?' r-side':'')+'">', ps = term.periods||[];
+    var noText = (v.hybLblFmt === 'none');
     ps.forEach(function(pr, idx){
       var psM = WP.pTm(pr.s), peM = WP.pTm(pr.e); if(peM<=sMin || psM>=eMin) return;
       var top = ((Math.max(psM,sMin)-sMin)/tot)*100, ht = ((Math.min(peM,eMin)-Math.max(psM,sMin))/tot)*100;
-      var col = WP.getHybColor(idx);
-      pl += '<div class="pl-blk" style="top:'+top+'%;height:'+ht+'%;background:'+WP.rgba(col,.14)+';border:1px solid '+WP.rgba(col,.45)+';border-left:3px solid '+col+';color:'+col+';font-size:'+(v.hybFs||8.5)+'px;"><div style="font-weight:800;">'+WP.esc(pr.l)+'</div><div style="font-size:7.5px;opacity:.85;">'+pr.s+'<br>'+pr.e+'</div></div>';
+      var col = WP.getHybColor(idx), inner = '';
+      if(!noText){
+        if(v.hybLblFmt==='lbl') inner = '<div style="font-weight:800;">'+WP.esc(pr.l)+'</div>';
+        else if(v.hybLblFmt==='tm') inner = '<div style="font-size:7.5px;font-weight:700;">'+pr.s+'<br>'+pr.e+'</div>';
+        else if(v.hybLblFmt==='lbl-s') inner = '<div style="font-weight:800;">'+WP.esc(pr.l)+'</div><div style="font-size:7.5px;opacity:.85;">'+pr.s+'</div>';
+        else inner = '<div style="font-weight:800;">'+WP.esc(pr.l)+'</div><div style="font-size:7.5px;opacity:.85;">'+pr.s+'<br>'+pr.e+'</div>';
+      }
+      pl += '<div class="pl-blk" style="top:'+top+'%;height:'+ht+'%;background:'+WP.rgba(col,.14)+';border:1px solid '+WP.rgba(col,.45)+';border-left:3px solid '+col+';color:'+col+';font-size:'+(v.hybFs||8.5)+'px;">'+inner+'</div>';
       if(v.hybBreak && idx>0){
         var prevE = WP.pTm(ps[idx-1].e);
         if(psM-prevE>=20 && prevE>=sMin && psM<=eMin){
@@ -275,11 +282,17 @@ WP.rTimeGrid = function(ds, evs, term){
     for(var m2=sMin+30;m2<eMin;m2+=60) h += '<div class="gl" style="top:'+(((m2-sMin)/tot)*100)+'%;border-top:1px dashed rgba(148,163,184,.38);"></div>';
 
     var dayTerm = WP.getActiveTerm(ys), skipReason = WP.getTimetableSkipReason(ys, dw, hl, dayTerm), exEntry = WP.getExcludeEntry(ys);
+    var frontLabels = '';
     if(v.tt==='overlay' && exEntry && exEntry.note) h += '<div class="tt-ex-tag">'+WP.esc(exEntry.note)+'</div>';
+
+    /* v35: Hybrid Period Band + No-Text Option + Event Overlap Handling */
     if(v.tt==='overlay' && v.hybBand!=='none' && !skipReason && dayTerm && dayTerm.periods){
-      var ps = dayTerm.periods;
+      var ps = dayTerm.periods, ovlMode = v.hybOverlap || 'normal', noText = (v.hybLblFmt === 'none');
       ps.forEach(function(pr, idx){
         var psM = WP.pTm(pr.s), peM = WP.pTm(pr.e); if(peM<=sMin || psM>=eMin) return;
+        var hasEv = by[ys].mn.some(function(it){ return it.s < peM && it.e > psM; });
+        if(hasEv && ovlMode==='hide-band') return;
+
         var top = ((Math.max(psM,sMin)-sMin)/tot)*100, ht = ((Math.min(peM,eMin)-Math.max(psM,sMin))/tot)*100;
         var col = WP.getHybColor(idx), op = (Number(v.hybOp)||12)/100, bd = v.hybBd||'dashed', stCss = '';
         if(v.hybBand==='soft-guide') stCss='background:'+WP.rgba(col,op*.7)+';border-top:1px '+bd+' '+WP.rgba(col,.38)+';border-bottom:1px '+bd+' '+WP.rgba(col,.38)+';';
@@ -289,15 +302,24 @@ WP.rTimeGrid = function(ds, evs, term){
         else if(v.hybBand==='watermark') stCss='border-top:1px '+bd+' '+WP.rgba(col,.28)+';';
         else if(v.hybBand==='frame') stCss='left:2px;right:2px;border-radius:5px;border:1.2px '+bd+' '+WP.rgba(col,.5)+';background:'+WP.rgba(col,op*.45)+';';
 
-        var showLbl = v.hybLblPos!=='none' && !(v.hybLblPos==='first-col' && dIdx>0);
-        var lPosCss = 'right:3px;top:1px;';
-        if(v.hybLblPos==='top-left'||v.hybLblPos==='first-col') lPosCss = 'left:3px;top:1px;';
-        else if(v.hybLblPos==='center') lPosCss = 'left:50%;top:50%;transform:translate(-50%,-50%);';
+        var showLbl = !noText && v.hybLblPos!=='none' && !(v.hybLblPos==='first-col' && dIdx>0) && !(hasEv && ovlMode==='hide');
+        var moveBot = hasEv && ovlMode==='move-bottom';
+        var lPosCss = moveBot ? 'right:3px;bottom:1px;' : 'right:3px;top:1px;';
+        if(v.hybLblPos==='top-left'||v.hybLblPos==='first-col') lPosCss = moveBot ? 'left:3px;bottom:1px;' : 'left:3px;top:1px;';
+        else if(v.hybLblPos==='center') lPosCss = moveBot ? 'left:50%;bottom:1px;transform:translateX(-50%);' : 'left:50%;top:50%;transform:translate(-50%,-50%);';
+        var fadeCss = (hasEv && ovlMode==='fade') ? 'opacity:.28;' : '';
         var lHtml = '';
-        if(v.hybBand==='watermark') lHtml = '<div class="ttb-wm" style="color:'+col+';">'+WP.esc(pr.l)+'</div>';
-        else if(showLbl){
-          var pillBg = v.hybLblFmt==='badge-tm' ? ('background:'+WP.rgba(col,.15)+';border:1px solid '+WP.rgba(col,.35)+';') : 'background:rgba(255,255,255,.82);';
-          lHtml = '<span class="ttb-lbl" style="'+lPosCss+pillBg+'color:'+col+';font-size:'+(v.hybFs||8.5)+'px;">'+WP.fmtHybLabel(pr)+'</span>';
+
+        if(v.hybBand==='watermark'){
+          if(!noText && !(hasEv && ovlMode==='hide')) lHtml = '<div class="ttb-wm" style="color:'+col+';'+fadeCss+'">'+WP.esc(pr.l)+'</div>';
+        } else if(showLbl){
+          var pillBg = v.hybLblFmt==='badge-tm' ? ('background:'+WP.rgba(col,.15)+';border:1px solid '+WP.rgba(col,.35)+';') : 'background:rgba(255,255,255,.86);';
+          var lblSpan = '<span class="ttb-lbl" style="'+lPosCss+pillBg+'color:'+col+';font-size:'+(v.hybFs||8.5)+'px;'+fadeCss+'">'+WP.fmtHybLabel(pr)+'</span>';
+          if(hasEv && ovlMode==='front'){
+            frontLabels += '<div style="position:absolute;left:0;right:0;top:'+top+'%;height:'+ht+'%;pointer-events:none;z-index:16;">'+lblSpan+'</div>';
+          } else {
+            lHtml = lblSpan;
+          }
         }
         h += '<div class="ttb" style="top:'+top+'%;height:'+ht+'%;'+stCss+'">'+lHtml+'</div>';
 
@@ -323,6 +345,7 @@ WP.rTimeGrid = function(ds, evs, term){
         h += '<div class="ev '+(v.tmSt==='top-bottom'?'tb-m':'')+(isS?' bulk-sel':'')+'" data-eid="'+it.ev.id+'" style="top:'+top+'%;height:'+ht+'%;left:'+it.l+';width:'+it.w+';'+st.css+'">'+WP.svgHatchOverlay(st.hatch)+WP.evInner(it.ev,it.rs,it.re)+'</div>';
       }
     });
+    if(frontLabels) h += frontLabels;
     h += '</div>';
   });
 
@@ -375,6 +398,7 @@ WP.rMonth = function(evs){
 WP.rTTGrid = function(ds, evs, term){
   var S = WP.S, v = S.v, ps = (term&&term.periods)||[], tod = WP.ymd(new Date());
   var showHolRow = !!(v.hol && v.holNm && ds.some(function(d){ return !!WP.getHol(WP.ymd(d)); }));
+  var noText = (v.hybLblFmt === 'none');
   var h = '<table class="ttt"><thead><tr><th style="width:66px;vertical-align:middle;">時限</th>';
   ds.forEach(function(d){
     var ys = WP.ymd(d), dw = d.getDay(), hl = v.hol ? WP.getHol(ys) : '', bg = hl?'hol':dw===0?'sun':dw===6?'sat':'';
@@ -383,7 +407,7 @@ WP.rTTGrid = function(ds, evs, term){
   h += '</tr></thead><tbody>';
   ps.forEach(function(pr, idx){
     if(idx>0 && WP.pTm(pr.s)-WP.pTm(ps[idx-1].e)>=25) h += '<tr class="ttt-brk"><td colspan="'+(ds.length+1)+'">☕ 休憩 ('+ps[idx-1].e+'〜'+pr.s+')</td></tr>';
-    h += '<tr><th style="vertical-align:middle;"><div>'+WP.esc(pr.l)+'</div><div style="font-size:8px;color:#64748b;">'+pr.s+'–'+pr.e+'</div></th>';
+    h += '<tr><th style="vertical-align:middle;">'+(noText?'':('<div>'+WP.esc(pr.l)+'</div><div style="font-size:8px;color:#64748b;">'+pr.s+'–'+pr.e+'</div>'))+'</th>';
     ds.forEach(function(d){
       var ys = WP.ymd(d), dw = d.getDay(), hl = WP.getHol(ys), dayTerm = WP.getActiveTerm(ys);
       var skip = WP.getTimetableSkipReason(ys, dw, hl, dayTerm);

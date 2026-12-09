@@ -28,58 +28,150 @@ WP.renderFlatLineIcon = function(leg){
   return '<svg width="14" height="14" viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="'+col+'"/><text x="9" y="9.6" text-anchor="middle" dominant-baseline="central" font-size="'+fs+'" font-weight="800" fill="#fff">'+code+'</text></svg>';
 };
 
+/* v38: Enhanced Transit Parser (Stations, Arr/Dep Times, Platforms, Gate/Exit, Per-Section Fare Breakdown) */
 WP.parseTransit = function(raw, dict){
   var lines = String(raw||'').split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean);
   if(!lines.length) return null;
-  var title='', date='', sTime='08:00', eTime='09:00', dur=0, fare=0;
+
+  var title='', date='', sTime='08:00', eTime='09:00', dur=0, fare=0, url='';
   lines.forEach(function(l){
-    if(!title && (l.indexOf('⇒')!==-1||l.indexOf('→')!==-1) && l.indexOf('↓')!==0) title = l;
+    if(!title && (l.indexOf('⇒')!==-1||l.indexOf('→')!==-1) && l.indexOf('↓')!==0 && l.indexOf('番線')===-1) title = l;
     var dm = l.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
     if(dm) date = dm[1]+'-'+WP.p2(dm[2])+'-'+WP.p2(dm[3]);
-    var tm = l.match(/^(\d{1,2}:\d{2})\s*[⇒→\-〜]\s*(\d{1,2}:\d{2})/);
+    var tm = l.match(/^(\d{1,2}:\d{2})\s*[⇒→\-〜~]\s*(\d{1,2}:\d{2})/);
     if(tm){ sTime = tm[1].padStart(5,'0'); eTime = tm[2].padStart(5,'0'); }
     var dM = l.match(/所要時間\s*(?:(\d+)時間)?\s*(\d+)分/);
     if(dM) dur = (+dM[1]||0)*60 + (+dM[2]||0);
     var fM = l.match(/運賃.*?(\d[\d,]*)\s*円/);
     if(fM) fare = parseInt(fM[1].replace(/,/g,''),10)||0;
+    if(!url && /^https?:\/\//.test(l) && l.indexOf('smartphone/app')===-1) url = l;
   });
-  var rawStops=[], cur=null;
+
+  var rawStops = [], cur = null, mode = 'head', fareBreakdown = [];
   for(var i=0;i<lines.length;i++){
     var l = lines[i];
-    if(l.indexOf('---')===0 || l.indexOf('(運賃内訳)')===0) break;
+    if(/^\(運賃内訳\)|^（運賃内訳）|^運賃内訳/.test(l)){
+      mode = 'fare';
+      continue;
+    }
+    if(mode === 'fare'){
+      if(l.indexOf('★')===0 || l.indexOf('[')===0 || l.indexOf('※')===0 || /^https?:\/\//.test(l) || l.indexOf('↓')===0){
+        mode = 'done';
+        continue;
+      }
+      var fbM = l.match(/^(.+?)\s*[〜~\-→⇒]\s*(.+?)\s+(?:[^\d]*?)(\d[\d,]*)\s*円/);
+      if(fbM){
+        fareBreakdown.push({
+          from: fbM[1].trim(),
+          to: fbM[2].trim(),
+          fare: parseInt(fbM[3].replace(/,/g,''),10)||0
+        });
+      }
+      continue;
+    }
+
     if(l.indexOf('■')===0){
+      mode = 'stops';
       if(cur) rawStops.push(cur);
-      cur = {name:l.replace(/^■\s*/,''),times:[],lines:[],depP:'',arrP:''};
-    } else if(cur && l.indexOf('↓')===0){
-      var b = l.replace(/^↓\s*/,'');
-      var tp = b.match(/^(\d{1,2}:\d{2})[〜~\-](\d{1,2}:\d{2})/);
-      if(tp){ cur.times.push({dep:tp[1].padStart(5,'0'),arr:tp[2].padStart(5,'0')}); continue; }
-      var pl = b.match(/^(.+?番線)発(?:\s*[→⇒]\s*(.+?番線)着)?/);
-      if(pl){ cur.depP=pl[1]; if(pl[2]) cur.arrP=pl[2]; continue; }
-      if(b.indexOf('出場：')===0 || b.indexOf('駅出口：')===0) continue;
-      cur.lines.push(b);
+      cur = {name:l.replace(/^■\s*/,''), times:[], lines:[], depP:'', arrP:'', gate:'', exit:''};
+      continue;
+    }
+    if(mode === 'stops'){
+      if(l.indexOf('---')===0){ mode = 'afterStops'; continue; }
+      if(l.indexOf('★')===0 || l.indexOf('[')===0 || l.indexOf('※')===0){ mode = 'done'; continue; }
+      if(cur && l.indexOf('↓')===0){
+        var b = l.replace(/^↓\s*/,'');
+        var tp = b.match(/^(\d{1,2}:\d{2})\s*[〜~\-→⇒]\s*(\d{1,2}:\d{2})/);
+        if(tp){
+          cur.times.push({dep:tp[1].padStart(5,'0'), arr:tp[2].padStart(5,'0')});
+          continue;
+        }
+        var plBoth = b.match(/^(.+?(?:番線|ホーム|のりば))\s*発(?:\s*[→⇒]\s*(.+?(?:番線|ホーム|のりば))\s*着)?/);
+        if(plBoth){
+          cur.depP = plBoth[1].trim();
+          if(plBoth[2]) cur.arrP = plBoth[2].trim();
+          continue;
+        }
+        var plArr = b.match(/^[→⇒]?\s*(.+?(?:番線|ホーム|のりば))\s*着$/);
+        if(plArr){
+          cur.arrP = plArr[1].trim();
+          continue;
+        }
+        var gateM = b.match(/^(?:出場|入場|改札)[：:]\s*(.+)$/);
+        if(gateM){
+          cur.gate = gateM[1].trim();
+          continue;
+        }
+        var exitM = b.match(/^(?:駅出口|出口)[：:]\s*(.+)$/);
+        if(exitM){
+          cur.exit = exitM[1].trim();
+          continue;
+        }
+        cur.lines.push(b);
+      }
     }
   }
   if(cur) rawStops.push(cur);
-  var stations=[], legs=[];
-  rawStops.forEach(function(s,idx){
-    var prevT = (idx>0 && rawStops[idx-1].times.length) ? rawStops[idx-1].times[rawStops[idx-1].times.length-1] : null;
+
+  var stations = [], legs = [];
+  rawStops.forEach(function(s, idx){
+    var prevStop = idx > 0 ? rawStops[idx-1] : null;
+    var prevT = (prevStop && prevStop.times.length) ? prevStop.times[prevStop.times.length-1] : null;
     var nextT = s.times.length ? s.times[0] : null;
-    stations.push({name:s.name,arr:prevT?prevT.arr:'',dep:nextT?nextT.dep:'',depP:s.depP,arrP:idx>0?rawStops[idx-1].arrP:''});
-    if(idx < rawStops.length-1){
-      var ln = s.lines.join(' / ')||'移動', p = WP.matchLine(ln, dict);
-      legs.push({ln:ln,col:p.col,c:p.c,s:p.s,w:!!p.w});
+    var exitInfo = [s.gate, s.exit].filter(Boolean).join(' / ');
+    stations.push({
+      name: s.name,
+      arr: prevT ? prevT.arr : '',
+      dep: nextT ? nextT.dep : '',
+      arrP: prevStop ? (prevStop.arrP||'') : '',
+      depP: s.depP||'',
+      exit: exitInfo
+    });
+    if(idx < rawStops.length - 1){
+      var ln = s.lines.join(' / ') || '移動', p = WP.matchLine(ln, dict);
+      legs.push({
+        ln: ln, col: p.col, c: p.c, s: p.s, w: !!p.w,
+        dep: nextT ? nextT.dep : '',
+        arr: s.times.length ? s.times[s.times.length-1].arr : '',
+        fare: 0
+      });
     }
   });
+
+  /* Map fareBreakdown entries onto matching legs */
+  var normSt = function(n){ return String(n||'').replace(/[\s　]/g,''); };
+  fareBreakdown.forEach(function(fb){
+    var fN = normSt(fb.from), tN = normSt(fb.to), matched = false;
+    for(var i=0;i<legs.length;i++){
+      var sA = normSt(stations[i].name), sB = normSt(stations[i+1].name);
+      if((sA===fN && sB===tN) || (sA.indexOf(fN)!==-1 && sB.indexOf(tN)!==-1) || (fN.indexOf(sA)!==-1 && tN.indexOf(sB)!==-1)){
+        legs[i].fare = fb.fare;
+        matched = true;
+        break;
+      }
+    }
+    if(!matched){
+      var fIdx = stations.findIndex(function(st){ var sn=normSt(st.name); return sn===fN || sn.indexOf(fN)!==-1 || fN.indexOf(sn)!==-1; });
+      var tIdx = stations.findIndex(function(st,idx){ if(idx<=fIdx) return false; var sn=normSt(st.name); return sn===tN || sn.indexOf(tN)!==-1 || tN.indexOf(sn)!==-1; });
+      if(fIdx>=0 && tIdx>fIdx && legs[fIdx]){
+        legs[fIdx].fare = fb.fare;
+        legs[fIdx].fareSpan = fb.from+'〜'+fb.to;
+      }
+    }
+  });
+
+  if(!fare && fareBreakdown.length){
+    fare = fareBreakdown.reduce(function(sum,x){ return sum + (Number(x.fare)||0); }, 0);
+  }
   if(stations.length >= 2){
     if(!title) title = stations[0].name+' ⇒ '+stations[stations.length-1].name;
     if(stations[0].dep) sTime = stations[0].dep;
     if(stations[stations.length-1].arr) eTime = stations[stations.length-1].arr;
   }
   return {
-    id:WP.uid('tr'),type:'transit',cal:'c4',title:title||'移動',date:date||WP.ymd(new Date()),
-    s:sTime,e:eTime,all:false,dur:dur||Math.max(15,WP.pTm(eTime)-WP.pTm(sTime)),
-    fare:fare,stations:stations,legs:legs,trH:0
+    id:WP.uid('tr'), type:'transit', cal:'c4', title:title||'移動', date:date||WP.ymd(new Date()),
+    s:sTime, e:eTime, all:false, dur:dur||Math.max(15,WP.pTm(eTime)-WP.pTm(sTime)),
+    fare:fare, fareBreakdown:fareBreakdown, url:url, stations:stations, legs:legs, trH:0
   };
 };
 
@@ -148,7 +240,7 @@ WP.getTimetableSkipReason = function(dateStr, dw, hol, term){
 
 /* Teacher Extraction, Bare-Name Recognition & Subject Mapping */
 var NON_NAME_RE = /教室|講義|自習|演習|対策|模試|ゼミ|番線|キャンパス|高校|大学|予備校|確認|提出|締切|復習|予習|問題集|ホーム|号館|階|テスト|試験|面談|出願|過去問|課題|補講|休講|移動|徒歩|電車|バス|時間|分|円/;
-var BARE_NAME_RE = /^([一-龥々ヶァ-ヶー]{1,5})[\s ]+([一-龥々ヶぁ-んァ-ヶー]{1,5})(?:先生|講師|准教授|教授|教諭|氏|さん|様|T)?$/;
+var BARE_NAME_RE = /^([一-龥々ヶァ-ヶー]{1,5})[\s　]+([一-龥々ヶぁ-んァ-ヶー]{1,5})(?:先生|講師|准教授|教授|教諭|氏|さん|様|T)?$/;
 
 WP.findMappedTeacher = function(title){
   var t = String(title||'').trim(), arr = WP.S.subjectTeachers;
@@ -184,7 +276,7 @@ WP.fmtTc = function(raw){
   var S = WP.S, b = raw.trim();
   var m = b.match(/(先生|講師|准教授|教授|教諭|氏|さん|様|T)$/);
   var oh = m?m[1]:'', st = m?b.slice(0,-oh.length).trim():b;
-  var nm = st, parts = st.split(/[\s ]+/);
+  var nm = st, parts = st.split(/[\s　]+/);
   if(S.v.tNm==='surname') nm = parts[0] || st.slice(0,2);
   else if(S.v.tNm==='initial' && parts.length>1) nm = parts[0]+' '+parts[1].slice(0,1)+'.';
   var sp = S.v.tSp ? ' ' : '', h = S.v.tHon;
@@ -298,7 +390,8 @@ WP.layoutOvl = function(items){
 WP.calcTransitAutoH = function(ev){
   var v = WP.S.v, stCnt = (ev.stations||[]).length||2;
   var rows = Math.ceil(stCnt/(v.trDense==='compact'?4:3));
-  var h = (v.trHead?18:4) + rows*(v.trPlat!=='none'?34:25) + 8;
+  var hasFb = (v.trFareMode==='breakdown' || v.trFareMode==='all') && ((ev.fareBreakdown&&ev.fareBreakdown.length) || (ev.legs||[]).some(function(l){ return Number(l.fare)>0; }));
+  var h = (v.trHead?18:4) + rows*(v.trPlat!=='none'?36:26) + (hasFb?18:0) + 8;
   return Math.max(Number(v.trMinH)||56, h);
 };
 WP.getHybColor = function(idx){

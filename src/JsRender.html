@@ -96,16 +96,13 @@ WP.miniCal = function(vds){
   return h+'</div></div>';
 };
 
-WP.renderSheet = function(){
-  var S = WP.S, a4 = WP.$('a4'), g = S.d, v = S.v, p = S.p, isP = WP.ppMode || WP.prNow;
+/* v36: Reusable Sheet Descriptor (used for both Live Canvas & Multi-Week Print/PDF) */
+WP.buildSheetModel = function(){
+  var S = WP.S, g = S.d, v = S.v, p = S.p, isP = WP.ppMode || WP.prNow;
   var ps = WP.PAPER_SIZES[v.paper] || WP.PAPER_SIZES['a4-land'];
-  WP.$('dynPrint').textContent = '@page{size:'+ps.page+';margin:0;}';
-  a4.style.width = ps.w+'px'; a4.style.height = ps.h+'px';
-  a4.className = ['a4',isP&&p.gray?'p-gray':'',isP&&p.noSh?'p-nosh':'',isP&&p.wo?'p-wo':'',isP&&p.hc?'p-hc':'',isP&&p.crisp?'p-crisp':'',isP&&p.hatch?'p-halo':'',ps.ipad&&v.wallpaperMode?'wallpaper-mode':''].filter(Boolean).join(' ');
+  var cls = ['a4',isP&&p.gray?'p-gray':'',isP&&p.noSh?'p-nosh':'',isP&&p.wo?'p-wo':'',isP&&p.hc?'p-hc':'',isP&&p.crisp?'p-crisp':'',isP&&p.hatch?'p-halo':'',ps.ipad&&v.wallpaperMode?'wallpaper-mode':''].filter(Boolean).join(' ');
 
   var baseF = WP.buildFontCss(g.fEn, g.fJp, g.fLocal);
-  a4.style.fontFamily = baseF;
-  a4.style.background = g.bg;
   var gv = Number(g.gap)||0;
   var slotCss = function(k){
     var sl = (g.slots && g.slots[k]) || {};
@@ -118,7 +115,6 @@ WP.renderSheet = function(){
     '--f-hd':slotCss('hd'),'--f-dw':slotCss('dw'),'--f-ax':slotCss('ax'),
     '--f-tt':slotCss('tt'),'--f-dt':slotCss('dt'),'--f-ft':slotCss('ft')
   };
-  Object.keys(vars).forEach(function(k){ a4.style.setProperty(k, vars[k]); });
 
   var isWp = ps.ipad && v.wallpaperMode, MM = WP.MM;
   var pt = isWp ? 12 : ((p.mt+(p.bPos==='top'?p.bMm:0))*MM);
@@ -138,7 +134,6 @@ WP.renderSheet = function(){
   var ttl = S.view==='month' ? (fD.getFullYear()+'年 '+(fD.getMonth()+1)+'月')
     : S.view==='day' ? (fD.getFullYear()+'年 '+(fD.getMonth()+1)+'月'+fD.getDate()+'日（'+WP.DOW[fD.getDay()]+'）')
     : (fD.getFullYear()+'年 '+(fD.getMonth()+1)+'/'+fD.getDate()+' – '+(lD.getMonth()+1)+'/'+lD.getDate());
-  WP.$('tbPeriod').textContent = ttl;
 
   var cdHtml = '';
   if(v.cdShow && Array.isArray(S.countdowns)){
@@ -166,11 +161,114 @@ WP.renderSheet = function(){
   }
   var leg = (isP&&p.hatch) ? ('<div class="hleg">'+S.cals.filter(function(c){ return c.vis; }).map(function(c){ return '<span><span class="hleg-sw">'+WP.svgHatchOverlay(c.hatch||'pat-diag-r')+'</span>'+WP.esc(c.name)+'</span>'; }).join('')+'</div>') : '';
 
-  a4.innerHTML = texEl + bh + '<div class="s-in" style="padding:'+pt+'px '+pr+'px '+pb+'px '+pl+'px;">'+safeHtml+hd+'<div class="s-body">'+body+'</div>'+ft+leg+'</div>';
+  var inner = texEl + bh + '<div class="s-in" style="padding:'+pt+'px '+pr+'px '+pb+'px '+pl+'px;">'+safeHtml+hd+'<div class="s-body">'+body+'</div>'+ft+leg+'</div>';
+  return { ps:ps, cls:cls, baseF:baseF, bg:g.bg, vars:vars, ttl:ttl, inner:inner };
+};
+
+WP.renderSheet = function(){
+  var a4 = WP.$('a4'), m = WP.buildSheetModel();
+  WP.$('dynPrint').textContent = '@page{size:'+m.ps.page+';margin:0;}';
+  a4.style.width = m.ps.w+'px'; a4.style.height = m.ps.h+'px';
+  a4.className = m.cls;
+  a4.style.fontFamily = m.baseF;
+  a4.style.background = m.bg;
+  Object.keys(m.vars).forEach(function(k){ a4.style.setProperty(k, m.vars[k]); });
+  WP.$('tbPeriod').textContent = m.ttl;
+  a4.innerHTML = m.inner;
   a4.querySelectorAll('textarea[data-mk]').forEach(function(t){
     t.oninput = function(e){ WP.S.memos[e.target.dataset.mk] = e.target.value; WP.save(true); };
   });
   WP.updZoom();
+};
+
+/* v36: Multi-Week Range Calculation & Standalone Print/PDF Document Builder */
+WP.getPrintWeekAnchors = function(startStr, endStr){
+  var ws = +WP.S.v.ws || 0;
+  var sDt = WP.pYmd(startStr || WP.S.anchor);
+  var eDt = WP.pYmd(endStr || startStr || WP.S.anchor);
+  if(eDt < sDt){ var tmp = sDt; sDt = eDt; eDt = tmp; }
+  var cur = WP.addD(sDt, -((sDt.getDay() - ws + 7) % 7));
+  var endStart = WP.addD(eDt, -((eDt.getDay() - ws + 7) % 7));
+  var out = [];
+  while(cur <= endStart && out.length < 26){
+    out.push(WP.ymd(cur));
+    cur = WP.addD(cur, 7);
+  }
+  return out;
+};
+
+WP.buildPrintSheetsHtml = function(mode, startStr, endStr){
+  var S = WP.S, origAnchor = S.anchor, origView = S.view, origPr = WP.prNow, origBulk = WP.bulkMode;
+  var sheets = [], ps = WP.PAPER_SIZES[S.v.paper] || WP.PAPER_SIZES['a4-land'];
+  WP.prNow = true;
+  WP.bulkMode = false;
+  try {
+    var anchors = (mode === 'range') ? WP.getPrintWeekAnchors(startStr, endStr) : [origAnchor];
+    if(mode === 'range') S.view = 'week';
+    anchors.forEach(function(anc){
+      S.anchor = anc;
+      var m = WP.buildSheetModel();
+      ps = m.ps;
+      var varCss = Object.keys(m.vars).map(function(k){ return k+':'+m.vars[k]+';'; }).join('');
+      var stAttr = 'width:'+m.ps.w+'px;height:'+m.ps.h+'px;font-family:'+m.baseF.replace(/"/g,"'")+';background:'+m.bg+';'+varCss;
+      /* Replace <textarea> with static <div> in print output so multi-line text never clips */
+      var cleanInner = m.inner.replace(/<textarea[^>]*>([\s\S]*?)<\/textarea>/gi, function(_, txt){
+        return '<div style="flex:1;font-size:10px;line-height:1.45;white-space:pre-wrap;overflow:hidden;">'+txt+'</div>';
+      });
+      sheets.push('<div class="'+m.cls+' pr-page" style="'+stAttr+'">'+cleanInner+'</div>');
+    });
+  } finally {
+    S.anchor = origAnchor;
+    S.view = origView;
+    WP.prNow = origPr;
+    WP.bulkMode = origBulk;
+  }
+  return { html: sheets.join(''), count: sheets.length, ps: ps };
+};
+
+WP.buildPrintDocument = function(mode, startStr, endStr){
+  var res = WP.buildPrintSheetsHtml(mode, startStr, endStr);
+  var coreCss = (WP.$('wp-core-style') ? WP.$('wp-core-style').textContent : '');
+  var svgDefsEl = document.querySelector('svg defs');
+  var svgDefs = svgDefsEl ? ('<svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">'+svgDefsEl.outerHTML+'</svg>') : '';
+  var fontLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(function(l){
+    return '<link rel="stylesheet" href="'+l.href+'">';
+  }).join('\n');
+  var title = 'Weekly Planner 印刷 ('+res.count+'枚 / '+res.ps.nm+')';
+
+  var doc = '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">'+
+    '<meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<title>'+WP.esc(title)+'</title>'+fontLinks+
+    '<style>@page{size:'+res.ps.page+';margin:0;}</style>'+
+    '<style>'+coreCss+'</style>'+
+    '<style>'+
+      'html,body{height:auto!important;overflow:visible!important;background:#cbd5e1;margin:0;padding:0;}'+
+      '.pr-bar{position:fixed;top:0;left:0;right:0;z-index:999;background:#0f172a;color:#fff;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;box-shadow:0 2px 10px rgba(0,0,0,.25);font-size:12px;}'+
+      '.pr-bar-g{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}'+
+      '.pr-btn{border:none;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:#0f172a;}'+
+      '.pr-btn.p{background:#2563eb;color:#fff;}'+
+      '.pr-wrap{display:flex;flex-direction:column;align-items:center;gap:18px;padding:64px 16px 32px;}'+
+      '.pr-page{transform:none!important;flex-shrink:0;page-break-after:always;break-after:page;}'+
+      '.pr-page:last-child{page-break-after:auto;break-after:auto;}'+
+      '@media print{'+
+        'html,body{background:#fff!important;}'+
+        '.pr-bar{display:none!important;}'+
+        '.pr-wrap{display:block!important;padding:0!important;gap:0!important;}'+
+        '.pr-page{box-shadow:none!important;margin:0!important;}'+
+      '}'+
+    '</style>'+
+    '</head><body>'+svgDefs+
+    '<div class="pr-bar">'+
+      '<div class="pr-bar-g"><strong>🖨 '+WP.esc(title)+'</strong><span style="font-size:10.5px;color:#cbd5e1;">iPad Safari:「印刷/PDF」→ プレビューを2本指で拡大 → 共有からPDF保存</span></div>'+
+      '<div class="pr-bar-g">'+
+        '<button type="button" class="pr-btn p" onclick="window.print()">🖨 印刷 / PDF保存</button>'+
+        '<button type="button" class="pr-btn" onclick="window.close()">✕ 閉じる</button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="pr-wrap">'+res.html+'</div>'+
+    '<script>window.addEventListener("load",function(){setTimeout(function(){try{window.print();}catch(e){}},450);});<\/script>'+
+    '</body></html>';
+  return { doc:doc, count:res.count, ps:res.ps };
 };
 
 WP.rTimeGrid = function(ds, evs, term){
@@ -285,7 +383,6 @@ WP.rTimeGrid = function(ds, evs, term){
     var frontLabels = '';
     if(v.tt==='overlay' && exEntry && exEntry.note) h += '<div class="tt-ex-tag">'+WP.esc(exEntry.note)+'</div>';
 
-    /* v35: Hybrid Period Band + No-Text Option + Event Overlap Handling */
     if(v.tt==='overlay' && v.hybBand!=='none' && !skipReason && dayTerm && dayTerm.periods){
       var ps = dayTerm.periods, ovlMode = v.hybOverlap || 'normal', noText = (v.hybLblFmt === 'none');
       ps.forEach(function(pr, idx){

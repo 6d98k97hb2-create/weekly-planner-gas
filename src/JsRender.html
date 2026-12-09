@@ -6,22 +6,50 @@ var WP = window.WP = window.WP || {};
 WP.evInner = function(ev, rs, re){
   var S = WP.S, v = S.v, sz = +S.d.sz || 10, msz = Math.max(7, sz - 1.5);
   var sM = rs!=null ? rs : WP.pTm(ev.s), eM = re!=null ? re : WP.pTm(ev.e);
-  var dur = (!ev.all && v.dur) ? (Math.max(0, eM - sM)+'分') : '';
-  var sp = v.tc ? WP.splitTc(ev) : {t:'', b:ev.memo||''};
-  var tcTxt = (v.tc && sp.t && v.tcPos!=='none') ? WP.fmtTc(sp.t) : '';
+  var durMin = Math.max(0, eM - sM);
+
+  /* v34: Base -> Short-Event Filter -> Per-Event Override */
+  var showTm = (v.tmSt !== 'hidden');
+  var showDur = !!v.dur;
+  var showTc = !!(v.tc && v.tcPos !== 'none');
+  var showLoc = !!v.loc;
+  var showMemo = !!v.memo;
+
+  if(!ev.all && v.shortOn && durMin < (Number(v.shortMin) || 45)){
+    showTm = showTm && !!v.shortTm;
+    showDur = showDur && !!v.shortDur;
+    showTc = showTc && !!v.shortTc;
+    showLoc = showLoc && !!v.shortLoc;
+    showMemo = showMemo && !!v.shortMemo;
+  }
+
+  var ov = ev.dispOv || {};
+  if(ov.tm==='show') showTm = true; else if(ov.tm==='hide') showTm = false;
+  if(ov.dur==='show') showDur = true; else if(ov.dur==='hide') showDur = false;
+  if(ov.tc==='show') showTc = true; else if(ov.tc==='hide') showTc = false;
+  if(ov.loc==='show') showLoc = true; else if(ov.loc==='hide') showLoc = false;
+  if(ov.memo==='show') showMemo = true; else if(ov.memo==='hide') showMemo = false;
+
+  var dur = (!ev.all && showDur) ? (durMin+'分') : '';
+  var sp = (v.tc || ov.tc==='show') ? WP.splitTc(ev) : {t:'', b:ev.memo||''};
+  var tcPosEff = v.tcPos==='none' ? 'meta' : v.tcPos;
+  var tcTxt = (showTc && sp.t) ? WP.fmtTc(sp.t) : '';
   var tcEl = tcTxt ? ('<span class="ev-tc" style="font-size:'+msz+'px;">'+WP.ico('tc')+WP.esc(tcTxt)+'</span>') : '';
-  var locEl = (v.loc && ev.loc) ? ('<div class="ev-l" style="font-size:'+msz+'px;">'+WP.ico('loc')+WP.esc(ev.loc)+'</div>') : '';
-  var mEl = (v.memo && sp.b) ? ('<div class="ev-m" style="font-size:'+msz+'px;">'+WP.esc(sp.b)+'</div>') : '';
+  var locEl = (showLoc && ev.loc) ? ('<div class="ev-l" style="font-size:'+msz+'px;">'+WP.ico('loc')+WP.esc(ev.loc)+'</div>') : '';
+  var mEl = (showMemo && sp.b) ? ('<div class="ev-m" style="font-size:'+msz+'px;">'+WP.esc(sp.b)+'</div>') : '';
   var impEl = ev.imp ? ('<span class="ev-imp">'+WP.esc(ev.imp)+'</span>') : '';
-  var tRow = '<div class="ev-t" style="font-size:'+sz+'px;">'+impEl+WP.esc(ev.title)+(v.tcPos==='title'&&tcEl?' '+tcEl:'')+'</div>';
-  var bodyHtml = tRow + (v.tcPos==='sub'?tcEl:'') + locEl + (v.tcPos==='meta'?tcEl:'') + mEl;
+  var tRow = '<div class="ev-t" style="font-size:'+sz+'px;">'+impEl+WP.esc(ev.title)+(tcPosEff==='title'&&tcEl?' '+tcEl:'')+'</div>';
+  var bodyHtml = tRow + (tcPosEff==='sub'?tcEl:'') + locEl + (tcPosEff==='meta'?tcEl:'') + mEl;
   var chk = (WP.bulkMode && WP.bulkSel.has(ev.id)) ? '<div class="bulk-chk">✓</div>' : '';
 
   if(v.tmSt==='top-bottom' && !ev.all){
-    return chk+'<div class="ev-in"><div class="ev-tr"><span class="ev-tm" style="font-size:'+msz+'px;">'+WP.fTm(sM)+' '+dur+'</span></div><div class="ev-bd">'+bodyHtml+'</div><div class="ev-br"><span class="ev-tm" style="font-size:'+msz+'px;">'+WP.fTm(eM)+'</span></div></div>';
+    var topTxt = (showTm ? WP.fTm(sM) : '') + (showTm && dur ? ' ' : '') + dur;
+    var topRow = topTxt ? ('<div class="ev-tr"><span class="ev-tm" style="font-size:'+msz+'px;">'+topTxt+'</span></div>') : '';
+    var botRow = showTm ? ('<div class="ev-br"><span class="ev-tm" style="font-size:'+msz+'px;">'+WP.fTm(eM)+'</span></div>') : '';
+    return chk+'<div class="ev-in">'+topRow+'<div class="ev-bd">'+bodyHtml+'</div>'+botRow+'</div>';
   }
   var tm = '';
-  if(!ev.all && v.tmSt!=='hidden') tm = v.tmSt==='start-only' ? WP.fTm(sM) : (WP.fTm(sM)+'–'+WP.fTm(eM));
+  if(!ev.all && showTm) tm = v.tmSt==='start-only' ? WP.fTm(sM) : (WP.fTm(sM)+'–'+WP.fTm(eM));
   var tr = (tm||dur) ? ('<div class="ev-tr"><span class="ev-tm" style="font-size:'+msz+'px;">'+tm+'</span><span class="ev-tm" style="font-size:'+msz+'px;opacity:.82;">'+dur+'</span></div>') : '';
   return chk+'<div class="ev-in">'+tr+'<div class="ev-bd">'+bodyHtml+'</div></div>';
 };

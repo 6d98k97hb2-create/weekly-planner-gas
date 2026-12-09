@@ -10,7 +10,7 @@ function sel(lbl,path,opts,ty){ return '<div><label class="lbl">'+lbl+'</label><
 function rng(lbl,path,mn,mx,st,u,ty){ return '<div><div class="rng-h"><span>'+lbl+'</span><span class="rng-v" data-val="'+path+'" data-u="'+(u||'')+'"></span></div><input type="range" min="'+mn+'" max="'+mx+'" step="'+st+'" data-b="'+path+'" data-ty="'+(ty||'f')+'"></div>'; }
 function sec(title,body,open){ return '<details class="sec"'+(open?' open':'')+'><summary>'+title+'</summary><div class="sec-in">'+body+'</div></details>'; }
 
-function ensureV34Defaults(){
+function ensureDefaults(){
   var v = WP.S.v;
   if(v.shortOn===undefined) v.shortOn = false;
   if(v.shortMin===undefined) v.shortMin = 45;
@@ -19,9 +19,10 @@ function ensureV34Defaults(){
   if(v.shortTc===undefined) v.shortTc = false;
   if(v.shortLoc===undefined) v.shortLoc = false;
   if(v.shortMemo===undefined) v.shortMemo = false;
+  if(v.hybOverlap===undefined) v.hybOverlap = 'normal';
 }
 
-/* Inject Per-Event Display Filter into Event Modal (keeps Index.html untouched) */
+/* Inject Per-Event Display Filter into Event Modal */
 function injectEvDispFilter(){
   if($('eDispSec')) return;
   var mb = document.querySelector('#evMbg .m-b');
@@ -102,7 +103,7 @@ WP.buildSidebar = function(){
         '<div style="display:flex;gap:5px;"><input id="exNote" class="inp" placeholder="理由メモ（例: 休校日・模試）" style="flex:1;"><button type="button" id="bExAdd" class="btn btn-p btn-sm">＋ 追加</button></div>'+
       '</div>'+
       '<div id="exList" style="display:flex;flex-direction:column;gap:4px;"></div>')+
-    sec('📌 ハイブリッド時限表示',
+    sec('📌 ハイブリッド時限表示（v35）',
       sw('📌 専用時限レーン列を表示','v.hybLane')+
       '<div id="hybLaneBox" class="subbox"><div class="g2">'+
         sel('レーン配置','v.hybLanePos',[['left','時間軸の右隣'],['right','カレンダー右端']])+
@@ -113,17 +114,28 @@ WP.buildSidebar = function(){
         ['border','境界線のみ'],['left-bar','左カラーアクセント帯'],['watermark','背景透かし'],['frame','角丸フレーム枠']
       ])+
       '<div class="g2">'+
-        sel('ラベル形式','v.hybLblFmt',[['badge-tm','ピルバッジ＋時刻'],['lbl-tm','時限名＋時刻'],['lbl-s','時限名＋開始'],['lbl','時限名のみ'],['tm','時刻のみ']])+
+        sel('ラベル形式（時限名・時刻）','v.hybLblFmt',[
+          ['badge-tm','ピルバッジ＋時刻'],['lbl-tm','時限名＋時刻'],['lbl-s','時限名＋開始'],
+          ['lbl','時限名のみ'],['tm','時刻のみ'],['none','表示しない（帯・枠のみ）']
+        ])+
         sel('ラベル位置','v.hybLblPos',[['top-right','各コマ右上'],['top-left','各コマ左上'],['center','各コマ中央'],['first-col','左端曜日のみ'],['none','非表示']])+
       '</div>'+
+      sel('予定ブロックと被る場合の処理','v.hybOverlap',[
+        ['normal','そのまま（予定の背面）'],
+        ['hide','予定と被るラベルを自動で隠す'],
+        ['fade','予定と被るラベルを薄くする'],
+        ['move-bottom','予定と被る場合は下端へ退避'],
+        ['front','予定の前面に小さく表示'],
+        ['hide-band','予定と被るコマは帯ごと隠す']
+      ])+
       '<div class="g2">'+
         sel('配色テーマ','v.hybColor',[['multi','時限別マルチカラー'],['theme','テーマ色連動'],['mono','モノトーン'],['warm','ウォーム手帳系'],['custom','カスタム色']])+
         sel('境界線種','v.hybBd',[['dashed','破線'],['solid','実線'],['dotted','点線']])+
       '</div>'+
       '<div class="g2">'+rng('帯の濃さ','v.hybOp',4,30,1,'%','i')+rng('文字サイズ','v.hybFs',7,12,0.5,'px','f')+'</div>'+
       sw('☕ 休み時間・昼休みハイライト','v.hybBreak')+
-      sw('印刷時はモノクロ線画化','v.hybPrintMono'))+
-    sec('⏱ 短時間予定の表示絞り込み（v34）',
+      sw('印刷時はモノクロ線画化','v.hybPrintMono'),true)+
+    sec('⏱ 短時間予定の表示絞り込み',
       sw('一定時間未満の予定の表示を絞り込む','v.shortOn')+
       '<div id="shortBox" class="subbox">'+
         rng('しきい値（〜分未満に適用）','v.shortMin',15,120,5,'分未満','i')+
@@ -133,7 +145,7 @@ WP.buildSidebar = function(){
         sw('担当教員を表示','v.shortTc')+
         sw('場所・教室を表示','v.shortLoc')+
         sw('メモを表示','v.shortMemo')+
-      '</div>',true)+
+      '</div>')+
     sec('👤 教員名・敬称（11種）＆自動認識',
       '<div class="tc-prev"><span>川口　理志 →</span><strong id="tcPrevOut"></strong></div>'+
       sw('メモの氏名単独行（例: 川口　理志）を自動認識','v.tcBareName')+
@@ -609,10 +621,10 @@ WP.impIcs = function(txt, fn){
   WP.save(); WP.renderAll(); WP.toast(cnt+'件の予定を読み込みました');
 };
 WP.expIcs = function(){
-  var ls = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v34//JP','X-WR-TIMEZONE:Asia/Tokyo'];
+  var ls = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v35//JP','X-WR-TIMEZONE:Asia/Tokyo'];
   WP.S.evs.forEach(function(ev){
     var d = ev.date.replace(/-/g,'');
-    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v34','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
+    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v35','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
     if(ev.all) ls.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+WP.ymd(WP.addD(WP.pYmd(ev.date),1)).replace(/-/g,''));
     else ls.push('DTSTART;TZID=Asia/Tokyo:'+d+'T'+(ev.s||'09:00').replace(':','')+'00','DTEND;TZID=Asia/Tokyo:'+d+'T'+(ev.e||'10:00').replace(':','')+'00');
     if(ev.loc) ls.push('LOCATION:'+ev.loc);
@@ -620,14 +632,14 @@ WP.expIcs = function(){
     ls.push('END:VEVENT');
   });
   ls.push('END:VCALENDAR');
-  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})); a.download = 'weekly_planner_v34.ics'; a.click();
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})); a.download = 'weekly_planner_v35.ics'; a.click();
   WP.toast('.icsをエクスポートしました');
 };
 
 /* Boot & Bind */
 WP.init = function(){
   WP.S = WP.load();
-  ensureV34Defaults();
+  ensureDefaults();
   injectEvDispFilter();
   WP.buildSidebar();
 
@@ -903,10 +915,10 @@ WP.init = function(){
   dics.ondrop = function(e){ e.preventDefault(); dics.classList.remove('over'); var f=e.dataTransfer.files[0]; if(f) f.text().then(function(t){ WP.impIcs(t,f.name); }); };
   fics.onchange = function(){ var f=fics.files[0]; if(f) f.text().then(function(t){ WP.impIcs(t,f.name); }); fics.value=''; };
   $('bIcsEx').onclick = WP.expIcs;
-  $('bJEx').onclick = function(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(WP.S,null,2)],{type:'application/json'})); a.download='weekly_planner_v34.json'; a.click(); };
+  $('bJEx').onclick = function(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(WP.S,null,2)],{type:'application/json'})); a.download='weekly_planner_v35.json'; a.click(); };
   $('bJIm').onclick = function(){ $('jF').click(); };
-  $('jF').onchange = function(e){ var f=e.target.files[0]; if(f) f.text().then(function(t){ try{ WP.S=WP.dMerge(WP.defState(),JSON.parse(t)); ensureV34Defaults(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('復元しました'); }catch(x){ WP.toast('読込エラー',true); } }); e.target.value=''; };
-  $('bReset').onclick = function(){ WP.S=WP.defState(); ensureV34Defaults(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('初期化しました'); };
+  $('jF').onchange = function(e){ var f=e.target.files[0]; if(f) f.text().then(function(t){ try{ WP.S=WP.dMerge(WP.defState(),JSON.parse(t)); ensureDefaults(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('復元しました'); }catch(x){ WP.toast('読込エラー',true); } }); e.target.value=''; };
+  $('bReset').onclick = function(){ WP.S=WP.defState(); ensureDefaults(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('初期化しました'); };
 
   /* Zoom */
   $('zIn').onclick = function(){ WP.mZoom = Math.min(2,(WP.mZoom==null?1:WP.mZoom)+0.15); WP.updZoom(); };

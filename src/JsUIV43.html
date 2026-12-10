@@ -1,0 +1,159 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $ = WP.$;
+
+function sw(lbl, path){
+  return '<label class="sw-r"><span>'+lbl+'</span><span class="sw"><input type="checkbox" data-b="'+path+'"><i></i></span></label>';
+}
+function rng(lbl, path, mn, mx, st, u, ty){
+  return '<div><div class="rng-h"><span>'+lbl+'</span><span class="rng-v" data-val="'+path+'" data-u="'+(u||'')+'"></span></div><input type="range" min="'+mn+'" max="'+mx+'" step="'+st+'" data-b="'+path+'" data-ty="'+(ty||'f')+'"></div>';
+}
+
+function ensureV43Defaults(){
+  if(!WP.S) return;
+  var v = WP.S.v;
+  if(v.trTypeColorOn === undefined) v.trTypeColorOn = true;
+  if(v.trTypeColorFallbackLine === undefined) v.trTypeColorFallbackLine = true;
+  if(v.trOmitYuki === undefined) v.trOmitYuki = false;
+  if(v.trTypeScaleX === undefined) v.trTypeScaleX = 100;
+  if(v.trAllScaleX === undefined) v.trAllScaleX = 100;
+  if(v.trAllScaleExNum === undefined) v.trAllScaleExNum = true;
+  if(!Array.isArray(WP.S.trTypeColors)) WP.S.trTypeColors = [];
+}
+
+function renderV43TypeColorList(){
+  var box = $('trTcList');
+  if(!box) return;
+  var list = WP.S.trTypeColors || [], esc = WP.esc;
+  if(!list.length){
+    box.innerHTML = '<div style="font-size:9.5px;color:#64748b;">未登録（標準で阪急・阪神・京阪・近鉄・南海・JR等の種別カラーを自動適用）</div>';
+    return;
+  }
+  box.innerHTML = list.map(function(r, i){
+    return '<div style="display:grid;grid-template-columns:1fr 1fr 26px 26px 22px;gap:3px;align-items:center;">'+
+      '<input class="inp" data-trtc="'+i+'" data-f="line" value="'+esc(r.line||'')+'" placeholder="路線(空=全)">'+
+      '<input class="inp" data-trtc="'+i+'" data-f="type" value="'+esc(r.type||'')+'" placeholder="種別(急行等)">'+
+      '<input type="color" data-trtc="'+i+'" data-f="bg" value="'+(r.bg||'#f39800')+'" title="背景色" style="height:22px;">'+
+      '<input type="color" data-trtc="'+i+'" data-f="fg" value="'+(r.fg||'#ffffff')+'" title="文字色" style="height:22px;">'+
+      '<button type="button" class="btn btn-xs btn-d" data-trtc-del="'+i+'" aria-label="削除">×</button></div>';
+  }).join('');
+}
+
+function injectV43Controls(){
+  /* 1. Add "種別のみ表示" option to trLnMode */
+  var lnSel = document.querySelector('#p-disp [data-b="v.trLnMode"]');
+  if(lnSel && !lnSel.querySelector('option[value="type-only"]')){
+    var op = document.createElement('option');
+    op.value = 'type-only'; op.textContent = '種別のみ表示（例: 急行）';
+    var noneOp = lnSel.querySelector('option[value="none"]');
+    if(noneOp) lnSel.insertBefore(op, noneOp);
+    else lnSel.appendChild(op);
+  }
+
+  /* 2. Inject v43 Type Color, Omit "行", Type Condense & Whole-Block Condense Controls */
+  var v40Box = $('v40TrBox');
+  if(v40Box && !$('v43TrBox')){
+    var box = document.createElement('div');
+    box.id = 'v43TrBox';
+    box.className = 'subbox';
+    box.style.marginTop = '4px';
+    box.innerHTML =
+      '<div class="ctitle"><span>種別カラー・行先省略・全体横圧縮（v43）</span></div>'+
+      sw('種別の背景色・文字色を適用（種別OFF時は行先へ適用）','v.trTypeColorOn')+
+      sw('種別なし路線は行先に路線色を適用','v.trTypeColorFallbackLine')+
+      sw('行先の「行」を省略（新開地行 → 新開地）','v.trOmitYuki')+
+      rng('種別の横方向圧縮（長体）','v.trTypeScaleX',50,100,5,'%','i')+
+      rng('移動ブロック全テキスト横圧縮','v.trAllScaleX',55,100,5,'%','i')+
+      sw('全テキスト横圧縮から数字を除く（時刻・運賃・番線）','v.trAllScaleExNum')+
+      '<div class="subbox" style="margin-top:2px;">'+
+        '<div class="ctitle"><span>種別カラー手動カスタム辞書</span><button type="button" id="bTrTcHankyu" class="btn btn-xs">阪急例追加</button></div>'+
+        '<div style="display:grid;grid-template-columns:1fr 1fr 26px 26px 22px;gap:3px;font-size:9px;color:#64748b;font-weight:700;"><span>路線</span><span>種別</span><span>地</span><span>字</span><span></span></div>'+
+        '<div id="trTcList" style="display:flex;flex-direction:column;gap:3px;"></div>'+
+        '<button type="button" id="bTrTcAdd" class="btn btn-xs">＋ 種別カラー追加</button>'+
+      '</div>';
+    v40Box.appendChild(box);
+  }
+}
+
+/* Hook Lifecycle Methods BEFORE DOMContentLoaded fires WP.init */
+var origBuildSidebarV42 = WP.buildSidebar;
+WP.buildSidebar = function(){
+  ensureV43Defaults();
+  origBuildSidebarV42();
+  injectV43Controls();
+};
+
+var origRenderDynamicV42 = WP.renderDynamicLists;
+WP.renderDynamicLists = function(){
+  origRenderDynamicV42();
+  renderV43TypeColorList();
+};
+
+var origRenderPreviewsV42 = WP.renderPreviews;
+WP.renderPreviews = function(){
+  origRenderPreviewsV42();
+  if($('trLivePrev')) WP.fitCondensedText($('trLivePrev'));
+  if($('trDesignLiveBox')) WP.fitCondensedText($('trDesignLiveBox'));
+};
+
+/* Post-init Event Bindings */
+document.addEventListener('DOMContentLoaded', function(){
+  ensureV43Defaults();
+
+  if($('bTrTcAdd')){
+    $('bTrTcAdd').onclick = function(){
+      WP.S.trTypeColors.push({id:WP.uid('tc'), line:'', type:'', bg:'#f39800', fg:'#ffffff'});
+      WP.save(); renderV43TypeColorList();
+    };
+  }
+  if($('bTrTcHankyu')){
+    $('bTrTcHankyu').onclick = function(){
+      var presets = [
+        {line:'阪急', type:'特急', bg:'#d7003a', fg:'#ffffff'},
+        {line:'阪急', type:'準特急', bg:'#d7003a', fg:'#ffffff'},
+        {line:'阪急', type:'急行', bg:'#f39800', fg:'#ffffff'},
+        {line:'阪急', type:'準急', bg:'#009944', fg:'#ffffff'},
+        {line:'阪急', type:'普通', bg:'#1e293b', fg:'#ffffff'}
+      ];
+      var added = 0;
+      presets.forEach(function(pr){
+        if(!WP.S.trTypeColors.some(function(x){ return x.line===pr.line && x.type===pr.type; })){
+          WP.S.trTypeColors.push(Object.assign({id:WP.uid('tc')}, pr)); added++;
+        }
+      });
+      WP.save(); renderV43TypeColorList(); WP.renderPreviews(); WP.renderSheet();
+      WP.toast(added ? (added+'件の阪急種別カラーを追加しました') : 'すでに追加済みです');
+    };
+  }
+  if($('trTcList')){
+    $('trTcList').addEventListener('input', function(e){
+      var i = e.target.dataset.trtc; if(i === undefined) return;
+      WP.S.trTypeColors[+i][e.target.dataset.f] = e.target.value;
+      WP.save(true); WP.renderPreviews(); WP.renderSheet();
+    });
+    $('trTcList').addEventListener('click', function(e){
+      var i = e.target.dataset.trtcDel; if(i === undefined) return;
+      WP.S.trTypeColors.splice(+i, 1);
+      WP.save(); renderV43TypeColorList(); WP.renderPreviews(); WP.renderSheet();
+    });
+  }
+
+  /* Ensure Modal Transit Live Preview Runs v43 Condensing */
+  if($('eTrLivePrev') && window.MutationObserver){
+    var busyM = false;
+    new MutationObserver(function(){
+      if(busyM) return;
+      busyM = true;
+      try { WP.fitCondensedText($('eTrLivePrev')); } finally { busyM = false; }
+    }).observe($('eTrLivePrev'), { childList:true });
+  }
+
+  WP.syncUI();
+  renderV43TypeColorList();
+  WP.renderPreviews();
+  WP.renderSheet();
+});
+})();
+</script>

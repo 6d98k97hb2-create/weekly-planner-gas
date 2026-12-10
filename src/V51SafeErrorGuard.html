@@ -1,0 +1,30 @@
+<script>
+(function(){
+'use strict';
+var origOnError = window.onerror;
+window.onerror = function(msg, src, line, col, err){
+  if(typeof window.__isExternalScriptErr === 'function' && window.__isExternalScriptErr(msg, src, line, err)){
+    return true;
+  }
+  if(typeof origOnError === 'function'){
+    return origOnError.apply(this, arguments);
+  }
+  return false;
+};
+
+document.addEventListener('DOMContentLoaded', function(){
+  var bar = document.getElementById('errBar');
+  if(bar && !document.getElementById('errDismiss')){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'errDismiss';
+    btn.className = 'btn btn-sm';
+    btn.textContent = '閉じる';
+    btn.onclick = function(){ bar.style.display = 'none'; };
+    var rst = document.getElementById('errReset');
+    if(rst && rst.parentNode) rst.parentNode.insertBefore(btn, rst);
+    else bar.appendChild(btn);
+  }
+});
+})();
+</script>

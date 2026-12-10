@@ -1,0 +1,454 @@
+<style id="wp-v42-style">
+/* v42 Granular Transit Spacing & Additional No-Card / Rail / Arrow Layouts */
+.tr-card{
+  padding:var(--tr-py,2.5px) var(--tr-px,4px);
+  line-height:var(--tr-lh,1.18);
+}
+.tr-card .tr-head{margin-bottom:var(--tr-hmb,2px);}
+.tr-card .tr-chain{column-gap:var(--tr-gx,1.5px);row-gap:var(--tr-gy,2.5px);}
+.tr-card .tr-node{padding:var(--tr-npy,1px) var(--tr-npx,3px);gap:var(--tr-ng,0.5px);}
+.tr-card .tr-leg{min-width:var(--tr-lw,20px);}
+.tr-card .tr-leg-bar{min-width:var(--tr-lw,20px);}
+.tr-card .tr-leg-ic{height:calc(var(--tr-icsz,14px) + 1px);}
+.tr-card .tr-leg-ic svg{width:var(--tr-icsz,14px);height:var(--tr-icsz,14px);}
+.tr-card .tr-vlist{gap:var(--tr-gy,0px);}
+.tr-card .tr-txt-h{column-gap:var(--tr-gx,3px);row-gap:var(--tr-gy,1px);line-height:var(--tr-lh,1.24);}
+.tr-card .tr-txt-v{gap:var(--tr-gy,1px);line-height:var(--tr-lh,1.22);}
+
+/* Outer No-Card (Transparent) Style */
+.tr-card.tr-nocard{background:transparent!important;border:none!important;box-shadow:none!important;}
+
+/* Horizontal Flat (No Station Boxes) */
+.tr-chain.ch-flat{align-items:center;}
+.tr-chain.ch-flat .tr-node{background:transparent!important;border:none!important;border-radius:0;padding:0 var(--tr-npx,2px);}
+
+/* Horizontal Arrow (No Card, Inline Arrow Connector) */
+.tr-arrow-wrap{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--tr-gx,3px);row-gap:var(--tr-gy,2px);line-height:var(--tr-lh,1.2);}
+.tr-ar-st{display:inline-flex;flex-direction:column;align-items:flex-start;gap:var(--tr-ng,0px);}
+.tr-ar-st.inline-st{flex-direction:row;align-items:center;gap:2.5px;}
+.tr-ar-leg{display:inline-flex;align-items:center;gap:2px;font-size:.86em;color:#475569;padding:0 1px;}
+.tr-ar-arr{font-weight:800;font-size:.95em;line-height:1;}
+
+/* Horizontal Continuous Rail Map Style */
+.tr-rail-wrap{display:flex;flex-wrap:wrap;align-items:flex-start;row-gap:var(--tr-gy,3px);column-gap:0;}
+.tr-rail-st{display:inline-flex;flex-direction:column;align-items:center;gap:var(--tr-ng,1px);padding:0 var(--tr-npx,2px);}
+.tr-rail-dot{width:7px;height:7px;border-radius:50%;border:1.8px solid #0284c7;background:#fff;margin-top:3px;flex-shrink:0;}
+.tr-rail-dot.term{background:#0284c7;}
+.tr-rail-leg{display:inline-flex;flex-direction:column;align-items:center;min-width:var(--tr-lw,22px);padding-top:1px;}
+
+/* Vertical Ultra-Compact (No Boxes) */
+.tr-vc-list{display:flex;flex-direction:column;gap:var(--tr-gy,1px);line-height:var(--tr-lh,1.16);}
+.tr-vc-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--tr-gx,3px);}
+.tr-vc-leg{display:flex;align-items:center;flex-wrap:wrap;gap:var(--tr-gx,3px);padding-left:6px;border-left:2px solid #0284c7;margin-left:3px;font-size:.86em;color:#475569;}
+.tr-vc-leg.walk{border-left-style:dashed;border-left-color:#64748b;}
+
+/* Day Header Inline Layout */
+.dh.dh-inline{flex-direction:row;justify-content:center;align-items:center;gap:3px;flex-wrap:wrap;}
+</style>
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+/* Add "0.枠なし（透明）" to Transit Card Styles */
+if(Array.isArray(WP.TR_CARD_STYLES) && !WP.TR_CARD_STYLES.some(function(x){ return x[0]==='none'; })){
+  WP.TR_CARD_STYLES.unshift(['none','0.枠なし']);
+}
+
+/* ===== v42 Date & Weekday Formatting Engine ===== */
+var EN_MON_S = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var DOW_PRESETS = {
+  jp1: ['日','月','火','水','木','金','土'],
+  jp2: ['日曜','月曜','火曜','水曜','木曜','金曜','土曜'],
+  jp3: ['日曜日','月曜日','火曜日','水曜日','木曜日','金曜日','土曜日'],
+  jpParen: ['(日)','(月)','(火)','(水)','(木)','(金)','(土)'],
+  en3: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+  en3U: ['SUN','MON','TUE','WED','THU','FRI','SAT'],
+  en2: ['Su','Mo','Tu','We','Th','Fr','Sa'],
+  en1: ['S','M','T','W','T','F','S'],
+  enFull: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
+};
+
+WP.getDowList = function(v){
+  v = v || (WP.S && WP.S.v) || {};
+  if(v.dowFmt === 'custom' && v.dowCustom){
+    var arr = String(v.dowCustom).split(/[,、\/／\s]+/).filter(Boolean);
+    if(arr.length >= 7) return arr.slice(0, 7);
+  }
+  return DOW_PRESETS[v.dowFmt] || DOW_PRESETS.jp1;
+};
+
+WP.fmtDateV42 = function(dt, opts){
+  opts = opts || {};
+  var v = (WP.S && WP.S.v) || {};
+  var y = dt.getFullYear(), m = dt.getMonth() + 1, d = dt.getDate();
+  var order = v.dateOrder || 'ymd';
+  var sep = v.dateSep !== undefined ? v.dateSep : '/';
+  var pad = !!v.datePad;
+  var yMode = opts.noYear ? 'none' : (v.dateYear || '4');
+  var ms = pad ? WP.p2(m) : String(m);
+  var ds = pad ? WP.p2(d) : String(d);
+  var ys = yMode==='none' ? '' : (yMode==='2' ? String(y).slice(-2) : String(y));
+
+  if(order === 'jp' || sep === 'jp'){
+    if(order === 'md') return m+'月'+d+'日';
+    if(order === 'dm') return d+'日'+m+'月';
+    return (ys ? (ys+'年') : '') + m+'月'+d+'日';
+  }
+  if(order === 'en-us'){
+    return EN_MON_S[m-1] + ' ' + ds + (ys ? (', ' + ys) : '');
+  }
+  if(order === 'en-eu'){
+    return ds + ' ' + EN_MON_S[m-1] + (ys ? (' ' + ys) : '');
+  }
+  if(order === 'md') return ms + sep + ds;
+  if(order === 'dm') return ds + sep + ms;
+  if(order === 'mdy') return [ms, ds, ys].filter(Boolean).join(sep);
+  if(order === 'dmy') return [ds, ms, ys].filter(Boolean).join(sep);
+  return [ys, ms, ds].filter(Boolean).join(sep);
+};
+
+WP.fmtMonthHeadV42 = function(y, m){
+  var v = (WP.S && WP.S.v) || {};
+  var order = v.dateOrder || 'ymd';
+  var sep = v.dateSep !== undefined ? v.dateSep : '/';
+  var ms = v.datePad ? WP.p2(m) : String(m);
+  var ys = v.dateYear==='2' ? String(y).slice(-2) : String(y);
+  if(order === 'en-us' || order === 'en-eu') return EN_MON_S[m-1] + ' ' + ys;
+  if(order === 'jp' || sep === 'jp') return ys + '年' + m + '月';
+  if(order === 'mdy' || order === 'dmy' || order === 'dm') return ms + sep + ys;
+  return ys + sep + ms;
+};
+
+WP.fmtPeriodTitleV42 = function(fD, lD, view){
+  var v = (WP.S && WP.S.v) || {};
+  var dows = WP.getDowList(v);
+  if(view === 'month') return WP.fmtMonthHeadV42(fD.getFullYear(), fD.getMonth() + 1);
+  if(view === 'day'){
+    var dw = dows[fD.getDay()];
+    return WP.fmtDateV42(fD) + (v.dhLayout==='date-only' ? '' : (' ' + (dw.indexOf('(')===0 ? dw : ('('+dw+')'))));
+  }
+  var sameY = fD.getFullYear() === lD.getFullYear();
+  var left = WP.fmtDateV42(fD);
+  var right = WP.fmtDateV42(lD, { noYear: sameY && v.dateOrder!=='mdy' && v.dateOrder!=='dmy' && v.dateOrder!=='en-us' && v.dateOrder!=='en-eu' });
+  return left + ' – ' + right;
+};
+
+WP.fmtDayHeaderInnerV42 = function(d, showHolRow, hl, forceMd){
+  var v = (WP.S && WP.S.v) || {};
+  var dows = WP.getDowList(v);
+  var dwStr = dows[d.getDay()];
+  var dhFmt = v.dhDateFmt || (forceMd ? 'md' : 'day');
+  var numStr = dhFmt==='full' ? WP.fmtDateV42(d) : (dhFmt==='md' ? WP.fmtDateV42(d, {noYear:true}) : String(v.datePad ? WP.p2(d.getDate()) : d.getDate()));
+  var lay = v.dhLayout || 'dow-top';
+  var dowEl = '<div class="dh-dow">'+WP.esc(dwStr)+'</div>';
+  var numEl = '<div class="dh-num"'+(dhFmt!=='day'?' style="font-size:11px;"':'')+'>'+WP.esc(numStr)+'</div>';
+  var holEl = showHolRow ? ('<div class="dh-hol" title="'+WP.esc(hl)+'">'+WP.esc(hl)+'</div>') : '';
+
+  if(lay === 'date-only') return numEl + holEl;
+  if(lay === 'date-top') return numEl + dowEl + holEl;
+  if(lay === 'inline'){
+    return '<div style="display:flex;align-items:center;justify-content:center;gap:2px;">'+numEl+dowEl+'</div>' + holEl;
+  }
+  return dowEl + numEl + holEl;
+};
+
+/* Override miniCal, buildSheetModel, rTimeGrid, rMonth, rTTGrid to Use Custom Date/DOW Settings */
+WP.miniCal = function(vds){
+  var S = WP.S, a = WP.pYmd(S.anchor), y = a.getFullYear(), m = a.getMonth(), ws = +S.v.ws||0;
+  var dows = WP.getDowList(S.v);
+  var fd = (new Date(y,m,1).getDay()-ws+7)%7, dim = new Date(y,m+1,0).getDate();
+  var vs = new Set(vds.map(WP.ymd)), tod = WP.ymd(new Date());
+  var h = '<div class="mcal"><div class="mcal-h">'+WP.esc(WP.fmtMonthHeadV42(y, m+1))+'</div><div class="mcal-g">';
+  for(var i=0;i<7;i++){
+    var dw = (ws+i)%7;
+    var shortDw = String(dows[dw]||'').replace(/[()]/g,'').slice(0,2);
+    h += '<div style="font-weight:800;opacity:.65;color:'+(dw===0?'#be123c':dw===6?'#1d4ed8':'inherit')+';">'+WP.esc(shortDw)+'</div>';
+  }
+  for(var j=0;j<fd;j++) h += '<div></div>';
+  for(var da=1;da<=dim;da++){
+    var dt = new Date(y,m,da), ys = WP.ymd(dt), dw = dt.getDay(), hl = S.v.hol && WP.getHol(ys);
+    h += '<div class="mcal-d '+(vs.has(ys)?'iw':'')+' '+(ys===tod?'tod':'')+' '+(hl?'hol':dw===0?'sun':dw===6?'sat':'')+'">'+da+'</div>';
+  }
+  return h+'</div></div>';
+};
+
+var origBuildSheetModel = WP.buildSheetModel;
+WP.buildSheetModel = function(){
+  var m = origBuildSheetModel();
+  var S = WP.S, vds = WP.visDates();
+  var newTtl = WP.fmtPeriodTitleV42(vds[0], vds[vds.length-1], S.view);
+  if(m && m.ttl !== newTtl){
+    m.inner = m.inner.replace(WP.esc(m.ttl), WP.esc(newTtl));
+    m.ttl = newTtl;
+  }
+  return m;
+};
+
+var origRTimeGrid = WP.rTimeGrid;
+WP.rTimeGrid = function(ds, evs, term){
+  var html = origRTimeGrid(ds, evs, term);
+  var v = WP.S.v;
+  var showHolRow = !!(v.hol && v.holNm && ds.some(function(d){ return !!WP.getHol(WP.ymd(d)); }));
+  var idx = 0;
+  return html.replace(/<div class="dh ([^"]*)">[\s\S]*?<\/div><\/div>(?=<div class="dh |<div class="cc |<\/div>)/g, function(full){
+    /* Safe DOM-free fallback below */
+    return full;
+  });
+};
+
+/* Cleanly Replace Day Headers in Rendered DOM (TimeGrid, Month, TTGrid) for 100% Reliability */
+function applyCustomHeadersToRoot(root, ds, view){
+  if(!root) return;
+  var S = WP.S, v = S.v, dows = WP.getDowList(v);
+  if(view === 'month'){
+    var ws = +v.ws || 0;
+    var mDows = root.querySelectorAll('.mg > .dh .dh-dow');
+    mDows.forEach(function(el, i){
+      if(i < 7) el.textContent = dows[(ws + i) % 7];
+    });
+    return;
+  }
+  var showHolRow = !!(v.hol && v.holNm && ds.some(function(d){ return !!WP.getHol(WP.ymd(d)); }));
+  if(v.tt === 'grid' && view !== 'day'){
+    var ths = root.querySelectorAll('.ttt thead th.dh');
+    ths.forEach(function(th, i){
+      if(!ds[i]) return;
+      var ys = WP.ymd(ds[i]), hl = v.hol ? WP.getHol(ys) : '';
+      th.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:1px;">'+WP.fmtDayHeaderInnerV42(ds[i], showHolRow, hl, true)+'</div>';
+    });
+  } else {
+    var dhs = root.querySelectorAll('.cg > .gr:first-child .dh');
+    dhs.forEach(function(dh, i){
+      if(!ds[i]) return;
+      var ys = WP.ymd(ds[i]), hl = v.hol ? WP.getHol(ys) : '';
+      dh.innerHTML = WP.fmtDayHeaderInnerV42(ds[i], showHolRow, hl, false);
+    });
+  }
+}
+
+/* Override trBlkStyleObj to Support "none" (Transparent No-Card) & Spacing CSS Vars */
+var origTrBlkStyleObj = WP.trBlkStyleObj;
+WP.trBlkStyleObj = function(ev){
+  var out = origTrBlkStyleObj(ev);
+  var S = WP.S, v = S.v, d = S.d;
+  var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+  var stId = ov.st || d.trSt || 'left-accent';
+  if(stId === 'none' || v.trNoCard){
+    out.extraCls += ' tr-nocard';
+  }
+  var spCss =
+    '--tr-py:'+(v.trPadY!=null?v.trPadY:2.5)+'px;'+
+    '--tr-px:'+(v.trPadX!=null?v.trPadX:4)+'px;'+
+    '--tr-gx:'+(v.trGapX!=null?v.trGapX:1.5)+'px;'+
+    '--tr-gy:'+(v.trGapY!=null?v.trGapY:2.5)+'px;'+
+    '--tr-lh:'+(v.trLineH!=null?v.trLineH:1.18)+';'+
+    '--tr-npy:'+(v.trNodePadY!=null?v.trNodePadY:1)+'px;'+
+    '--tr-npx:'+(v.trNodePadX!=null?v.trNodePadX:3)+'px;'+
+    '--tr-ng:'+(v.trNodeGap!=null?v.trNodeGap:0.5)+'px;'+
+    '--tr-lw:'+(v.trLegMinW!=null?v.trLegMinW:20)+'px;'+
+    '--tr-icsz:'+(v.trIconSz!=null?v.trIconSz:14)+'px;'+
+    '--tr-hmb:'+(v.trHeadMb!=null?v.trHeadMb:2)+'px;';
+  out.css = spCss + out.css;
+  return out;
+};
+
+/* Override renderTransitCard to Add New Rich Layouts (Horizontal Flat/Arrow/Rail & Vertical Compact) */
+var origRenderTransitV41 = WP.renderTransitCard;
+WP.renderTransitCard = function(ev, inGridStyle){
+  var S = WP.S, v = S.v, rgba = WP.rgba;
+  var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+  var layout = ov.layout || v.trLayout || 'horizontal';
+
+  if(layout !== 'horizontal-flat' && layout !== 'horizontal-arrow' && layout !== 'horizontal-rail' && layout !== 'vertical-compact'){
+    return origRenderTransitV41(ev, inGridStyle);
+  }
+
+  var trSt = WP.trBlkStyleObj(ev);
+  var merged = WP.buildMergedRoute(ev, v);
+  var sts = merged.sts, legs = merged.legs;
+  var fMode = v.trFareMode || 'both';
+  var showTotalFare = (fMode==='both'||fMode==='breakdown'||fMode==='all'||fMode==='total-only');
+  var showLegFare = (fMode==='both'||fMode==='leg'||fMode==='all');
+  var showBreakdown = (fMode==='breakdown'||fMode==='all');
+  var showExit = (v.trExit !== false);
+  var sameMode = v.trPlatSameOmit || 'off';
+  var lnMode = v.trLnMode || (v.trLn === false ? 'none' : 'line');
+  var walkDurMode = v.trWalkDurMode || 'off';
+  var fScale = (Number(v.trFontScale) || 100) / 100;
+  var isBarePlat = (v.trPlatStyle==='badge-circle'||v.trPlatStyle==='badge-pill'||v.trPlatStyle==='badge-outline'||v.trPlatStyle==='circled');
+
+  var buildPlat = function(st, i){
+    var rawArrP = st.arrP || '', rawDepP = st.depP || '';
+    if(rawArrP && (sameMode==='leg'||sameMode==='both') && i > 0){
+      var prevDepP = (sts[i-1] && sts[i-1].depP) ? sts[i-1].depP : '';
+      if(prevDepP && WP.normPlat(prevDepP) && WP.normPlat(prevDepP) === WP.normPlat(rawArrP)) rawArrP = '';
+    }
+    var sameAtSt = !!(rawArrP && rawDepP && (sameMode==='station'||sameMode==='both') && WP.normPlat(rawArrP) && WP.normPlat(rawArrP) === WP.normPlat(rawDepP));
+    var prevCol = (i > 0 && legs[i-1] && !legs[i-1].w) ? legs[i-1].col : '';
+    var nextCol = (i < legs.length && legs[i] && !legs[i].w) ? legs[i].col : '';
+    if(v.trPlat === 'none') return '';
+    if(v.trPlat === 'dep-only') return rawDepP ? WP.fmtPlatUnitV41(rawDepP, st.depMeta, '発', v, nextCol) : '';
+    if(sameAtSt) return WP.fmtPlatUnitV41(rawDepP, st.depMeta, '', v, nextCol || prevCol);
+    var pA = rawArrP ? WP.fmtPlatUnitV41(rawArrP, st.arrMeta, '着', v, prevCol) : '';
+    var pD = rawDepP ? WP.fmtPlatUnitV41(rawDepP, st.depMeta, '発', v, nextCol) : '';
+    return (pA && pD) ? (pA + '<span style="opacity:.6;">→</span>' + pD) : (pA || pD);
+  };
+  var buildWalk = function(lg, i){
+    if(walkDurMode === 'off' || !(lg.w || /徒歩/.test(lg.ln||''))) return '';
+    var mins = WP.calcLegMinutes(lg, sts[i], sts[i+1]);
+    return mins ? (walkDurMode==='num' ? String(mins) : (mins+'分')) : '';
+  };
+  var buildLF = function(lg){
+    if(!(showLegFare && Number(lg.fare) > 0)) return '';
+    if(trSt.fareSt === 'accent') return '<span class="tr-lf" style="color:'+trSt.col+';background:'+rgba(trSt.col,.12)+';border:1px solid '+rgba(trSt.col,.38)+';">¥'+Number(lg.fare).toLocaleString()+'</span>';
+    var fCls = trSt.fareSt==='mono' ? 'f-mono' : (trSt.fareSt==='plain' ? 'f-plain' : 'f-amber');
+    return '<span class="tr-lf '+fCls+'">¥'+Number(lg.fare).toLocaleString()+'</span>';
+  };
+
+  var bodyHtml = '';
+
+  /* 1. Horizontal Flat (No Station Boxes) */
+  if(layout === 'horizontal-flat'){
+    var ch = '';
+    sts.forEach(function(st, i){
+      var tm = WP.fmtPairTimeV41(st.arr, st.dep, i===0, v), pl = buildPlat(st, i);
+      var ex = (showExit && st.exit) ? ('<div style="font-size:.76em;opacity:.75;">'+WP.esc(st.exit)+'</div>') : '';
+      ch += '<div class="tr-node'+(v.trNodeInline?' n-row':'')+'"><div class="tr-stn" style="max-width:none;">'+WP.fmtStationNamesHtml(st.names, v)+'</div>'+(tm?'<div class="tr-tm">'+WP.esc(tm)+'</div>':'')+(pl?'<div class="tr-pl'+(isBarePlat?' pl-bare':'')+'">'+pl+'</div>':'')+ex+'</div>';
+      if(i < legs.length){
+        var lg = legs[i], col = lg.w ? '#64748b' : (lg.col || trSt.col || '#0284c7');
+        var ic = v.trLeg==='flat-svg' ? WP.renderFlatLineIcon(lg) : '';
+        var wTxt = buildWalk(lg, i), lnLbl = (lg.w && wTxt) ? '' : WP.fmtTrLineLabel(lg, lnMode);
+        var bCls = 'tr-leg-bar' + (lg.w ? ' walk' : (trSt.barSt==='thick'?' b-thick':(trSt.barSt==='dotted'?' b-dotted':'')));
+        var barH = trSt.barSt==='arrow'
+          ? ('<div class="tr-leg-arrow-wrap" style="color:'+col+';"><div class="tr-leg-arrow-line'+(lg.w?' walk':'')+'" style="background:'+col+';"></div><div class="tr-leg-arrow-head"></div></div>')
+          : ('<div class="'+bCls+'" style="background:'+col+';color:'+col+';"></div>');
+        ch += '<div class="tr-leg" title="'+WP.esc(lg.ln)+'">'+(ic?'<div class="tr-leg-ic">'+ic+'</div>':'')+(wTxt?'<div class="tr-walk-min">'+WP.esc(wTxt)+'</div>':'')+barH+(lnLbl?'<div class="tr-leg-sub" style="max-width:96px;">'+WP.esc(lnLbl)+'</div>':'')+buildLF(lg)+'</div>';
+      }
+    });
+    bodyHtml = '<div class="tr-chain ch-flat">'+ch+'</div>';
+  }
+  /* 2. Horizontal Arrow (No Card, Inline Arrow Connector) */
+  else if(layout === 'horizontal-arrow'){
+    var ar = '';
+    sts.forEach(function(st, i){
+      var tm = WP.fmtPairTimeV41(st.arr, st.dep, i===0, v), pl = buildPlat(st, i);
+      var ex = (showExit && st.exit) ? ('<span style="font-size:.76em;opacity:.7;">['+WP.esc(st.exit)+']</span>') : '';
+      ar += '<div class="tr-ar-st'+(v.trNodeInline?' inline-st':'')+'"><span class="tr-stn" style="max-width:none;">'+WP.fmtStationNamesHtml(st.names, v)+'</span>'+(tm?'<span class="tr-tm">'+WP.esc(tm)+'</span>':'')+(pl?'<span class="tr-pl'+(isBarePlat?' pl-bare':'')+'">'+pl+'</span>':'')+ex+'</div>';
+      if(i < legs.length){
+        var lg = legs[i], col = lg.w ? '#64748b' : (lg.col || trSt.col || '#0284c7');
+        var ic = v.trLeg==='flat-svg' ? WP.renderFlatLineIcon(lg) : '';
+        var wTxt = buildWalk(lg, i), lnLbl = (lg.w && wTxt) ? '' : WP.fmtTrLineLabel(lg, lnMode);
+        ar += '<span class="tr-ar-leg">'+(ic?'<span class="tr-leg-ic">'+ic+'</span>':'')+(wTxt?'<span class="tr-walk-min" style="margin-top:0;">'+WP.esc(wTxt)+'</span>':'')+(lnLbl?'<span>'+WP.esc(lnLbl)+'</span>':'')+buildLF(lg)+'<span class="tr-ar-arr" style="color:'+col+';">→</span></span>';
+      }
+    });
+    bodyHtml = '<div class="tr-arrow-wrap">'+ar+'</div>';
+  }
+  /* 3. Horizontal Continuous Rail Map */
+  else if(layout === 'horizontal-rail'){
+    var rl = '';
+    sts.forEach(function(st, i){
+      var term = i===0 || i===sts.length-1;
+      var tm = WP.fmtPairTimeV41(st.arr, st.dep, i===0, v), pl = buildPlat(st, i);
+      var dCol = (i < legs.length && !legs[i].w && legs[i].col) ? legs[i].col : trSt.col;
+      rl += '<div class="tr-rail-st"><span class="tr-rail-dot'+(term?' term':'')+'" style="border-color:'+dCol+';'+(term?'background:'+dCol+';':'')+'"></span><span class="tr-stn" style="max-width:none;">'+WP.fmtStationNamesHtml(st.names, v)+'</span>'+(tm?'<span class="tr-tm">'+WP.esc(tm)+'</span>':'')+(pl?'<span class="tr-pl'+(isBarePlat?' pl-bare':'')+'">'+pl+'</span>':'')+'</div>';
+      if(i < legs.length){
+        var lg = legs[i], col = lg.w ? '#64748b' : (lg.col || trSt.col || '#0284c7');
+        var ic = v.trLeg==='flat-svg' ? WP.renderFlatLineIcon(lg) : '';
+        var wTxt = buildWalk(lg, i), lnLbl = (lg.w && wTxt) ? '' : WP.fmtTrLineLabel(lg, lnMode);
+        rl += '<div class="tr-rail-leg"><div class="tr-leg-bar'+(lg.w?' walk':' b-thick')+'" style="background:'+col+';margin-top:4px;"></div>'+(ic?'<div class="tr-leg-ic" style="margin-top:1px;">'+ic+'</div>':'')+(wTxt?'<div class="tr-walk-min">'+WP.esc(wTxt)+'</div>':'')+(lnLbl?'<div class="tr-leg-sub" style="max-width:96px;">'+WP.esc(lnLbl)+'</div>':'')+buildLF(lg)+'</div>';
+      }
+    });
+    bodyHtml = '<div class="tr-rail-wrap">'+rl+'</div>';
+  }
+  /* 4. Vertical Ultra-Compact (No Boxes) */
+  else {
+    var vc = '';
+    sts.forEach(function(st, i){
+      var tm = WP.fmtPairTimeV41(st.arr, st.dep, i===0, v), pl = buildPlat(st, i);
+      var ex = (showExit && st.exit) ? ('<span style="font-size:.78em;opacity:.7;">('+WP.esc(st.exit)+')</span>') : '';
+      vc += '<div class="tr-vc-row">'+(tm?'<span class="tr-tm">'+WP.esc(tm)+'</span>':'')+'<span class="tr-stn" style="max-width:none;">'+WP.fmtStationNamesHtml(st.names, v)+'</span>'+(pl?'<span class="tr-pl'+(isBarePlat?' pl-bare':'')+'">'+pl+'</span>':'')+ex+'</div>';
+      if(i < legs.length){
+        var lg = legs[i], col = lg.w ? '#64748b' : (lg.col || trSt.col || '#0284c7');
+        var ic = v.trLeg==='flat-svg' ? WP.renderFlatLineIcon(lg) : '';
+        var wTxt = buildWalk(lg, i), lnLbl = (lg.w && wTxt) ? '' : WP.fmtTrLineLabel(lg, lnMode);
+        vc += '<div class="tr-vc-leg'+(lg.w?' walk':'')+'" style="border-left-color:'+col+';">'+(ic?'<span class="tr-leg-ic">'+ic+'</span>':'')+(wTxt?'<span class="tr-walk-min" style="margin-top:0;">'+WP.esc(wTxt)+'</span>':'')+(lnLbl?'<span>'+WP.esc(lnLbl)+'</span>':'')+buildLF(lg)+'</div>';
+      }
+    });
+    bodyHtml = '<div class="tr-vc-list">'+vc+'</div>';
+  }
+
+  /* Fare Breakdown Row */
+  var fbHtml = '';
+  if(showBreakdown){
+    var fbItems = (ev.fareBreakdown && ev.fareBreakdown.length) ? ev.fareBreakdown : [];
+    if(!fbItems.length){
+      (ev.legs || []).forEach(function(lg, idx){
+        var rs = ev.stations || [];
+        if(Number(lg.fare) > 0 && rs[idx] && rs[idx+1]) fbItems.push({from:rs[idx].name, to:rs[idx+1].name, fare:Number(lg.fare)});
+      });
+    }
+    if(fbItems.length){
+      fbHtml = '<div style="margin-top:2px;padding-top:2px;border-top:1px dotted #cbd5e1;display:flex;flex-wrap:wrap;gap:2px 6px;font-size:.82em;color:#334155;line-height:1.18;">'+
+        fbItems.map(function(fb){
+          return '<span style="white-space:nowrap;">'+WP.esc(fb.from)+'〜'+WP.esc(fb.to)+' <strong style="font-family:var(--f-ax,inherit);color:#0f172a;">¥'+Number(fb.fare).toLocaleString()+'</strong></span>';
+        }).join('')+'</div>';
+    }
+  }
+
+  var hS = WP.fmtTrTime(ev.s, v), hE = WP.fmtTrTime(ev.e, v);
+  var hCls = 'tr-head'+(trSt.headSt==='solid'?' h-solid':(trSt.headSt==='none'?' h-none':(trSt.headSt==='band'?' h-band':(trSt.headSt==='dark'?' h-dark':''))));
+  var hStyle = trSt.headSt==='dark' ? ('background:'+trSt.col+';') : (trSt.headSt==='band' ? ('background:'+rgba(trSt.col,.1)+';color:'+trSt.col+';') : '');
+  var head = v.trHead
+    ? ('<div class="'+hCls+'" style="'+hStyle+'"><span class="tr-head-l">'+WP.uiIco('train','xs')+WP.esc(hS)+'⇒'+WP.esc(hE)+' ('+(ev.dur||0)+'分)</span>'+(showTotalFare && ev.fare?'<span class="tr-fare">計¥'+Number(ev.fare).toLocaleString()+'</span>':'')+'</div>')
+    : '';
+
+  var isSel = WP.bulkMode && WP.bulkSel.has(ev.id);
+  var densCls = v.trDense==='ultra' ? ' ultra' : (v.trDense==='compact' ? ' compact' : '');
+  var cls = 'tr-card'+trSt.extraCls+(inGridStyle?' in-grid':'')+(inGridStyle&&v.trFloat?' float-shadow':'')+densCls+(isSel?' bulk-sel':'');
+  var scaleCss = fScale !== 1 ? ('font-size:'+(9 * fScale).toFixed(2)+'px;') : '';
+  return '<div class="'+cls+'" data-eid="'+ev.id+'" style="'+trSt.css+scaleCss+(inGridStyle||'')+'">'+(isSel?('<div class="bulk-chk">'+WP.uiIco('check','xs')+'</div>'):'')+(trSt.hatch?WP.svgHatchOverlay(trSt.hatch):'')+'<div style="position:relative;z-index:1;">'+head+bodyHtml+fbHtml+'</div></div>';
+};
+
+/* Apply Custom Date/DOW Headers After renderSheet and Inside Print Sheets */
+var origRenderSheetV41 = WP.renderSheet;
+WP.renderSheet = function(){
+  origRenderSheetV41();
+  applyCustomHeadersToRoot(WP.$('a4'), WP.visDates(), WP.S.view);
+};
+
+var origBuildPrintSheets = WP.buildPrintSheetsHtml;
+WP.buildPrintSheetsHtml = function(mode, startStr, endStr){
+  var out = origBuildPrintSheets(mode, startStr, endStr);
+  /* Apply Custom Headers to Each Print Page via Offscreen Container */
+  var S = WP.S, origAnchor = S.anchor, origView = S.view;
+  try {
+    var anchors = (mode === 'range') ? WP.getPrintWeekAnchors(startStr, endStr) : [origAnchor];
+    if(mode === 'range') S.view = 'week';
+    var tmp = document.createElement('div');
+    tmp.innerHTML = out.html;
+    tmp.querySelectorAll('.pr-page').forEach(function(pg, idx){
+      if(anchors[idx]){
+        S.anchor = anchors[idx];
+        applyCustomHeadersToRoot(pg, WP.visDates(), S.view);
+      }
+    });
+    out.html = tmp.innerHTML;
+  } finally {
+    S.anchor = origAnchor;
+    S.view = origView;
+  }
+  return out;
+};
+
+var origBuildPrintDocV41 = WP.buildPrintDocument;
+WP.buildPrintDocument = function(mode, startStr, endStr){
+  var out = origBuildPrintDocV41(mode, startStr, endStr);
+  var v42Css = WP.$('wp-v42-style') ? WP.$('wp-v42-style').textContent : '';
+  if(v42Css && out && out.doc){
+    out.doc = out.doc.replace('</head>', '<style>'+v42Css+'</style></head>');
+  }
+  return out;
+};
+})();
+</script>

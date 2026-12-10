@@ -1,0 +1,349 @@
+<style id="wp-v58-style">
+/* v58 Short Event Optimization & Out-of-Range / Clipped Event Display */
+
+/* ===== Sidebar Live Preview Boxes ===== */
+.v58-prev-box {
+  background: #f8fafc;
+  border: 1px solid var(--bd, #cbd5e1);
+  border-radius: 7px;
+  padding: 6px;
+  margin-bottom: 6px;
+  position: relative;
+}
+.v58-prev-grid {
+  position: relative;
+  height: 76px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  overflow: visible;
+}
+.v58-prev-grid::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px dashed #e2e8f0;
+  pointer-events: none;
+}
+.v58-prev-lbl {
+  font-size: 9px;
+  font-weight: 700;
+  color: #64748b;
+  margin-bottom: 3px;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ===== Short Event Optimization Styles ===== */
+.ev.ev-v58-short {
+  padding: var(--v58-py, 1px) var(--v58-px, 3px) !important;
+  line-height: var(--v58-lh, 1.05) !important;
+}
+.ev.ev-v58-short .ev-t,
+.ev.ev-v58-short .ev-tm,
+.ev.ev-v58-short .ev-bd,
+.ev.ev-v58-short .ev-l,
+.ev.ev-v58-short .ev-tc,
+.ev.ev-v58-short .ev-m {
+  line-height: var(--v58-lh, 1.05) !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+.ev.ev-v58-short .ev-in {
+  gap: 0 !important;
+}
+.ev.ev-v58-short .ev-in > * + * {
+  margin-top: 0 !important;
+}
+
+/* One-Line Compact Mode (Preserves .ev-tm / .ev-t / .ev-l / .ev-tc Classes for Fonts & Contrast) */
+.ev.ev-v58-oneline,
+.ev.ev-v58-oneline > .ev-in {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-wrap: nowrap !important;
+  gap: 3px !important;
+}
+.ev.ev-v58-oneline .ev-tm {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  font-size: 0.92em;
+  opacity: 0.92;
+}
+.ev.ev-v58-oneline .ev-t {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  word-break: normal !important;
+}
+.ev.ev-v58-oneline.v58-ellip .ev-t {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.ev.ev-v58-oneline .ev-bd {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 3px !important;
+  flex: 0 2 auto !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  font-size: 0.9em;
+  opacity: 0.88;
+}
+.ev.ev-v58-oneline .ev-l,
+.ev.ev-v58-oneline .ev-tc,
+.ev.ev-v58-oneline .ev-m {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  min-width: 0 !important;
+}
+.ev.ev-v58-oneline.v58-sub-hide .ev-bd,
+.ev.ev-v58-oneline.v58-sub-hide .ev-l,
+.ev.ev-v58-oneline.v58-sub-hide .ev-tc,
+.ev.ev-v58-oneline.v58-sub-hide .ev-m {
+  display: none !important;
+}
+.ev.ev-v58-oneline.v58-sub-loc .ev-tc,
+.ev.ev-v58-oneline.v58-sub-loc .ev-m {
+  display: none !important;
+}
+.ev.ev-v58-oneline.v58-sub-loctc .ev-m {
+  display: none !important;
+}
+
+/* Auto / Manual Expanded Short Event */
+.ev.ev-v58-expanded {
+  z-index: 16 !important;
+  overflow: hidden;
+}
+.ev.ev-v58-expanded:hover,
+.ev.ev-v58-expanded.sel {
+  z-index: 28 !important;
+}
+.ev.ev-v58-expanded.v58-float {
+  box-shadow: 0 2px 7px rgba(15, 23, 42, 0.2) !important;
+  outline: 1px solid rgba(255, 255, 255, 0.88);
+}
+
+/* Hidden Time Helper */
+.ev.v58-tm-hide .ev-tm {
+  display: none !important;
+}
+
+/* ===== Clipped Events (Overflowing Top / Bottom of Time Axis) ===== */
+.ev.ev-v58-clip-top.clip-dashed {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-top: 1.6px dashed rgba(15, 23, 42, 0.62) !important;
+}
+.ev.ev-v58-clip-bot.clip-dashed {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  border-bottom: 1.6px dashed rgba(15, 23, 42, 0.62) !important;
+}
+.ev.ev-v58-clip-top.clip-saw {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-top: 3px double rgba(15, 23, 42, 0.72) !important;
+  box-shadow: inset 0 6px 6px -4px rgba(15, 23, 42, 0.28);
+}
+.ev.ev-v58-clip-bot.clip-saw {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  border-bottom: 3px double rgba(15, 23, 42, 0.72) !important;
+  box-shadow: inset 0 -6px 6px -4px rgba(15, 23, 42, 0.28);
+}
+.ev.ev-v58-clip-top.clip-bar {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-top: 2.5px solid #dc2626 !important;
+}
+.ev.ev-v58-clip-bot.clip-bar {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  border-bottom: 2.5px solid #dc2626 !important;
+}
+
+.ev-v58-clip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.84em;
+  font-weight: 800;
+  line-height: 1.1;
+  padding: 0.5px 4px;
+  border-radius: 3px;
+  background: rgba(15, 23, 42, 0.84);
+  color: #ffffff !important;
+  white-space: nowrap;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ev-v58-clip-badge.is-top {
+  margin-bottom: 1.5px;
+}
+.ev-v58-clip-badge.is-bot {
+  margin-top: auto;
+  padding-top: 1px;
+  align-self: flex-end;
+}
+.ev.ev-v58-oneline .ev-v58-clip-badge {
+  margin: 0 !important;
+  align-self: center !important;
+}
+.ev.ev-v55-dark .ev-v58-clip-badge {
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a !important;
+}
+
+/* ===== Completely Out-of-Range (Early / Late) Event Docks & Lanes ===== */
+.v58-oor-dock {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  z-index: 19;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  pointer-events: none;
+}
+.v58-oor-dock.is-top {
+  top: 1px;
+}
+.v58-oor-dock.is-bot {
+  bottom: 1px;
+}
+.v58-oor-chip {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  background: rgba(255, 251, 235, 0.96);
+  color: #0f172a;
+  border: 1px solid rgba(217, 119, 6, 0.45);
+  border-left: 3px solid var(--oor-ac, #d97706);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.v58-oor-chip:hover {
+  outline: 1.5px solid var(--ac, #2563eb);
+  z-index: 30;
+}
+.v58-oor-chip .v58-oor-tm {
+  flex-shrink: 0;
+  font-weight: 800;
+  color: #92400e;
+  font-variant-numeric: tabular-nums;
+}
+.v58-oor-chip .v58-oor-ttl {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v58-oor-chip .v58-oor-ov {
+  flex-shrink: 0;
+  font-size: 7.5px;
+  color: #b45309;
+  opacity: 0.85;
+}
+.v58-oor-sum {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.2;
+  background: rgba(254, 243, 199, 0.96);
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  align-self: center;
+}
+
+/* Out-of-Range Lane Styling */
+.gr.v58-oor-lane-tinted .cc {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+.gr.v58-oor-lane-tinted .lc {
+  background: rgba(255, 251, 235, 0.72) !important;
+}
+.gr.v58-oor-lane-clean .cc {
+  background: #ffffff !important;
+  color: #475569 !important;
+}
+.gr.v58-oor-lane-clean .lc {
+  background: #ffffff !important;
+}
+.gr.v58-oor-lane-compact .lc {
+  padding: 1px 2px !important;
+  gap: 1px !important;
+}
+.gr.v58-oor-lane-compact .lch {
+  padding: 0.5px 3px !important;
+  font-size: 8.2px !important;
+  line-height: 1.1 !important;
+}
+.gr.v58-oor-hidden {
+  display: none !important;
+}
+.v58-lane-tm {
+  font-weight: 800;
+  margin-right: 2.5px;
+  font-variant-numeric: tabular-nums;
+}
+.v58-lane-ov {
+  font-size: 0.84em;
+  opacity: 0.78;
+  margin-left: 2px;
+}
+
+/* Floating Bar Quick Buttons for Normal Events */
+.fbar .fb-v58-sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.24);
+  margin: 0 1px;
+}
+.fbar .fb-btn.v58-on {
+  background: var(--ac, #2563eb);
+  color: #ffffff;
+}
+
+@media print {
+  .ev.ev-v58-expanded.v58-float {
+    outline: none !important;
+  }
+  .a4.p-nosh .ev.ev-v58-expanded.v58-float,
+  .pr-page.p-nosh .ev.ev-v58-expanded.v58-float {
+    box-shadow: none !important;
+  }
+}
+</style>

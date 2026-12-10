@@ -2,14 +2,28 @@
 (function(){
 'use strict';
 var WP = window.WP = window.WP || {};
-var $ = (typeof WP.$ === 'function') ? WP.$ : function(id){
+
+/* Dedicated Safe DOM Lookup Helper (Never Depends on Ambiguous '$' Variable) */
+function getEl(id){
+  if(!id) return null;
+  if(WP && typeof WP.$ === 'function'){
+    try {
+      var found = WP.$(id);
+      if(found) return found;
+    } catch(e){}
+  }
   return document.getElementById(id);
-};
+}
+
+/* Ensure WP.$ Is Always a Safe Function If Referenced Elsewhere */
+if(typeof WP.$ !== 'function'){
+  WP.$ = function(id){ return document.getElementById(id); };
+}
 
 var savingOnce = false;
 
 function setPillLabel(mode, label){
-  var pill = $('syncPill');
+  var pill = getEl('syncPill');
   if(!pill) return;
   pill.classList.remove('local', 'busy', 'ro');
   if(mode === 'busy') pill.classList.add('busy');
@@ -45,7 +59,8 @@ function hookSyncGas(){
         var m = (err && err.message) ? err.message : String(err || '同期エラー');
         WP._v61LastPill = null;
         setPillLabel('error', '同期エラー');
-        if($('gasInfo')) $('gasInfo').textContent = '同期エラー: ' + m;
+        var infoEl = getEl('gasInfo');
+        if(infoEl) infoEl.textContent = '同期エラー: ' + m;
         if(typeof WP.toast === 'function') WP.toast('同期エラー: ' + m, true);
         return Promise.reject(err);
       });
@@ -78,7 +93,8 @@ function onSaveAndSync(e){
 
   hookSyncGas();
 
-  var uEl = $('remUrl'), tEl = $('remTok');
+  var uEl = getEl('remUrl');
+  var tEl = getEl('remTok');
   var u = String(uEl ? uEl.value : '').replace(/[\r\n\t]/g, '').trim();
   var t = String(tEl ? tEl.value : '').replace(/[\r\n\t]/g, '').trim();
 
@@ -104,14 +120,15 @@ function onSaveAndSync(e){
 }
 
 document.addEventListener('click', function(e){
-  if(e.target.closest('#bRemSav')){
+  if(e.target && e.target.closest('#bRemSav')){
     onSaveAndSync(e);
   }
 }, true);
 
 document.addEventListener('DOMContentLoaded', function(){
   hookSyncGas();
-  if($('bRemSav')) $('bRemSav').onclick = onSaveAndSync;
+  var saveBtn = getEl('bRemSav');
+  if(saveBtn) saveBtn.onclick = onSaveAndSync;
 });
 })();
 </script>

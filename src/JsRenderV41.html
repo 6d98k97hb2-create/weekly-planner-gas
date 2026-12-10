@@ -1,0 +1,591 @@
+<style id="wp-v41-style">
+/* v41 Ultra-Compact, Condensed Station, Vertical & Text-Only Transit Styles */
+.tr-card.ultra{padding:1px 2.5px;font-size:7.6px;line-height:1.08;}
+.tr-card.ultra .tr-head{margin-bottom:1px;padding-bottom:1px;font-size:7.4px;}
+.tr-card.ultra .tr-chain{row-gap:1.5px;column-gap:1px;}
+.tr-card.ultra .tr-node{padding:0.5px 2px;}
+.tr-card.ultra .tr-leg{min-width:16px;padding:0 1px;}
+
+/* Condensed (Choutai) Text Real-Width Wrapper */
+.tr-cx-wrap{display:inline-block;overflow:visible;vertical-align:bottom;line-height:1.12;}
+.tr-cx-in{display:inline-block;transform-origin:left bottom;white-space:nowrap;}
+
+/* Colored Circled / Pill / Outline Platform Badges */
+.tr-pl{display:inline-flex;align-items:center;justify-content:center;gap:1.5px;flex-wrap:wrap;}
+.tr-pb-c{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:12px;height:12px;padding:0 2px;border-radius:99px;
+  font-size:7.2px;font-weight:800;line-height:1;font-family:var(--f-ax,inherit);
+}
+.tr-pb-p{
+  display:inline-flex;align-items:center;justify-content:center;
+  height:12px;padding:0 3.5px;border-radius:3px;
+  font-size:7px;font-weight:800;line-height:1;font-family:var(--f-ax,inherit);
+}
+.tr-pb-o{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:12px;height:12px;padding:0 2px;border-radius:99px;
+  font-size:7px;font-weight:800;line-height:1;font-family:var(--f-ax,inherit);
+  background:#fff;border:1.3px solid currentColor;
+}
+.tr-pl.pl-bare{background:transparent!important;padding:0!important;color:inherit;}
+
+/* Inline Node (Station + Time + Plat in 1 row) */
+.tr-node.n-row{flex-direction:row;align-items:center;gap:3px;max-width:none;}
+.tr-node.n-row .tr-pl{margin-top:0;}
+
+/* Vertical Timeline Layout */
+.tr-vlist{display:flex;flex-direction:column;gap:0;}
+.tr-vstop{display:grid;grid-template-columns:auto 12px 1fr;align-items:center;gap:4px;min-height:15px;}
+.tr-vtm{font-family:var(--f-ax,inherit);font-size:.84em;font-weight:700;color:#334155;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;}
+.tr-vdot-col{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;}
+.tr-vdot{width:7px;height:7px;border-radius:50%;border:1.6px solid #0284c7;background:#fff;flex-shrink:0;}
+.tr-vdot.term{background:#0284c7;}
+.tr-vmain{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;min-width:0;}
+.tr-vleg{display:grid;grid-template-columns:auto 12px 1fr;align-items:center;gap:4px;min-height:14px;}
+.tr-vline-col{display:flex;justify-content:center;height:100%;min-height:14px;}
+.tr-vline{width:2.5px;min-height:14px;border-radius:2px;}
+.tr-vline.walk{width:0;border-left:2px dashed #64748b;background:transparent!important;}
+.tr-vleg-info{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;font-size:.82em;color:#475569;padding:1px 0;}
+.tr-vleg-info .tr-leg-ic{height:12px;}
+.tr-vleg-info .tr-leg-ic svg{width:12px;height:12px;}
+
+/* Pure Text + Same-Size (1em) SVG Mode */
+.tr-card.tr-text-mode{padding:2px 4px;line-height:1.25;}
+.tr-card.tr-text-mode .tr-head{margin-bottom:1.5px;padding-bottom:1px;font-size:.9em;}
+.tr-txt-h{display:flex;flex-wrap:wrap;align-items:center;gap:1px 3px;line-height:1.28;}
+.tr-txt-v{display:flex;flex-direction:column;gap:1px;line-height:1.24;}
+.tr-txt-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 3px;}
+.tr-txt-leg-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 3px;padding-left:8px;opacity:.88;font-size:.92em;}
+.tr-txt-st{font-weight:700;color:inherit;}
+.tr-txt-tm{font-family:var(--f-ax,inherit);font-weight:600;opacity:.85;font-variant-numeric:tabular-nums;}
+.tr-txt-ic{display:inline-flex;align-items:center;vertical-align:-.14em;}
+.tr-txt-ic svg{width:1.05em!important;height:1.05em!important;}
+.tr-txt-sep{opacity:.45;font-weight:700;}
+.tr-walk-min{font-size:6.8px;font-weight:800;color:#475569;font-family:var(--f-ax,inherit);line-height:1;margin-top:1px;white-space:nowrap;}
+</style>
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+/* Built-in Transfer Hub Database (Kinki Focus + Major Hubs) */
+WP.TRANSFER_GROUPS_DB = [
+  ['大阪梅田','梅田','東梅田','西梅田','大阪','北新地'],
+  ['難波','なんば','大阪難波','JR難波'],
+  ['三宮','神戸三宮','三ノ宮','三宮・花時計前'],
+  ['京都河原町','河原町','祇園四条'],
+  ['天王寺','大阪阿部野橋','天王寺駅前'],
+  ['新今宮','動物園前','新今宮駅前'],
+  ['谷町九丁目','大阪上本町'],
+  ['日本橋','近鉄日本橋'],
+  ['心斎橋','四ツ橋'],
+  ['南森町','大阪天満宮'],
+  ['天満','扇町'],
+  ['淀屋橋','大江橋'],
+  ['肥後橋','渡辺橋'],
+  ['北浜','なにわ橋'],
+  ['天満橋'],
+  ['京橋'],
+  ['鶴橋'],
+  ['淡路','JR淡路'],
+  ['川西能勢口','川西池田'],
+  ['宝塚'],
+  ['西宮','阪神西宮','JR西宮'],
+  ['神戸','高速神戸','ハーバーランド'],
+  ['湊川','湊川公園'],
+  ['長田','高速長田'],
+  ['元町'],
+  ['姫路','山陽姫路'],
+  ['明石','山陽明石'],
+  ['垂水','山陽垂水'],
+  ['須磨','山陽須磨'],
+  ['近鉄奈良','奈良'],
+  ['王寺','新王寺'],
+  ['近鉄丹波橋','丹波橋'],
+  ['山科','京阪山科'],
+  ['六地蔵'],
+  ['烏丸','四条'],
+  ['烏丸御池'],
+  ['三条','三条京阪'],
+  ['東京','大手町','二重橋前'],
+  ['新宿','新宿三丁目','西武新宿','新宿西口'],
+  ['渋谷'],
+  ['池袋']
+];
+
+function stripParenName(s){
+  return String(s || '').replace(/[\(（][^\)）]*[\)）]/g, '').trim();
+}
+function normStKey(s){
+  return stripParenName(s).replace(/[\s　]/g, '');
+}
+
+WP.isSameTransferPair = function(nameA, nameB){
+  var a = normStKey(nameA), b = normStKey(nameB);
+  if(!a || !b) return false;
+  if(a === b) return true;
+  var custom = (WP.S && Array.isArray(WP.S.trSameGroups)) ? WP.S.trSameGroups : [];
+  var allGroups = custom.map(function(g){
+    return String(g.stations || '').split(/[\/／,、\s　]+/).map(normStKey).filter(Boolean);
+  });
+  if(WP.S && WP.S.v && WP.S.v.trMergeAuto !== false){
+    allGroups = allGroups.concat(WP.TRANSFER_GROUPS_DB);
+  }
+  for(var i = 0; i < allGroups.length; i++){
+    var grp = allGroups[i];
+    if(grp.indexOf(a) !== -1 && grp.indexOf(b) !== -1) return true;
+  }
+  return false;
+};
+
+/* Compute Walk Duration in Minutes */
+WP.calcLegMinutes = function(lg, stA, stB){
+  if(lg && Number(lg.walkMin) > 0) return Number(lg.walkMin);
+  var s = (lg && lg.dep) || (stA && stA.dep) || (stA && stA.arr) || '';
+  var e = (lg && lg.arr) || (stB && stB.arr) || (stB && stB.dep) || '';
+  if(!s || !e) return 0;
+  var sm = WP.pTm(s), em = WP.pTm(e);
+  if(em < sm) em += 1440;
+  return Math.max(0, em - sm);
+};
+
+/* Merge Adjacent Same-Station Transfers & Omit Intermediate Walk Leg */
+WP.buildMergedRoute = function(ev, v){
+  var rawSts = ev.stations || [], rawLegs = ev.legs || [];
+  var doMerge = !!v.trMergeSame;
+  var sts = [], legs = [];
+
+  for(var i = 0; i < rawSts.length; i++){
+    var s = rawSts[i];
+    sts.push({
+      names: [s.name || ''],
+      arr: s.arr || '', dep: s.dep || '',
+      arrP: s.arrP || '', depP: s.depP || '',
+      exit: s.exit || '',
+      arrMeta: { label:s.platLabel||'', pos:s.platPos||'', bg:s.platBg||'', fg:s.platFg||'' },
+      depMeta: { label:s.platLabel||'', pos:s.platPos||'', bg:s.platBg||'', fg:s.platFg||'' },
+      mergeNext: !!s.mergeNext
+    });
+    if(i < rawLegs.length) legs.push(Object.assign({}, rawLegs[i]));
+  }
+
+  if(!doMerge) return { sts:sts, legs:legs };
+
+  var mSts = [], mLegs = [];
+  for(var j = 0; j < sts.length; j++){
+    var cur = sts[j];
+    while(j < legs.length){
+      var lg = legs[j], nxt = sts[j + 1];
+      var isWalk = !!(lg.w || /徒歩/.test(lg.ln || ''));
+      var canMerge = isWalk && nxt && (cur.mergeNext || WP.isSameTransferPair(cur.names[cur.names.length - 1], nxt.names[0]));
+      if(!canMerge) break;
+      var nName = nxt.names[0];
+      if(nName && !cur.names.some(function(x){ return normStKey(x) === normStKey(nName) && (v.trStripParen==='hide' || x===nName); })){
+        cur.names.push(nName);
+      }
+      if(!cur.arr && nxt.arr) cur.arr = nxt.arr;
+      cur.dep = nxt.dep || cur.dep;
+      if(!cur.arrP && nxt.arrP){ cur.arrP = nxt.arrP; cur.arrMeta = nxt.arrMeta; }
+      cur.depP = nxt.depP || cur.depP;
+      cur.depMeta = nxt.depMeta;
+      cur.exit = [cur.exit, nxt.exit].filter(Boolean).join(' / ');
+      cur.mergeNext = nxt.mergeNext;
+      j++;
+    }
+    mSts.push(cur);
+    if(j < legs.length) mLegs.push(legs[j]);
+  }
+  return { sts:mSts, legs:mLegs };
+};
+
+/* Station Name Formatting: Paren Handling + Partial Substring Rules + Whole Condensed (Choutai) */
+WP.fmtSingleStationHtml = function(rawName, v){
+  var s = String(rawName || '');
+  var parenMode = v.trStripParen || 'keep';
+  if(parenMode === 'hide') s = stripParenName(s) || s;
+
+  var rules = (WP.S && Array.isArray(WP.S.trSubRules)) ? WP.S.trSubRules : [];
+  var activeRules = rules.filter(function(r){
+    return r && r.part && (!r.station || s.indexOf(r.station.trim()) !== -1);
+  });
+
+  /* Segmentize string so multiple partial rules + tiny parens apply cleanly without HTML overlap */
+  var segs = [{ txt:s, sz:100, sx:100 }];
+  if(parenMode === 'small'){
+    var nextS = [];
+    segs.forEach(function(sg){
+      var parts = sg.txt.split(/([\(（][^\)）]*[\)）])/);
+      parts.forEach(function(pt){
+        if(!pt) return;
+        if(/^[\(（].*[\)）]$/.test(pt)) nextS.push({ txt:pt, sz:74, sx:78 });
+        else nextS.push({ txt:pt, sz:sg.sz, sx:sg.sx });
+      });
+    });
+    segs = nextS;
+  }
+
+  activeRules.forEach(function(r){
+    var target = String(r.part), rSz = Number(r.size)||80, rSx = Number(r.scaleX)||75;
+    var out = [];
+    segs.forEach(function(sg){
+      if(sg.sz !== 100 || sg.sx !== 100 || sg.txt.indexOf(target) === -1){
+        out.push(sg); return;
+      }
+      var idx = 0, pos;
+      while((pos = sg.txt.indexOf(target, idx)) !== -1){
+        if(pos > idx) out.push({ txt:sg.txt.slice(idx, pos), sz:100, sx:100 });
+        out.push({ txt:target, sz:rSz, sx:rSx });
+        idx = pos + target.length;
+      }
+      if(idx < sg.txt.length) out.push({ txt:sg.txt.slice(idx), sz:100, sx:100 });
+    });
+    segs = out;
+  });
+
+  var inner = segs.map(function(sg){
+    var eTxt = WP.esc(sg.txt);
+    if(sg.sz === 100 && sg.sx === 100) return eTxt;
+    var fsCss = sg.sz !== 100 ? ('font-size:'+(sg.sz/100)+'em;') : '';
+    if(sg.sx !== 100){
+      return '<span class="tr-cx-wrap" style="'+fsCss+'"><span class="tr-cx-in" data-sx="'+(sg.sx/100).toFixed(2)+'">'+eTxt+'</span></span>';
+    }
+    return '<span style="'+fsCss+'">'+eTxt+'</span>';
+  }).join('');
+
+  var wholeSx = Number(v.trStScaleX) || 100;
+  if(wholeSx < 99){
+    return '<span class="tr-cx-wrap"><span class="tr-cx-in" data-sx="'+(wholeSx/100).toFixed(2)+'">'+inner+'</span></span>';
+  }
+  return inner;
+};
+
+WP.fmtStationNamesHtml = function(names, v){
+  var arr = Array.isArray(names) ? names : [names];
+  var dedup = [];
+  arr.forEach(function(nm){
+    var disp = v.trStripParen === 'hide' ? (stripParenName(nm) || nm) : nm;
+    if(!dedup.some(function(x){ return x === disp; })) dedup.push(disp);
+  });
+  return dedup.map(function(nm){ return WP.fmtSingleStationHtml(nm, v); }).join('<span style="opacity:.55;margin:0 1px;">/</span>');
+};
+
+/* Platform Unit Formatting (Pre/Post Label, Omit Dir, Text Circled, Colored Circled/Pill/Outline) */
+WP.fmtPlatUnitV41 = function(raw, meta, dirWord, v, legCol){
+  var s = String(raw || '').trim();
+  if(!s) return '';
+  meta = meta || {};
+  var pStyle = v.trPlatStyle || (v.trPlatCircled ? 'circled' : 'label');
+  var omitDir = !!(v.trPlatOmitDir || v.trOmitArrDep);
+  var dir = omitDir ? '' : (dirWord || '');
+
+  var norm = s.replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+  var stripped = norm.replace(/(?:番線|番ホーム|ホーム|のりば|号線|番)/g, '').trim();
+
+  /* Colored Badge Modes (or forced when per-station custom bg is specified) */
+  var useBadge = (pStyle==='badge-circle' || pStyle==='badge-pill' || pStyle==='badge-outline' || !!meta.bg);
+  if(useBadge){
+    var bCls = pStyle==='badge-pill' ? 'tr-pb-p' : (pStyle==='badge-outline' ? 'tr-pb-o' : 'tr-pb-c');
+    var bg = meta.bg || (v.trPlatColorMode==='leg' && legCol ? legCol : (v.trPlatBg || '#0f172a'));
+    var fg = meta.fg || (v.trPlatColorMode==='leg' && legCol ? '#ffffff' : (v.trPlatFg || '#ffffff'));
+    var stCss = pStyle==='badge-outline'
+      ? ('color:'+bg+';border-color:'+bg+';background:'+(meta.fg && meta.bg ? meta.bg : '#fff')+';')
+      : ('background:'+bg+';color:'+fg+';');
+    var nums = stripped.split(/[・･\/,、\s]+/).filter(Boolean);
+    if(!nums.length) nums = [stripped || s];
+    return nums.map(function(num){
+      return '<span class="'+bCls+'" style="'+stCss+'">'+WP.esc(num)+'</span>';
+    }).join('') + (dir ? ('<span>'+WP.esc(dir)+'</span>') : '');
+  }
+
+  /* Text Circled Number Mode */
+  if(pStyle === 'circled'){
+    var circ = /\d/.test(stripped) ? stripped.replace(/\d+/g, function(m){ return WP.numToCircled(parseInt(m, 10)); }) : s;
+    return WP.esc(circ + dir);
+  }
+
+  /* Label Mode (Default: Preposition "のりばn", Per-Station Overridable) */
+  var lbl = meta.label ? meta.label : (v.trPlatLabel !== undefined ? v.trPlatLabel : 'のりば');
+  var pos = meta.pos || v.trPlatPos || 'pre';
+  if(lbl === '__none__') return WP.esc((stripped || s) + dir);
+  var body = (pos === 'pre') ? (lbl + (stripped || s)) : ((stripped || s) + lbl);
+  return WP.esc(body + dir);
+};
+
+/* Time Formatter with Same-Hour Omission (e.g. 07:51/53) */
+WP.fmtPairTimeV41 = function(arrRaw, depRaw, isFirst, v){
+  var omitW = !!v.trOmitArrDep;
+  var aT = WP.fmtTrTime(arrRaw, v), dT = WP.fmtTrTime(depRaw, v);
+  if(v.trTime === 'dep-only'){
+    if(dT) return omitW ? dT : (dT + '発');
+    if(aT) return omitW ? aT : (aT + '着');
+    return '';
+  }
+  if(v.trTime === 'short'){
+    if(arrRaw && depRaw) return arrRaw.split(':')[1] + '/' + depRaw.split(':')[1];
+    return dT || aT || '';
+  }
+  if(aT && dT){
+    var dOut = dT;
+    if(v.trSameHrOmit){
+      var mA = String(arrRaw||'').match(/^(\d{1,2}):(\d{2})$/), mD = String(depRaw||'').match(/^(\d{1,2}):(\d{2})$/);
+      if(mA && mD && parseInt(mA[1],10) === parseInt(mD[1],10)) dOut = mD[2];
+    }
+    return omitW ? (aT + '/' + dOut) : (aT + '着/' + dOut + '発');
+  }
+  if(isFirst && dT) return omitW ? dT : (dT + '発');
+  if(aT) return omitW ? aT : (aT + '着');
+  if(dT) return omitW ? dT : (dT + '発');
+  return '';
+};
+
+/* Real-Width Calculation for Condensed (Choutai) Spans */
+WP.fitCondensedText = function(root){
+  var elRoot = root || document;
+  elRoot.querySelectorAll('.tr-cx-in[data-sx]').forEach(function(inEl){
+    var wrap = inEl.parentElement;
+    if(!wrap) return;
+    var sx = parseFloat(inEl.dataset.sx) || 1;
+    wrap.style.width = '';
+    inEl.style.transform = '';
+    var natW = inEl.offsetWidth || inEl.scrollWidth;
+    if(natW > 0 && sx < 0.99){
+      wrap.style.width = Math.ceil(natW * sx) + 'px';
+      inEl.style.transform = 'scaleX(' + sx + ')';
+    }
+  });
+};
+
+/* Override renderTransitCard (Supports Horizontal, Vertical, Pure Text+SVG H/V + All v41 Features) */
+WP.renderTransitCard = function(ev, inGridStyle){
+  var S = WP.S, v = S.v, rgba = WP.rgba;
+  var trSt = WP.trBlkStyleObj(ev);
+  var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+  var layout = ov.layout || v.trLayout || 'horizontal';
+
+  var merged = WP.buildMergedRoute(ev, v);
+  var sts = merged.sts, legs = merged.legs;
+
+  var fMode = v.trFareMode || 'both';
+  var showTotalFare = (fMode==='both' || fMode==='breakdown' || fMode==='all' || fMode==='total-only');
+  var showLegFare = (fMode==='both' || fMode==='leg' || fMode==='all');
+  var showBreakdown = (fMode==='breakdown' || fMode==='all');
+  var showExit = (v.trExit !== false);
+  var sameMode = v.trPlatSameOmit || 'off';
+  var lnMode = v.trLnMode || (v.trLn === false ? 'none' : 'line');
+  var walkDurMode = v.trWalkDurMode || 'off';
+  var fScale = (Number(v.trFontScale) || 100) / 100;
+  var isBarePlat = (v.trPlatStyle==='badge-circle'||v.trPlatStyle==='badge-pill'||v.trPlatStyle==='badge-outline'||v.trPlatStyle==='circled');
+
+  /* Helper: Platform HTML for stop i */
+  var buildPlatHtml = function(st, i){
+    var rawArrP = st.arrP || '', rawDepP = st.depP || '';
+    if(rawArrP && (sameMode==='leg' || sameMode==='both') && i > 0){
+      var prevDepP = (sts[i-1] && sts[i-1].depP) ? sts[i-1].depP : '';
+      if(prevDepP && WP.normPlat(prevDepP) && WP.normPlat(prevDepP) === WP.normPlat(rawArrP)) rawArrP = '';
+    }
+    var sameAtSt = !!(rawArrP && rawDepP && (sameMode==='station' || sameMode==='both') && WP.normPlat(rawArrP) && WP.normPlat(rawArrP) === WP.normPlat(rawDepP));
+    var prevLegCol = (i > 0 && legs[i-1] && !legs[i-1].w) ? legs[i-1].col : '';
+    var nextLegCol = (i < legs.length && legs[i] && !legs[i].w) ? legs[i].col : '';
+
+    if(v.trPlat === 'none') return '';
+    if(v.trPlat === 'dep-only'){
+      return rawDepP ? WP.fmtPlatUnitV41(rawDepP, st.depMeta, '発', v, nextLegCol) : '';
+    }
+    if(sameAtSt) return WP.fmtPlatUnitV41(rawDepP, st.depMeta, '', v, nextLegCol || prevLegCol);
+    var pA = rawArrP ? WP.fmtPlatUnitV41(rawArrP, st.arrMeta, '着', v, prevLegCol) : '';
+    var pD = rawDepP ? WP.fmtPlatUnitV41(rawDepP, st.depMeta, '発', v, nextLegCol) : '';
+    if(pA && pD) return pA + '<span style="opacity:.6;">→</span>' + pD;
+    return pA || pD;
+  };
+
+  /* Helper: Walk Minutes String */
+  var buildWalkTxt = function(lg, i){
+    if(walkDurMode === 'off' || !(lg.w || /徒歩/.test(lg.ln||''))) return '';
+    var mins = WP.calcLegMinutes(lg, sts[i], sts[i+1]);
+    if(!mins) return '';
+    return walkDurMode === 'num' ? String(mins) : (mins + '分');
+  };
+
+  /* Helper: Fare Badge HTML */
+  var buildLegFareHtml = function(lg){
+    if(!(showLegFare && Number(lg.fare) > 0)) return '';
+    if(trSt.fareSt === 'accent'){
+      return '<span class="tr-lf" style="color:'+trSt.col+';background:'+rgba(trSt.col,.12)+';border:1px solid '+rgba(trSt.col,.38)+';">¥'+Number(lg.fare).toLocaleString()+'</span>';
+    }
+    var fCls = trSt.fareSt==='mono' ? 'f-mono' : (trSt.fareSt==='plain' ? 'f-plain' : 'f-amber');
+    return '<span class="tr-lf '+fCls+'">¥'+Number(lg.fare).toLocaleString()+'</span>';
+  };
+
+  var bodyHtml = '';
+
+  /* MODE A: Pure Text + Same-Size SVG (Horizontal or Vertical) */
+  if(layout === 'text-h' || layout === 'text-v'){
+    if(layout === 'text-h'){
+      var parts = [];
+      sts.forEach(function(st, i){
+        var tm = WP.fmtPairTimeV41(st.arr, st.dep, i===0, v);
+        var pl = buildPlatHtml(st, i);
+        var ex = (showExit && st.exit) ? ('<span style="opacity:.7;font-size:.86em;">['+WP.esc(st.exit)+']</span>') : '';
+        parts.push('<span class="tr-txt-row">'+(tm?'<span class="tr-txt-tm">'+WP.esc(tm)+'</span>':'')+'<span class="tr-txt-st">'+WP.fmtStationNamesHtml(st.names, v)+'</span>'+(pl?'<span class="tr-pl pl-bare">'+pl+'</span>':'')+ex+'</span>');
+        if(i < legs.length){
+          var lg = legs[i], ic = v.trLeg==='flat-svg' ? WP.renderFlatLineIcon(lg) : '';
+          var wTxt = buildWalkTxt(lg, i);
+          var lnLbl = (lg.w && wTxt) ? '' : WP.fmtTrLineLabel(lg, lnMode);
+          var lf = buildLegFareHtml(lg);
+          parts.push('<span class="tr-txt-row" style="opacity:.88;">'+(ic?'<span class="tr-txt-ic">'+ic+'</span>':'<span class="tr-txt-sep">→</span>')+(wTxt?'<span class="tr-txt-tm">'+WP.esc(wTxt)+'</span>':'')+(lnLbl?'<span style="font-size:.88em;">'+WP.esc(lnLbl)+'</span>':'')+lf+'</span>');
+        }
+      });
+      bodyHtml = '<div class="tr-txt-h">'+parts.join('')+'</div>';
+    } else {
+      var rows = [];
+      sts.forEach(function(st, i){
+        var tm = WP.fmtPairTimeV41(st.arr, st.dep, i===0, v);
+        var pl = buildPlatHtml(st, i);
+        var ex = (showExit && st.exit) ? ('<span style="opacity:.7;font-size:.86em;">('+WP.esc(st.exit)+')</span>') : '';
+        rows.push('<div class="tr-txt-row">'+(tm?'<span class="tr-txt-tm">'+WP.esc(tm)+'</span>':'')+'<span class="tr-txt-st">'+WP.fmtStationNamesHtml(st.names, v)+'</span>'+(pl?'<span class="tr-pl pl-bare">'+pl+'</span>':'')+ex+'</div>');
+        if(i < legs.length){
+          var lg = legs[i], ic = v.trLeg==='flat-svg' ? WP.renderFlatLineIcon(lg) : '';
+          var wTxt = buildWalkTxt(lg, i);
+          var lnLbl = (lg.w && wTxt) ? '' : WP.fmtTrLineLabel(lg, lnMode);
+          var lf = buildLegFareHtml(lg);
+          rows.push('<div class="tr-txt-leg-row">'+(ic?'<span class="tr-txt-ic">'+ic+'</span>':'<span>↓</span>')+(wTxt?'<span class="tr-txt-tm">'+WP.esc(wTxt)+'</span>':'')+(lnLbl?'<span>'+WP.esc(lnLbl)+'</span>':'')+lf+'</div>');
+        }
+      });
+      bodyHtml = '<div class="tr-txt-v">'+rows.join('')+'</div>';
+    }
+  }
+  /* MODE B: Vertical Timeline Layout */
+  else if(layout === 'vertical'){
+    var vRows = '';
+    sts.forEach(function(st, i){
+      var term = i===0 || i===sts.length-1;
+      var tm = WP.fmtPairTimeV41(st.arr, st.dep, i===0, v);
+      var pl = buildPlatHtml(st, i);
+      var ex = (showExit && st.exit) ? ('<span style="font-size:.8em;color:#475569;background:#f1f5f9;border-radius:2px;padding:0 2px;">'+WP.esc(st.exit)+'</span>') : '';
+      var dotCol = (i < legs.length && !legs[i].w && legs[i].col) ? legs[i].col : trSt.col;
+      vRows += '<div class="tr-vstop">'+
+        '<div class="tr-vtm">'+WP.esc(tm)+'</div>'+
+        '<div class="tr-vdot-col"><span class="tr-vdot'+(term?' term':'')+'" style="border-color:'+dotCol+';'+(term?'background:'+dotCol+';':'')+'"></span></div>'+
+        '<div class="tr-vmain"><span class="tr-stn" style="max-width:none;">'+WP.fmtStationNamesHtml(st.names, v)+'</span>'+(pl?'<span class="tr-pl'+(isBarePlat?' pl-bare':'')+'" style="margin-top:0;">'+pl+'</span>':'')+ex+'</div>'+
+      '</div>';
+      if(i < legs.length){
+        var lg = legs[i], col = lg.w ? '#64748b' : (lg.col || trSt.col || '#0284c7');
+        var ic = v.trLeg==='flat-svg' ? WP.renderFlatLineIcon(lg) : '';
+        var wTxt = buildWalkTxt(lg, i);
+        var lnLbl = (lg.w && wTxt) ? '' : WP.fmtTrLineLabel(lg, lnMode);
+        var lf = buildLegFareHtml(lg);
+        vRows += '<div class="tr-vleg">'+
+          '<div></div>'+
+          '<div class="tr-vline-col"><span class="tr-vline'+(lg.w?' walk':'')+'" style="background:'+col+';"></span></div>'+
+          '<div class="tr-vleg-info">'+(ic?'<span class="tr-leg-ic">'+ic+'</span>':'')+(wTxt?'<span class="tr-walk-min" style="margin-top:0;">'+WP.esc(wTxt)+'</span>':'')+(lnLbl?'<span>'+WP.esc(lnLbl)+'</span>':'')+lf+'</div>'+
+        '</div>';
+      }
+    });
+    bodyHtml = '<div class="tr-vlist">'+vRows+'</div>';
+  }
+  /* MODE C: Horizontal Card Layout (Enhanced with v41) */
+  else {
+    var nClsBase = (trSt.nodeSt==='pill' ? ' n-pill'
+      : trSt.nodeSt==='underline' ? ' n-underline'
+      : trSt.nodeSt==='plain' ? ' n-plain'
+      : trSt.nodeSt==='solid-term' ? ' n-solid-term' : '') + (v.trNodeInline ? ' n-row' : '');
+    var chain = '';
+    sts.forEach(function(st, i){
+      var term = i===0 || i===sts.length-1;
+      var tm = WP.fmtPairTimeV41(st.arr, st.dep, i===0, v);
+      var pl = buildPlatHtml(st, i);
+      var nodeInline = '';
+      if(term && trSt.nodeSt === 'solid-term') nodeInline = 'background:'+trSt.col+';border-color:'+trSt.col+';';
+      else if(term && (trSt.nodeSt === 'box' || trSt.nodeSt === 'pill')) nodeInline = 'background:'+rgba(trSt.col,.12)+';border-color:'+rgba(trSt.col,.45)+';';
+      else if(trSt.nodeSt === 'underline' && term) nodeInline = 'border-bottom-color:'+trSt.col+'!important;';
+
+      var exHtml = (showExit && st.exit) ? ('<div style="font-size:6.6px;color:#475569;background:#f1f5f9;border-radius:2px;padding:0 2px;margin-top:1px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;">'+WP.esc(st.exit)+'</div>') : '';
+      chain += '<div class="tr-node'+(term?' term':'')+nClsBase+'" style="'+nodeInline+'"><div class="tr-stn" style="max-width:none;">'+WP.fmtStationNamesHtml(st.names, v)+'</div>'+(tm?'<div class="tr-tm">'+WP.esc(tm)+'</div>':'')+(pl?'<div class="tr-pl'+(isBarePlat?' pl-bare':'')+'">'+pl+'</div>':'')+exHtml+'</div>';
+
+      if(i < legs.length){
+        var lg = legs[i], col = lg.w ? '#64748b' : (lg.col || trSt.col || '#0284c7');
+        var ic = v.trLeg === 'flat-svg' ? WP.renderFlatLineIcon(lg) : '';
+        var wTxt = buildWalkTxt(lg, i);
+        var lnLbl = (lg.w && wTxt) ? '' : WP.fmtTrLineLabel(lg, lnMode);
+        var subMaxW = (lnMode === 'line') ? '' : ' style="max-width:96px;"';
+
+        var barHtml = '';
+        if(trSt.barSt === 'arrow'){
+          barHtml = '<div class="tr-leg-arrow-wrap" style="color:'+col+';"><div class="tr-leg-arrow-line'+(lg.w?' walk':'')+'" style="background:'+col+';"></div><div class="tr-leg-arrow-head"></div></div>';
+        } else {
+          var bCls = 'tr-leg-bar' + (lg.w ? ' walk' : (trSt.barSt==='thick'?' b-thick':(trSt.barSt==='dotted'?' b-dotted':'')));
+          barHtml = '<div class="'+bCls+'" style="background:'+col+';color:'+col+';"></div>';
+        }
+        var lfHtml = buildLegFareHtml(lg);
+        chain += '<div class="tr-leg" title="'+WP.esc(lg.ln)+(lg.fare?' (¥'+lg.fare+')':'')+'">'+(ic?'<div class="tr-leg-ic">'+ic+'</div>':'')+(wTxt?'<div class="tr-walk-min">'+WP.esc(wTxt)+'</div>':'')+barHtml+(lnLbl?('<div class="tr-leg-sub"'+subMaxW+'>'+WP.esc(lnLbl)+'</div>'):'')+lfHtml+'</div>';
+      }
+    });
+    bodyHtml = '<div class="tr-chain">'+chain+'</div>';
+  }
+
+  /* Fare Breakdown Row */
+  var fbHtml = '';
+  if(showBreakdown){
+    var fbItems = (ev.fareBreakdown && ev.fareBreakdown.length) ? ev.fareBreakdown : [];
+    if(!fbItems.length){
+      (ev.legs || []).forEach(function(lg, idx){
+        var rs = ev.stations || [];
+        if(Number(lg.fare) > 0 && rs[idx] && rs[idx+1]) fbItems.push({from:rs[idx].name, to:rs[idx+1].name, fare:Number(lg.fare)});
+      });
+    }
+    if(fbItems.length){
+      fbHtml = '<div style="margin-top:2px;padding-top:2px;border-top:1px dotted #cbd5e1;display:flex;flex-wrap:wrap;gap:2px 6px;font-size:.82em;color:#334155;line-height:1.18;">'+
+        fbItems.map(function(fb){
+          return '<span style="white-space:nowrap;">'+WP.esc(fb.from)+'〜'+WP.esc(fb.to)+' <strong style="font-family:var(--f-ax,inherit);color:#0f172a;">¥'+Number(fb.fare).toLocaleString()+'</strong></span>';
+        }).join('')+'</div>';
+    }
+  }
+
+  var hS = WP.fmtTrTime(ev.s, v), hE = WP.fmtTrTime(ev.e, v);
+  var hCls = 'tr-head'+(trSt.headSt==='solid'?' h-solid':(trSt.headSt==='none'?' h-none':(trSt.headSt==='band'?' h-band':(trSt.headSt==='dark'?' h-dark':''))));
+  var hStyle = trSt.headSt==='dark' ? ('background:'+trSt.col+';') : (trSt.headSt==='band' ? ('background:'+rgba(trSt.col,.1)+';color:'+trSt.col+';') : '');
+  var head = v.trHead
+    ? ('<div class="'+hCls+'" style="'+hStyle+'"><span class="tr-head-l">'+WP.uiIco('train','xs')+WP.esc(hS)+'⇒'+WP.esc(hE)+' ('+(ev.dur||0)+'分)</span>'+(showTotalFare && ev.fare?'<span class="tr-fare">計¥'+Number(ev.fare).toLocaleString()+'</span>':'')+'</div>')
+    : '';
+
+  var isSel = WP.bulkMode && WP.bulkSel.has(ev.id);
+  var isTxtMode = (layout==='text-h' || layout==='text-v');
+  var densCls = v.trDense==='ultra' ? ' ultra' : (v.trDense==='compact' ? ' compact' : '');
+  var cls = 'tr-card'+trSt.extraCls+(isTxtMode?' tr-text-mode':'')+(inGridStyle?' in-grid':'')+(inGridStyle&&v.trFloat?' float-shadow':'')+densCls+(isSel?' bulk-sel':'');
+  var scaleCss = fScale !== 1 ? ('font-size:'+(9 * fScale).toFixed(2)+'px;') : '';
+  return '<div class="'+cls+'" data-eid="'+ev.id+'" style="'+trSt.css+scaleCss+(inGridStyle||'')+'">'+(isSel?('<div class="bulk-chk">'+WP.uiIco('check','xs')+'</div>'):'')+(trSt.hatch?WP.svgHatchOverlay(trSt.hatch):'')+'<div style="position:relative;z-index:1;">'+head+bodyHtml+fbHtml+'</div></div>';
+};
+
+/* Adjust Auto Height for Vertical / Text Modes */
+var origCalcH = WP.calcTransitAutoH;
+WP.calcTransitAutoH = function(ev){
+  var v = WP.S.v, ov = (ev && ev.trOv) || {}, layout = ov.layout || v.trLayout || 'horizontal';
+  var merged = WP.buildMergedRoute(ev, v), n = merged.sts.length || 2;
+  if(layout === 'vertical') return Math.max(Number(v.trMinH)||56, (v.trHead?18:4) + n*28);
+  if(layout === 'text-v') return Math.max(36, (v.trHead?16:4) + n*22);
+  if(layout === 'text-h') return Math.max(32, (v.trHead?16:4) + 26);
+  return origCalcH ? origCalcH(ev) : 64;
+};
+
+/* Auto-Run Real-Width Condensed Fit After Sheet Render */
+var origRenderSheet = WP.renderSheet;
+WP.renderSheet = function(){
+  origRenderSheet();
+  WP.fitCondensedText(WP.$('a4'));
+};
+
+/* Embed v41 Styles + Condensed Fit Script into Standalone Print/PDF Output */
+var origBuildPrintDoc = WP.buildPrintDocument;
+WP.buildPrintDocument = function(mode, startStr, endStr){
+  var out = origBuildPrintDoc(mode, startStr, endStr);
+  var v41Css = WP.$('wp-v41-style') ? WP.$('wp-v41-style').textContent : '';
+  var fitJs = '<script>window.addEventListener("DOMContentLoaded",function(){document.querySelectorAll(".tr-cx-in[data-sx]").forEach(function(el){var w=el.parentElement,sx=parseFloat(el.dataset.sx)||1;if(!w||sx>=0.99)return;var nw=el.offsetWidth||el.scrollWidth;if(nw>0){w.style.width=Math.ceil(nw*sx)+"px";el.style.transform="scaleX("+sx+")";}});});<\/script>';
+  if(out && out.doc){
+    if(v41Css) out.doc = out.doc.replace('</head>', '<style>'+v41Css+'</style></head>');
+    out.doc = out.doc.replace('</body>', fitJs + '</body>');
+  }
+  return out;
+};
+})();
+</script>

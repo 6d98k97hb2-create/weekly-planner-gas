@@ -1,0 +1,393 @@
+<style id="wp-v40-style">
+/* v40 Transit Block Design & Detail Styles */
+.tr-card.tr-ticket{
+  background-image:radial-gradient(circle at 0 50%,rgba(148,163,184,.35) 3px,transparent 3.5px),radial-gradient(circle at 100% 50%,rgba(148,163,184,.35) 3px,transparent 3.5px);
+}
+.tr-card .tr-head.h-solid{border-bottom:1px solid #cbd5e1;}
+.tr-card .tr-head.h-none{border-bottom:none;padding-bottom:0;}
+.tr-card .tr-head.h-band{border-bottom:none;border-radius:3px;padding:1.5px 4px;margin-bottom:3px;}
+.tr-card .tr-head.h-dark{border-bottom:none;border-radius:3px;padding:2px 5px;margin:-1px -2px 3px;color:#fff;}
+.tr-card .tr-head.h-dark .tr-fare{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.45);color:#fff;}
+
+/* Station Node Variants */
+.tr-node.n-pill{border-radius:99px;padding:1px 6px;}
+.tr-node.n-underline{background:transparent!important;border:none!important;border-bottom:1.5px solid #94a3b8!important;border-radius:0;padding:0 3px 1px;}
+.tr-node.n-plain{background:transparent!important;border:none!important;padding:0 2px;}
+.tr-node.n-solid-term.term{color:#fff;}
+.tr-node.n-solid-term.term .tr-stn,.tr-node.n-solid-term.term .tr-tm{color:#fff;}
+.tr-node.n-solid-term.term .tr-pl{background:rgba(255,255,255,.24);color:#fff;}
+
+/* Leg Connector Variants */
+.tr-leg-bar.b-thick{height:5px;border-radius:3px;}
+.tr-leg-bar.b-dotted{height:0;border-top:2.5px dotted currentColor;background:transparent!important;margin-top:2px;}
+.tr-leg-arrow-wrap{display:inline-flex;align-items:center;width:100%;min-width:24px;margin-top:1px;}
+.tr-leg-arrow-line{flex:1;height:3px;border-radius:2px 0 0 2px;}
+.tr-leg-arrow-line.walk{height:0;border-top:2px dashed #64748b;background:transparent!important;}
+.tr-leg-arrow-head{width:0;height:0;border-top:3.5px solid transparent;border-bottom:3.5px solid transparent;border-left:5px solid currentColor;flex-shrink:0;}
+
+/* Fare Badge Variants */
+.tr-lf{font-size:6.8px;font-weight:800;border-radius:3px;padding:0 3px;margin-top:1px;font-family:var(--f-ax,inherit);white-space:nowrap;}
+.tr-lf.f-amber{color:#0f172a;background:#fef3c7;border:1px solid #fcd34d;}
+.tr-lf.f-mono{color:#0f172a;background:#f8fafc;border:1px solid #94a3b8;}
+.tr-lf.f-plain{color:#334155;background:transparent;border:none;padding:0;}
+</style>
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+/* Extend BUILTIN_LINES with Additional Kinki Region Railways (without editing JsData.html) */
+if(Array.isArray(WP.BUILTIN_LINES)){
+  var KINKI_EXTRA_LINES = [
+    {m:/山陽電鉄|山陽本線.*姫路|山陽/i,s:'square-fill',c:'SY',col:'#E60012',w:false},
+    {m:/神戸電鉄|神鉄|有馬線|三田線|粟生線|公園都市線/i,s:'square-fill',c:'KB',col:'#D7003A',w:false},
+    {m:/能勢電鉄|のせでん|妙見線|日生線/i,s:'square-fill',c:'NS',col:'#0080C6',w:false},
+    {m:/泉北高速|泉北線/i,s:'square-fill',c:'SB',col:'#009944',w:false},
+    {m:/神戸市営.*西神|神戸市営.*山手|北神線/i,s:'circle-fill',c:'S',col:'#009944',w:false},
+    {m:/神戸市営.*海岸/i,s:'circle-fill',c:'K',col:'#0068B7',w:false},
+    {m:/京都市営.*烏丸/i,s:'circle-fill',c:'K',col:'#009944',w:false},
+    {m:/京都市営.*東西/i,s:'circle-fill',c:'T',col:'#EA5504',w:false},
+    {m:/ニュートラム|南港ポートタウン/i,s:'circle-fill',c:'P',col:'#00A0E9',w:false},
+    {m:/ポートライナー|神戸新交通/i,s:'square-fill',c:'P',col:'#009944',w:false},
+    {m:/六甲ライナー/i,s:'square-fill',c:'R',col:'#0072BC',w:false},
+    {m:/嵐電|京福/i,s:'square-fill',c:'A',col:'#6B3FA0',w:false},
+    {m:/叡山電鉄|叡電/i,s:'square-fill',c:'E',col:'#008040',w:false},
+    {m:/水間鉄道/i,s:'square-fill',c:'M',col:'#0072BC',w:false},
+    {m:/近江鉄道/i,s:'square-fill',c:'OR',col:'#0080C6',w:false},
+    {m:/阪堺/i,s:'square-fill',c:'HN',col:'#008C45',w:false}
+  ];
+  KINKI_EXTRA_LINES.forEach(function(item){ WP.BUILTIN_LINES.push(item); });
+}
+
+/* Transit Card Styles (12) & Detail Style Presets */
+WP.TR_CARD_STYLES = [
+  ['left-accent','1.左帯'],['outline','2.枠線'],['soft-tint','3.淡色面'],
+  ['top-bar','4.上帯'],['ticket','5.きっぷ風'],['double','6.二重枠'],
+  ['dashed','7.破線枠'],['bracket','8.上下帯'],['pill','9.丸カプセル'],
+  ['minimal','10.ミニマル'],['dark-header','11.濃ヘッダ'],['neobrutal','12.ネオブル']
+];
+
+/* Kinki Private Railways + JR West + Shinkansen + Major Train Types (Longest-First) */
+var TR_TYPES = [
+  /* Hankyu / Noseden */
+  '特急日生エクスプレス','日生エクスプレス','京とれいん雅洛','京とれいん',
+  /* Keihan */
+  '快速特急洛楽','通勤快急','深夜急行','洛楽',
+  /* Nankai / Semboku */
+  '特急ラピートα','特急ラピートβ','特急ラピート','ラピートα','ラピートβ','ラピート',
+  '特急サザン','特急こうや','特急りんかん','泉北ライナー','空港急行','準急行','サザン','こうや','りんかん',
+  /* Kintetsu */
+  '特急しまかぜ','特急ひのとり','特急あをによし','青の交響曲','アーバンライナー','伊勢志摩ライナー','さくらライナー',
+  'ビスタカー','観光特急','名阪特急','しまかぜ','ひのとり','あをによし',
+  /* Hanshin / Sanyo / Shintetsu */
+  '直通特急','区間特急','S特急','特快速',
+  /* JR West */
+  'らくラクはりま','らくラクびわこ','らくラクやまと','スーパーはくと','サンダーバード',
+  '大和路快速','関空快速','紀州路快速','みやこ路快速','丹波路快速','直通快速','新快速',
+  'はるか','くろしお','こうのとり','きのさき','はしだて','まいづる','まほろば',
+  /* Common & Compound */
+  '快速特急A','快速特急','通勤特急','準特急','空港特急','臨時特急',
+  '特別快速','通勤快速','区間快速',
+  '快速急行','区間急行','通勤急行','臨時急行','通勤準急','区間準急',
+  '特急','快特','急行','準急','快速','各駅停車','各停','普通','ライナー',
+  /* Shinkansen */
+  'のぞみ','ひかり','こだま','みずほ','さくら','つばめ','はやぶさ','こまち','かがやき','はくたか'
+];
+
+/* Circled Numbers (0-50) & Platform Formatting */
+WP.numToCircled = function(n){
+  if(n === 0) return '⓪';
+  if(n >= 1 && n <= 20) return String.fromCharCode(0x2460 + n - 1);
+  if(n >= 21 && n <= 35) return String.fromCharCode(0x3251 + n - 21);
+  if(n >= 36 && n <= 50) return String.fromCharCode(0x32B1 + n - 36);
+  return String(n);
+};
+
+WP.normPlat = function(raw){
+  return String(raw || '')
+    .replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+    .replace(/(?:番線|番ホーム|ホーム|のりば|着|発|[\s　])/g, '');
+};
+
+WP.fmtPlatUnit = function(raw, circled){
+  var s = String(raw || '').trim();
+  if(!s) return '';
+  if(!circled) return s;
+  var norm = s.replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+  if(!/\d/.test(norm)) return s;
+  var stripped = norm.replace(/(?:番線|番ホーム|ホーム|のりば)/g, '').trim();
+  return stripped.replace(/\d+/g, function(m){ return WP.numToCircled(parseInt(m, 10)); });
+};
+
+/* Time Formatting (Colon Omission & Leading Zero Trim) */
+WP.fmtTrTime = function(tStr, v){
+  var s = String(tStr || '').trim();
+  if(!s) return '';
+  var m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if(!m) return s;
+  var h = v.trTrimZero ? String(parseInt(m[1], 10)) : m[1].padStart(2, '0');
+  var sep = v.trOmitColon ? '' : ':';
+  return h + sep + m[2];
+};
+
+/* Kinki-Aware Train Line / Type / Destination Extractor */
+WP.parseTrLineParts = function(ln, isWalk){
+  var raw = String(ln || '').trim();
+  if(isWalk || /徒歩/.test(raw)){
+    return { walk:true, line:'徒歩', shortLine:'徒歩', type:'', dest:'' };
+  }
+  var mainSeg = raw.split(/\s*\/\s*/)[0].trim();
+  /* Normalize full-width alphanumerics (e.g. Ｓ特急 -> S特急, ２５号 -> 25号) */
+  var norm = mainSeg.replace(/[Ａ-Ｚａ-ｚ０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+
+  var dest = '', rest = norm;
+  var dM = norm.match(/([^\s　/()（）]+(?:行|方面))/);
+  if(dM){
+    dest = dM[1];
+    rest = norm.replace(dM[0], '').trim();
+  }
+  /* Remove train numbers like 25号 / 61列車 and color tags like (黄)/(赤) for clean type matching */
+  var restClean = rest.replace(/\d+(?:号|列車)/g, '').replace(/[()（）]/g, ' ').trim();
+  var type = '';
+  for(var i = 0; i < TR_TYPES.length; i++){
+    var idx = restClean.indexOf(TR_TYPES[i]);
+    if(idx !== -1){
+      type = TR_TYPES[i];
+      restClean = (restClean.slice(0, idx) + ' ' + restClean.slice(idx + type.length)).trim();
+      break;
+    }
+  }
+  var shortLine = mainSeg.split(/[\s　]+/)[0].replace(/^OsakaMetro/, '');
+  var cleanLine = restClean.replace(/^OsakaMetro/, '').replace(/[\s　]+/g, ' ').trim() || shortLine;
+  return { walk:false, line:cleanLine, shortLine:shortLine, type:type, dest:dest };
+};
+
+WP.fmtTrLineLabel = function(lg, mode){
+  if(mode === 'none') return '';
+  var p = WP.parseTrLineParts(lg && lg.ln, lg && lg.w);
+  if(p.walk) return '徒歩';
+  var td = [p.type, p.dest].filter(Boolean).join('･');
+  if(mode === 'type-dest') return td || p.shortLine;
+  if(mode === 'dest-only') return p.dest || p.type || p.shortLine;
+  if(mode === 'line-type-dest') return td ? (p.line + ' ' + td) : p.shortLine;
+  return p.shortLine;
+};
+
+/* Resolve Effective Transit Block Style (Global S.d.tr* -> Per-Event ev.trOv / ev.col) */
+WP.trBlkStyleObj = function(ev){
+  var S = WP.S, d = S.d, p = S.p, isP = WP.ppMode || WP.prNow, rgba = WP.rgba;
+  var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+  var cal = (S.cals || []).find(function(c){ return c.id === (ev && ev.cal); }) || {color:'#0284c7', hatch:'pat-diag-l'};
+
+  var baseCol = d.trCol || '#0284c7';
+  if(d.trColMode === 'cal') baseCol = cal.color || '#0284c7';
+  else if(d.trColMode === 'theme') baseCol = d.ac || '#2563eb';
+  var col = (ev && ev.col) || ov.col || baseCol;
+  var tx = ov.txCol || d.trTxCol || '#0f172a';
+
+  var stId = ov.st || d.trSt || 'left-accent';
+  var nodeSt = ov.nodeSt || d.trNodeSt || 'box';
+  var barSt = ov.barSt || d.trBarSt || 'bar';
+  var headSt = ov.headSt || d.trHeadSt || 'dashed';
+  var fareSt = ov.fareSt || d.trFareSt || 'amber';
+  var rad = (ov.rad !== undefined && ov.rad !== '' && ov.rad !== null) ? Number(ov.rad) : (d.trRad != null ? Number(d.trRad) : 4);
+  var bdW = d.trBdW != null ? Number(d.trBdW) : 1;
+  var customBdSt = ov.bdSt || d.trBdSt || '';
+  var shOn = (d.trShOn !== false);
+
+  var bg = '#ffffff', bd = bdW+'px '+(customBdSt||'solid')+' #64748b', ex = 'border-radius:'+rad+'px;', extraCls = '', hatchPat = '';
+
+  if(isP && p.wire){
+    bg = '#fff'; tx = '#000'; bd = '1px solid #0f172a';
+  } else if(isP && p.hatch){
+    bg = '#fff'; tx = '#0f172a'; bd = '1.2px solid '+(p.gray?'#1e293b':col); hatchPat = cal.hatch || 'pat-diag-l';
+  } else {
+    if(stId === 'left-accent'){
+      bd = bdW+'px '+(customBdSt||'solid')+' '+rgba(col,.45);
+      ex += 'border-left:3.5px solid '+col+';';
+    } else if(stId === 'outline'){
+      bd = Math.max(1.5, bdW)+'px '+(customBdSt||'solid')+' '+col;
+    } else if(stId === 'soft-tint'){
+      bg = rgba(col, .09);
+      bd = bdW+'px '+(customBdSt||'solid')+' '+rgba(col,.38);
+    } else if(stId === 'top-bar'){
+      bd = bdW+'px '+(customBdSt||'solid')+' #cbd5e1';
+      ex += 'border-top:3.5px solid '+col+';';
+    } else if(stId === 'ticket'){
+      bg = '#fffdf7';
+      bd = Math.max(1.2, bdW)+'px '+(customBdSt||'dashed')+' '+col;
+      extraCls = ' tr-ticket';
+    } else if(stId === 'double'){
+      bd = '3px double '+col;
+    } else if(stId === 'dashed'){
+      bd = Math.max(1.5, bdW)+'px dashed '+col;
+    } else if(stId === 'bracket'){
+      bg = rgba(col, .06);
+      bd = 'none';
+      ex = 'border-radius:0;border-top:2px solid '+col+';border-bottom:2px solid '+col+';';
+    } else if(stId === 'pill'){
+      bg = rgba(col, .08);
+      bd = Math.max(1.2, bdW)+'px '+(customBdSt||'solid')+' '+rgba(col,.55);
+      ex = 'border-radius:'+Math.max(10, rad)+'px;';
+    } else if(stId === 'minimal'){
+      bg = 'rgba(255,255,255,.92)';
+      bd = 'none';
+      ex = 'border-radius:0;border-left:2.5px solid '+col+';';
+    } else if(stId === 'dark-header'){
+      bd = Math.max(1.2, bdW)+'px '+(customBdSt||'solid')+' '+col;
+      headSt = 'dark';
+    } else if(stId === 'neobrutal'){
+      bg = rgba(col, .1);
+      bd = '2px solid #0f172a';
+      ex += 'box-shadow:2px 2px 0 #0f172a;';
+    }
+  }
+  if(shOn && stId !== 'neobrutal' && !(isP && p.noSh)){
+    ex += 'box-shadow:0 2px 6px rgba(15,23,42,.12);';
+  }
+  return {
+    css: 'background:'+bg+';color:'+tx+';border:'+bd+';'+ex,
+    extraCls: extraCls, col: col, hatch: hatchPat,
+    nodeSt: nodeSt, barSt: barSt, headSt: headSt, fareSt: fareSt
+  };
+};
+
+/* Override renderTransitCard with v40 Formatting + Separate Transit Visual Design */
+WP.renderTransitCard = function(ev, inGridStyle){
+  var S = WP.S, v = S.v, rgba = WP.rgba;
+  var trSt = WP.trBlkStyleObj(ev);
+  var sts = ev.stations || [], legs = ev.legs || [], chain = '';
+  var fMode = v.trFareMode || 'both';
+  var showTotalFare = (fMode==='both' || fMode==='breakdown' || fMode==='all' || fMode==='total-only');
+  var showLegFare = (fMode==='both' || fMode==='leg' || fMode==='all');
+  var showBreakdown = (fMode==='breakdown' || fMode==='all');
+  var showExit = (v.trExit !== false);
+
+  var omitW = !!v.trOmitArrDep;
+  var circled = !!v.trPlatCircled;
+  var sameMode = v.trPlatSameOmit || 'off';
+  var lnMode = v.trLnMode || (v.trLn === false ? 'none' : 'line');
+
+  var nClsBase = trSt.nodeSt==='pill' ? ' n-pill'
+    : trSt.nodeSt==='underline' ? ' n-underline'
+    : trSt.nodeSt==='plain' ? ' n-plain'
+    : trSt.nodeSt==='solid-term' ? ' n-solid-term' : '';
+
+  sts.forEach(function(st, i){
+    var term = i===0 || i===sts.length-1, tm = '';
+    var aT = WP.fmtTrTime(st.arr, v), dT = WP.fmtTrTime(st.dep, v);
+
+    if(v.trTime === 'dep-only'){
+      if(dT) tm = omitW ? dT : (dT + '発');
+      else if(aT) tm = omitW ? aT : (aT + '着');
+    } else if(v.trTime === 'short'){
+      if(st.arr && st.dep) tm = st.arr.split(':')[1] + '/' + st.dep.split(':')[1];
+      else tm = dT || aT || '';
+    } else {
+      if(aT && dT) tm = omitW ? (aT + '/' + dT) : (aT + '着/' + dT + '発');
+      else if(i === 0 && dT) tm = omitW ? dT : (dT + '発');
+      else if(aT) tm = omitW ? aT : (aT + '着');
+      else if(dT) tm = omitW ? dT : (dT + '発');
+    }
+
+    var rawArrP = st.arrP || '', rawDepP = st.depP || '';
+    if(rawArrP && (sameMode==='leg' || sameMode==='both') && i > 0){
+      var prevDepP = (sts[i-1] && sts[i-1].depP) ? sts[i-1].depP : '';
+      if(prevDepP && WP.normPlat(prevDepP) && WP.normPlat(prevDepP) === WP.normPlat(rawArrP)){
+        rawArrP = '';
+      }
+    }
+    var sameAtSt = !!(rawArrP && rawDepP && (sameMode==='station' || sameMode==='both') && WP.normPlat(rawArrP) && WP.normPlat(rawArrP) === WP.normPlat(rawDepP));
+    var pA = WP.fmtPlatUnit(rawArrP, circled), pD = WP.fmtPlatUnit(rawDepP, circled);
+    var pl = '';
+    if(v.trPlat === 'dep-only'){
+      if(pD) pl = omitW ? pD : (pD + '発');
+    } else if(v.trPlat === 'both'){
+      if(sameAtSt) pl = pD;
+      else if(pA && pD) pl = omitW ? (pA + '→' + pD) : (pA + '着→' + pD + '発');
+      else if(pA) pl = omitW ? pA : (pA + '着');
+      else if(pD) pl = omitW ? pD : (pD + '発');
+    }
+
+    var nodeInline = '';
+    if(term && trSt.nodeSt === 'solid-term'){
+      nodeInline = 'background:'+trSt.col+';border-color:'+trSt.col+';';
+    } else if(term && (trSt.nodeSt === 'box' || trSt.nodeSt === 'pill')){
+      nodeInline = 'background:'+rgba(trSt.col,.12)+';border-color:'+rgba(trSt.col,.45)+';';
+    } else if(trSt.nodeSt === 'underline' && term){
+      nodeInline = 'border-bottom-color:'+trSt.col+'!important;';
+    }
+
+    var exHtml = (showExit && st.exit) ? ('<div style="font-size:6.6px;color:#475569;background:#f1f5f9;border-radius:2px;padding:0 2px;margin-top:1px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;">'+WP.esc(st.exit)+'</div>') : '';
+
+    chain += '<div class="tr-node'+(term?' term':'')+nClsBase+'" style="'+nodeInline+'"><div class="tr-stn">'+WP.esc(st.name)+'</div>'+(tm?'<div class="tr-tm">'+WP.esc(tm)+'</div>':'')+(pl?'<div class="tr-pl">'+WP.esc(pl)+'</div>':'')+exHtml+'</div>';
+
+    if(i < legs.length){
+      var lg = legs[i], col = lg.w ? '#64748b' : (lg.col || trSt.col || '#0284c7');
+      var ic = v.trLeg === 'flat-svg' ? WP.renderFlatLineIcon(lg) : '';
+      var lnLbl = WP.fmtTrLineLabel(lg, lnMode);
+      var subMaxW = (lnMode === 'line') ? '' : ' style="max-width:96px;"';
+
+      var barHtml = '';
+      if(trSt.barSt === 'arrow'){
+        barHtml = '<div class="tr-leg-arrow-wrap" style="color:'+col+';"><div class="tr-leg-arrow-line'+(lg.w?' walk':'')+'" style="background:'+col+';"></div><div class="tr-leg-arrow-head"></div></div>';
+      } else {
+        var bCls = 'tr-leg-bar' + (lg.w ? ' walk' : (trSt.barSt==='thick'?' b-thick':(trSt.barSt==='dotted'?' b-dotted':'')));
+        barHtml = '<div class="'+bCls+'" style="background:'+col+';color:'+col+';"></div>';
+      }
+
+      var lfHtml = '';
+      if(showLegFare && Number(lg.fare) > 0){
+        if(trSt.fareSt === 'accent'){
+          lfHtml = '<div class="tr-lf" style="color:'+trSt.col+';background:'+rgba(trSt.col,.12)+';border:1px solid '+rgba(trSt.col,.38)+';">¥'+Number(lg.fare).toLocaleString()+'</div>';
+        } else {
+          var fCls = trSt.fareSt==='mono' ? 'f-mono' : (trSt.fareSt==='plain' ? 'f-plain' : 'f-amber');
+          lfHtml = '<div class="tr-lf '+fCls+'">¥'+Number(lg.fare).toLocaleString()+'</div>';
+        }
+      }
+
+      chain += '<div class="tr-leg" title="'+WP.esc(lg.ln)+(lg.fare?' (¥'+lg.fare+')':'')+'">'+(ic?'<div class="tr-leg-ic">'+ic+'</div>':'')+barHtml+(lnLbl?('<div class="tr-leg-sub"'+subMaxW+'>'+WP.esc(lnLbl)+'</div>'):'')+lfHtml+'</div>';
+    }
+  });
+
+  var fbHtml = '';
+  if(showBreakdown){
+    var fbItems = (ev.fareBreakdown && ev.fareBreakdown.length) ? ev.fareBreakdown : [];
+    if(!fbItems.length){
+      legs.forEach(function(lg, idx){
+        if(Number(lg.fare) > 0 && sts[idx] && sts[idx+1]){
+          fbItems.push({from:sts[idx].name, to:sts[idx+1].name, fare:Number(lg.fare)});
+        }
+      });
+    }
+    if(fbItems.length){
+      fbHtml = '<div style="margin-top:2.5px;padding-top:2px;border-top:1px dotted #cbd5e1;display:flex;flex-wrap:wrap;gap:2px 6px;font-size:7px;color:#334155;line-height:1.2;">'+
+        fbItems.map(function(fb){
+          return '<span style="white-space:nowrap;">'+WP.esc(fb.from)+'〜'+WP.esc(fb.to)+' <strong style="font-family:var(--f-ax,inherit);color:#0f172a;">¥'+Number(fb.fare).toLocaleString()+'</strong></span>';
+        }).join('')+'</div>';
+    }
+  }
+
+  var hS = WP.fmtTrTime(ev.s, v), hE = WP.fmtTrTime(ev.e, v);
+  var hCls = 'tr-head'+(trSt.headSt==='solid'?' h-solid':(trSt.headSt==='none'?' h-none':(trSt.headSt==='band'?' h-band':(trSt.headSt==='dark'?' h-dark':''))));
+  var hStyle = trSt.headSt==='dark' ? ('background:'+trSt.col+';') : (trSt.headSt==='band' ? ('background:'+rgba(trSt.col,.1)+';color:'+trSt.col+';') : '');
+  var head = v.trHead
+    ? ('<div class="'+hCls+'" style="'+hStyle+'"><span class="tr-head-l">'+WP.uiIco('train','xs')+WP.esc(hS)+'⇒'+WP.esc(hE)+' ('+(ev.dur||0)+'分)</span>'+(showTotalFare && ev.fare?'<span class="tr-fare">計¥'+Number(ev.fare).toLocaleString()+'</span>':'')+'</div>')
+    : '';
+  var isSel = WP.bulkMode && WP.bulkSel.has(ev.id);
+  var cls = 'tr-card'+trSt.extraCls+(inGridStyle?' in-grid':'')+(inGridStyle&&v.trFloat?' float-shadow':'')+(v.trDense==='compact'?' compact':'')+(isSel?' bulk-sel':'');
+  return '<div class="'+cls+'" data-eid="'+ev.id+'" style="'+trSt.css+(inGridStyle||'')+'">'+(isSel?('<div class="bulk-chk">'+WP.uiIco('check','xs')+'</div>'):'')+(trSt.hatch?WP.svgHatchOverlay(trSt.hatch):'')+'<div style="position:relative;z-index:1;">'+head+'<div class="tr-chain">'+chain+'</div>'+fbHtml+'</div></div>';
+};
+
+/* Ensure v40 Styles are Embedded into Standalone Print/PDF Output */
+var origBuildPrintDoc = WP.buildPrintDocument;
+WP.buildPrintDocument = function(mode, startStr, endStr){
+  var out = origBuildPrintDoc(mode, startStr, endStr);
+  var v40Css = WP.$('wp-v40-style') ? WP.$('wp-v40-style').textContent : '';
+  if(v40Css && out && out.doc){
+    out.doc = out.doc.replace('</head>', '<style>'+v40Css+'</style></head>');
+  }
+  return out;
+};
+})();
+</script>

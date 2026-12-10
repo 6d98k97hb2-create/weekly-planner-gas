@@ -1,0 +1,51 @@
+<style id="wp-v53-style">
+/* v53 WebKit Top Progressive Blur Suppression (Fixed Topbar + Zero-Paint Text-Clip Sentinel) */
+#wpTopSentinel {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background-color: #ffffff;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 900;
+}
+
+html.wp-noblur #wpTopSentinel {
+  display: block;
+}
+
+html.wp-noblur .shell {
+  padding-top: var(--tb-h);
+  box-sizing: border-box;
+}
+
+html.wp-noblur .topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 45;
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+}
+
+@media print {
+  #wpTopSentinel {
+    display: none !important;
+  }
+  html.wp-noblur .shell {
+    padding-top: 0 !important;
+  }
+}
+</style>

@@ -1,0 +1,94 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $ = WP.$;
+
+function ensureV47Defaults(){
+  if(!WP.S || !WP.S.v) return;
+  if(WP.S.v.fontSymMode === undefined) WP.S.v.fontSymMode = 'context';
+}
+
+function renderEnhancedFontPreview(){
+  var fm = $('fontMixPrev');
+  if(!fm || !WP.S || !WP.S.d) return;
+  var d = WP.S.d;
+  var jpStack = WP.resolveSingleFontStack(d.fJp, 'jp', d.fLocal);
+  var enStack = WP.resolveSingleFontStack(d.fEn, 'en', d.fLocal);
+  var symMode = (WP.S.v && WP.S.v.fontSymMode) || 'context';
+
+  fm.style.fontFamily = jpStack;
+  fm.innerHTML =
+    '<div style="font-size:12px;font-weight:800;">09:00–10:30 公大医進数学 (302教室)</div>' +
+    '<div style="font-size:10.5px;opacity:.88;">急行･新開地行 1番線 ¥430 OsakaMetro御堂筋線</div>' +
+    '<div style="font-size:9px;color:#64748b;margin-top:2px;">青枠＝英数字フォント適用 / その他＝日本語フォント適用</div>';
+
+  WP.applySplitFonts(fm, symMode);
+  fm.querySelectorAll('.wp-en').forEach(function(sp){
+    sp.style.fontFamily = enStack;
+    sp.style.background = 'rgba(37,99,235,.09)';
+    sp.style.borderRadius = '2px';
+    sp.style.padding = '0 1px';
+  });
+}
+
+/* Hook buildSidebar to Inject Symbol Rule Selector & System Reset Button */
+var origBuildSidebarV46 = WP.buildSidebar;
+WP.buildSidebar = function(){
+  ensureV47Defaults();
+  origBuildSidebarV46();
+
+  var fEnSel = document.querySelector('#p-look select[data-b="d.fEn"]');
+  if(fEnSel){
+    var secBody = fEnSel.closest('.sec-in');
+    var sumTxt = secBody && secBody.parentElement ? secBody.parentElement.querySelector('summary .sum-lbl span') : null;
+    if(sumTxt) sumTxt.textContent = '全角・半角別フォント（System＋36/27種）＆6スロット';
+
+    if(secBody && !$('v47FontBox')){
+      var box = document.createElement('div');
+      box.id = 'v47FontBox';
+      box.className = 'subbox';
+      box.innerHTML =
+        '<div><label class="lbl">半角記号のフォント判定アルゴリズム</label>' +
+          '<select class="sel" data-b="v.fontSymMode">' +
+            '<option value="context">文脈自動判定（09:00・¥430は英数字、急行･新開地は日本語・推奨）</option>' +
+            '<option value="strict">半角英数字のみ（記号は日本語フォントを優先）</option>' +
+            '<option value="all-ascii">すべての半角記号を英数字フォントにする</option>' +
+          '</select>' +
+        '</div>' +
+        '<button type="button" id="bFontSysRst" class="btn btn-xs">日本語・英語ともに System に戻す</button>';
+      var localInp = secBody.querySelector('input[data-b="d.fLocal"]');
+      var anchorNode = localInp ? localInp.parentElement : null;
+      if(anchorNode && anchorNode.parentNode === secBody){
+        secBody.insertBefore(box, anchorNode);
+      } else {
+        secBody.appendChild(box);
+      }
+    }
+  }
+};
+
+var origRenderPreviewsV45 = WP.renderPreviews;
+WP.renderPreviews = function(){
+  origRenderPreviewsV45();
+  renderEnhancedFontPreview();
+};
+
+document.addEventListener('DOMContentLoaded', function(){
+  ensureV47Defaults();
+  if($('bFontSysRst')){
+    $('bFontSysRst').onclick = function(){
+      WP.S.d.fJp = 'system';
+      WP.S.d.fEn = 'system';
+      WP.S.d.fLocal = '';
+      WP.syncUI();
+      WP.save();
+      WP.renderAll();
+      WP.toast('日本語・英語フォントを System に設定しました');
+    };
+  }
+  WP.syncUI();
+  renderEnhancedFontPreview();
+});
+})();
+</script>

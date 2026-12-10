@@ -1,4 +1,4 @@
-name: Deploy Weekly Planner v39 to GitHub Pages
+name: Deploy Weekly Planner to GitHub Pages
 
 on:
   push:
@@ -33,18 +33,34 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Build static HTML from v39 modules
+      - name: Build latest version as index.html and preserve all past versions
         run: |
           mkdir -p _site
           node -e '
             const fs = require("fs");
             const path = require("path");
-            const entry = fs.readFileSync("src/IndexV39.html", "utf8");
-            const built = entry.replace(/<\?!=\s*include\(["\x27]([^"\x27]+)["\x27]\);?\s*\?>/g, (_, name) => {
-              const file = path.join("src", name + ".html");
-              return fs.readFileSync(file, "utf8");
+            const files = fs.readdirSync("src")
+              .map(f => {
+                const m = f.match(/^IndexV(\d+)\.html$/);
+                return m ? { file: f, ver: Number(m[1]) } : null;
+              })
+              .filter(Boolean)
+              .sort((a, b) => a.ver - b.ver);
+            if (!files.length) throw new Error("No src/IndexV*.html found");
+            const build = (entryFile, outFile) => {
+              const entry = fs.readFileSync(entryFile, "utf8");
+              const built = entry.replace(/<\?!=\s*include\(["\x27]([^"\x27]+)["\x27]\);?\s*\?>/g, (_, name) => {
+                return fs.readFileSync(path.join("src", name + ".html"), "utf8");
+              });
+              fs.writeFileSync(outFile, built, "utf8");
+            };
+            files.forEach(item => {
+              build(path.join("src", item.file), `_site/v${item.ver}.html`);
             });
-            fs.writeFileSync("_site/index.html", built, "utf8");
+            const latest = files[files.length - 1];
+            build(path.join("src", latest.file), "_site/index.html");
+            console.log("Deployed latest: v" + latest.ver + " (" + latest.file + ")");
+            console.log("Preserved versions:", files.map(x => "v" + x.ver).join(", "));
           '
 
       - name: Setup Pages

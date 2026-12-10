@@ -1,0 +1,31 @@
+<style id="wp-v61-style">
+/* v61 Stage Manager Blur Guard on Top of v52 Layout */
+#wpTopSentinel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background-color: #ffffff;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 900;
+}
+
+.topbar {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media print {
+  #wpTopSentinel {
+    display: none !important;
+  }
+}
+</style>

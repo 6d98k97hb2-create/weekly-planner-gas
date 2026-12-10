@@ -1,0 +1,147 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $= WP.$;
+
+var savingGuard = false;
+var lastStartToastAt = 0;
+
+function applyPillState(state, label){
+  var pill = $('syncPill');
+  if(!pill) return;
+  pill.classList.remove('local', 'busy', 'ro');
+  if(state === 'busy') pill.classList.add('busy');
+  else if(state === 'error') pill.classList.add('ro');
+
+  if(state === 'synced'){
+    pill.style.background = '#ecfdf5';
+    pill.style.color = '#047857';
+    pill.style.borderColor = '#a7f3d0';
+  } else if(state === 'busy'){
+    pill.style.background = '#eff6ff';
+    pill.style.color = '#1d4ed8';
+    pill.style.borderColor = '#bfdbfe';
+  } else if(state === 'error'){
+    pill.style.background = '#fef2f2';
+    pill.style.color = '#b91c1c';
+    pill.style.borderColor = '#fecaca';
+  } else {
+    pill.style.background = '';
+    pill.style.color = '';
+    pill.style.borderColor = '';
+  }
+
+  var spans = pill.querySelectorAll('span');
+  var targetSpan = spans.length ? spans[spans.length - 1] : null;
+  if(targetSpan) targetSpan.textContent = label;
+}
+
+function nowTimeStr(){
+  var d = new Date();
+  var p2 = function(n){ return n < 10 ? '0' + n : String(n); };
+  return p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+}
+
+function patchSyncGasV58(){
+  var orig = WP.syncGas;
+  if(typeof orig !== 'function' || orig._v58Patched) return;
+
+  var patched = function(optStart, optEnd){
+    applyPillState('busy', '同期中...');
+    var ret = orig.call(this, optStart, optEnd);
+    if(ret && typeof ret.then === 'function'){
+      return ret.then(function(val){
+        var tStr = (WP.S && WP.S.gas && WP.S.gas.lastSync) || nowTimeStr();
+        applyPillState('synced', '同期済 ' + tStr);
+        try { if(typeof WP.updateUnsyncedUi === 'function') WP.updateUnsyncedUi(); } catch(e){}
+        return val;
+      }, function(err){
+        var msg = (err && err.message) ? err.message : String(err || '同期エラー');
+        applyPillState('error', '同期エラー');
+        if($('gasInfo'))$('gasInfo').textContent = '同期エラー: ' + msg;
+        if(typeof WP.toast === 'function') WP.toast('同期エラー: ' + msg, true);
+        return Promise.reject(err);
+      });
+    }
+    return ret;
+  };
+  patched._v58Patched = true;
+  WP.syncGas = patched;
+}
+
+function runSaveAndSyncV58(){
+  if(savingGuard) return;
+  savingGuard = true;
+  setTimeout(function(){ savingGuard = false; }, 1200);
+
+  var uEl = $('remUrl'), tEl =$('remTok');
+  var u = String(uEl ? uEl.value : '').replace(/[\r\n\t]/g, '').trim();
+  var t = String(tEl ? tEl.value : '').replace(/[\r\n\t]/g, '').trim();
+
+  if(!u || !/^https:\/\/script\.google\.com\//i.test(u) || /\/dev(?:$|\?)/.test(u) || !t){
+    savingGuard = false;
+    if(typeof WP.toast === 'function') WP.toast('末尾が /exec の GAS URL と APIトークンを入力してください', true);
+    return;
+  }
+
+  if(typeof WP.saveRemoteApi === 'function') WP.saveRemoteApi(u, t);
+  if(typeof WP.save === 'function') WP.save(true);
+
+  patchSyncGasV58();
+  applyPillState('busy', '同期中...');
+
+  var now = Date.now();
+  if(now - lastStartToastAt > 1500){
+    lastStartToastAt = now;
+    if(typeof WP.toast === 'function') WP.toast('接続設定を保存しました。同期を開始します...');
+  }
+
+  if(typeof WP.syncGas === 'function'){
+    var p = WP.syncGas();
+    if(p && typeof p.then === 'function'){
+      p.then(function(){
+        var tStr = (WP.S && WP.S.gas && WP.S.gas.lastSync) || nowTimeStr();
+        applyPillState('synced', '同期済 ' + tStr);
+        if(typeof WP.toast === 'function') WP.toast('Googleカレンダーと同期しました');
+      }).catch(function(){
+        /* Error already reported inside patchSyncGasV58 */
+      }).finally(function(){
+        savingGuard = false;
+      });
+    } else {
+      setTimeout(function(){
+        applyPillState('synced', '同期済 ' + nowTimeStr());
+        savingGuard = false;
+      }, 1500);
+    }
+  } else {
+    savingGuard = false;
+  }
+}
+
+/* Intercept #bRemSav & #bRemClr Before Any Other Click Handler Runs */
+document.addEventListener('click', function(e){
+  if(e.target.closest('#bRemSav')){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    runSaveAndSyncV58();
+  } else if(e.target.closest('#bRemClr')){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if(typeof WP.saveRemoteApi === 'function') WP.saveRemoteApi('', '');
+    if($('remUrl'))$('remUrl').value = '';
+    if($('remTok'))$('remTok').value = '';
+    applyPillState('local', 'ローカル');
+    if(typeof WP.toast === 'function') WP.toast('GAS接続設定を解除しました');
+  }
+}, true);
+
+document.addEventListener('DOMContentLoaded', function(){
+  patchSyncGasV58();
+  if(typeof WP.canSync === 'function' && WP.canSync() && typeof WP.syncGas === 'function'){
+    WP.syncGas();
+  }
+});
+})();
+</script>

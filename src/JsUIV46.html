@@ -1,0 +1,28 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function normalizeMCalDual(){
+  if(!WP.S || !WP.S.v) return;
+  WP.S.v.mCalDual = WP.isDualMiniCal(WP.S.v.mCalDual) ? 1 : 0;
+}
+
+var origBuildSidebar = WP.buildSidebar;
+WP.buildSidebar = function(){
+  normalizeMCalDual();
+  origBuildSidebar();
+  var el = document.querySelector('#p-disp select[data-b="v.mCalDual"]');
+  if(el){
+    el.dataset.ty = 'i';
+    el.innerHTML = '<option value="0">当月のみ（1ヶ月）</option><option value="1">当月＋翌月（2ヶ月）</option>';
+  }
+};
+
+var origSyncUI = WP.syncUI;
+WP.syncUI = function(){
+  normalizeMCalDual();
+  origSyncUI();
+};
+})();
+</script>

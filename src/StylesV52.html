@@ -1,0 +1,43 @@
+<style id="wp-v52-style">
+/* v52 iPad Toolbar & Status-Bar Safe-Area Fix (Eliminates Top Blur Overlap) */
+:root {
+  --ipad-tb-pad: 0px;
+  --tb-h: calc(48px + env(safe-area-inset-top, 0px) + var(--ipad-tb-pad, 0px));
+}
+
+html, body {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #ffffff;
+}
+
+.shell {
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+/* Solid Crisp Topbar with Safe-Area Top Clearance & No Double-Blur */
+.topbar {
+  box-sizing: border-box;
+  height: var(--tb-h);
+  min-height: var(--tb-h);
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--ipad-tb-pad, 0px));
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (max-width: 900px) {
+  .sb {
+    top: var(--tb-h) !important;
+    height: calc(100dvh - var(--tb-h)) !important;
+  }
+  .insp-panel {
+    top: var(--tb-h) !important;
+  }
+}
+</style>

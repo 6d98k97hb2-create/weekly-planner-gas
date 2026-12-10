@@ -241,3 +241,368 @@ WP.applyV58ShortAndOor = function(root, state, isPrint){
         cc.className = 'cc';
         if(ti === 0){
           cc.textContent = isEarly ? ('〜' + U.fTm(sMin)) : (U.fTm(eMin) + '〜');
+        }
+        row.appendChild(cc);
+      }
+    }
+    return row;
+  }
+
+  /* Clear Any Previously Generated v58 Rows or Docks */
+  var oldGen = elRoot.querySelectorAll('.v58-gen-oor-row, .v58-oor-dock');
+  for(var oi = 0; oi < oldGen.length; oi++){
+    if(oldGen[oi] && oldGen[oi].parentNode) oldGen[oi].parentNode.removeChild(oldGen[oi]);
+  }
+
+  var oorMode = v.oorMode || 'lane';
+  if(oorMode === 'hide'){
+    if(existEarlyRow) existEarlyRow.classList.add('v58-oor-hidden');
+    if(existLateRow)  existLateRow.classList.add('v58-oor-hidden');
+  } else if(oorMode === 'lane'){
+    if(existEarlyRow){
+      enhanceLaneRow(existEarlyRow, true);
+    } else if(hasEarly && cg && tlRow){
+      var newEarly = buildFallbackLaneRow(true, earlyByDate);
+      if(newEarly) cg.insertBefore(newEarly, tlRow);
+    }
+    if(existLateRow){
+      enhanceLaneRow(existLateRow, false);
+    } else if(hasLate && cg && tlRow){
+      var newLate = buildFallbackLaneRow(false, lateByDate);
+      if(newLate) cg.appendChild(newLate);
+    }
+  } else if(oorMode === 'pin-edge' || oorMode === 'badge-only'){
+    if(existEarlyRow) existEarlyRow.classList.add('v58-oor-hidden');
+    if(existLateRow)  existLateRow.classList.add('v58-oor-hidden');
+
+    for(var pi = 0; pi < dcList.length; pi++){
+      var dcP = dcList[pi];
+      var dtP = dcP.dataset.dt;
+      var eArr = earlyByDate[dtP] || [];
+      var lArr = lateByDate[dtP] || [];
+
+      var renderDock = function(arr, isEarly){
+        if(!arr.length) return;
+        var dock = document.createElement('div');
+        dock.className = 'v58-oor-dock ' + (isEarly ? 'is-top' : 'is-bot');
+        if(oorMode === 'badge-only'){
+          var firstIt = isEarly ? arr[0] : arr[arr.length - 1];
+          var sumBtn = document.createElement('div');
+          sumBtn.className = 'v58-oor-sum';
+          sumBtn.dataset.eid = firstIt.ev.id;
+          sumBtn.textContent = (isEarly ? '▲ 早朝 ' : '▼ 深夜 ') + arr.length + '件 (' + U.fTm(arr[0].rs) + '〜)';
+          sumBtn.title = arr.map(function(x){
+            return U.fTm(x.rs) + '–' + U.fTm(x.re) + ' ' + (x.ev.title || '');
+          }).join(NL);
+          dock.appendChild(sumBtn);
+        } else {
+          for(var ai = 0; ai < arr.length; ai++){
+            var it = arr[ai];
+            var col = U.evColor(it.ev, S);
+            var chip = document.createElement('div');
+            chip.className = 'v58-oor-chip';
+            chip.dataset.eid = it.ev.id;
+            chip.style.setProperty('--oor-ac', col);
+            var tmTxt = U.fmtOorTime(it.rs, it.re, v.oorTimeFmt, isEarly);
+            var ovStr = '';
+            if(v.oorShowOverMin){
+              var diff = isEarly ? (sMin - it.rs) : (it.re - eMin);
+              if(diff > 0) ovStr = '<span class="v58-oor-ov">' + (isEarly ? '-' : '+') + diff + 'm</span>';
+            }
+            chip.innerHTML =
+              '<span class="v58-oor-tm">' + U.esc(tmTxt) + '</span>' +
+              '<span class="v58-oor-ttl">' + U.esc(it.ev.title || '') + '</span>' +
+              ovStr;
+            chip.title = U.fTm(it.rs) + '–' + U.fTm(it.re) + ' ' + (it.ev.title || '');
+            dock.appendChild(chip);
+          }
+        }
+        dcP.appendChild(dock);
+      };
+      renderDock(eArr, true);
+      renderDock(lArr, false);
+    }
+  }
+
+  /* ===== PART 2: Clipped Events (Top / Bottom Overflow) & Short Events ===== */
+  var shMode = v.shMode || 'smart';
+  var shThresh = Math.max(10, Number(v.shThresh) || 45);
+  var clipShow = v.clipShowTime || 'badge';
+  var clipEdge = v.clipEdgeStyle || 'dashed';
+
+  for(var dci = 0; dci < dcList.length; dci++){
+    var dc = dcList[dci];
+    var colH = dc.clientHeight || 400;
+    var evEls = U.directChildrenByClass(dc, 'ev');
+
+    for(var j = 0; j < evEls.length; j++){
+      var el = evEls[j];
+      if(!el.dataset || !el.dataset.eid) continue;
+      var ev = evMap[el.dataset.eid];
+      if(!ev || ev.type === 'transit') continue;
+
+      /* Clean prior v58 artifacts */
+      var oldBadges = el.querySelectorAll('.ev-v58-clip-badge');
+      for(var bi = 0; bi < oldBadges.length; bi++){
+        if(oldBadges[bi] && oldBadges[bi].parentNode) oldBadges[bi].parentNode.removeChild(oldBadges[bi]);
+      }
+      el.classList.remove(
+        'ev-v58-short', 'ev-v58-oneline', 'v58-ellip',
+        'v58-sub-hide', 'v58-sub-loc', 'v58-sub-loctc',
+        'ev-v58-expanded', 'v58-float', 'v58-tm-hide',
+        'ev-v58-clip-top', 'ev-v58-clip-bot',
+        'clip-dashed', 'clip-saw', 'clip-bar'
+      );
+
+      var rs = U.pTm(ev.s);
+      var re = Math.max(rs + 15, U.pTm(ev.e));
+      var dur = re - rs;
+      var visStart = Math.max(rs, sMin);
+      var visEnd   = Math.min(re, eMin);
+      var visDur   = Math.max(0, visEnd - visStart);
+
+      var clippedTop = (rs < sMin && re > sMin);
+      var clippedBot = (re > eMin && rs < eMin);
+
+      /* --- 2A. Clipped Event Handling (Start Before Axis Top / End After Axis Bottom) --- */
+      var tmEl = el.querySelector('.ev-tm');
+      var evIns = U.directChildrenByClass(el, 'ev-in');
+      var container = evIns.length ? evIns[0] : el;
+
+      if(clippedTop || clippedBot){
+        if(clippedTop) el.classList.add('ev-v58-clip-top');
+        if(clippedBot) el.classList.add('ev-v58-clip-bot');
+        if(clipEdge && clipEdge !== 'none') el.classList.add('clip-' + clipEdge);
+
+        var startStr = U.fTm(rs);
+        var endStr   = U.fTm(re);
+
+        if(clipShow === 'inline' || clipShow === 'both'){
+          var inlineStr = (clippedTop ? ('▲' + startStr) : startStr) + '–' + (clippedBot ? (endStr + '▼') : endStr);
+          if(tmEl){
+            tmEl.textContent = inlineStr;
+            tmEl.style.display = '';
+          } else if(v.clipForceTime !== false){
+            var forcedTm = document.createElement('div');
+            forcedTm.className = 'ev-tm';
+            forcedTm.textContent = inlineStr;
+            container.insertBefore(forcedTm, container.firstChild);
+            tmEl = forcedTm;
+          }
+        }
+
+        if(clipShow === 'badge' || clipShow === 'both' || (clipShow !== 'off' && !tmEl && v.clipForceTime !== false)){
+          if(clippedTop){
+            var topBadge = document.createElement('div');
+            topBadge.className = 'ev-v58-clip-badge is-top';
+            topBadge.textContent = '▲ ' + startStr + '〜';
+            topBadge.title = '実際の開始時刻: ' + startStr;
+            container.insertBefore(topBadge, container.firstChild);
+          }
+          if(clippedBot){
+            var botBadge = document.createElement('div');
+            botBadge.className = 'ev-v58-clip-badge is-bot';
+            botBadge.textContent = '〜' + endStr + ' ▼';
+            botBadge.title = '実際の終了時刻: ' + endStr;
+            container.appendChild(botBadge);
+          }
+        }
+      }
+
+      /* --- 2B. Short Event Detection & Per-Event Overrides --- */
+      var ov = (ev.shOv && typeof ev.shOv === 'object') ? ev.shOv : {};
+      var hasManualOv = !!(
+        (ov.h && Number(ov.h) > 0) ||
+        (ov.fs && Number(ov.fs) > 0) ||
+        (ov.oneLine && ov.oneLine !== '') ||
+        (ov.tm && ov.tm !== '')
+      );
+
+      var origH = el.offsetHeight || ((visDur / totMin) * colH);
+      var isTimeShort = (visDur <= shThresh || dur <= shThresh);
+      var isVisOverflow = !!(v.shDetectOvf && el.scrollHeight > el.clientHeight + 2 && origH < 52);
+
+      var applyShort = false;
+      if(shMode === 'manual'){
+        applyShort = hasManualOv;
+      } else if(shMode !== 'off'){
+        applyShort = isTimeShort || isVisOverflow || hasManualOv;
+      }
+
+      if(!applyShort) continue;
+
+      el.classList.add('ev-v58-short');
+
+      /* 1. Padding & Line-Height */
+      var py = (v.shPadY != null) ? Number(v.shPadY) : 1;
+      var px = (v.shPadX != null) ? Number(v.shPadX) : 3;
+      var lh = (v.shLineH != null) ? Number(v.shLineH) : 1.05;
+      el.style.setProperty('--v58-py', py + 'px');
+      el.style.setProperty('--v58-px', px + 'px');
+      el.style.setProperty('--v58-lh', String(lh));
+
+      /* 2. Short Event Time Mode (Respects Clipped Top/Bottom Force-Time) */
+      var effTmMode = ov.tm || v.shTimeMode || 'start-only';
+      if(!(clippedTop || clippedBot) || clipShow === 'off'){
+        if(effTmMode === 'hide'){
+          el.classList.add('v58-tm-hide');
+        } else if(tmEl){
+          if(effTmMode === 'start-only'){
+            tmEl.textContent = U.fTm(rs);
+          } else if(effTmMode === 'start-dur'){
+            tmEl.textContent = U.fTm(rs) + ' (' + dur + 'm)';
+          }
+        }
+      }
+
+      /* 3. One-Line Packing */
+      var effOneLine = (ov.oneLine === 'on') ? true
+        : (ov.oneLine === 'off') ? false
+        : (shMode === 'expand' ? false : !!v.shOneLine);
+
+      if(effOneLine){
+        el.classList.add('ev-v58-oneline');
+        if(v.shEllipsis !== false) el.classList.add('v58-ellip');
+        var subMode = v.shOneLineSub || 'loc';
+        if(subMode === 'hide') el.classList.add('v58-sub-hide');
+        else if(subMode === 'loc') el.classList.add('v58-sub-loc');
+        else if(subMode === 'loctc') el.classList.add('v58-sub-loctc');
+      }
+
+      /* 4. Font Scale & Auto-Shrink */
+      var baseFsPct = (ov.fs && Number(ov.fs) > 0) ? Number(ov.fs) : (Number(v.shFontScale) || 92);
+      var baseFontPx = parseFloat(window.getComputedStyle ? window.getComputedStyle(el).fontSize : '10') || 10;
+      if(baseFsPct !== 100){
+        el.style.fontSize = (baseFontPx * (baseFsPct / 100)).toFixed(2) + 'px';
+      }
+
+      /* 5. Minimum Height & Manual Height */
+      var curH = el.offsetHeight || origH;
+      var targetH = curH;
+      var didExpand = false;
+
+      if(ov.h && Number(ov.h) > 0){
+        targetH = Number(ov.h);
+        didExpand = targetH > curH + 1;
+      } else if(v.shMinH && Number(v.shMinH) > 0 && shMode !== 'compact'){
+        if(curH < Number(v.shMinH)){
+          targetH = Number(v.shMinH);
+          didExpand = true;
+        }
+      }
+
+      if(didExpand){
+        el.style.height = Math.round(targetH) + 'px';
+        el.classList.add('ev-v58-expanded');
+        if(v.shExpandFloat !== false) el.classList.add('v58-float');
+      }
+
+      /* 6. Auto-Shrink Font First (in 'smart' or 'compact' modes) */
+      var allowShrink = !!v.shAutoShrink && !(ov.fs && Number(ov.fs) > 0) && shMode !== 'expand';
+      var minPct = Math.max(50, Math.min(100, Number(v.shMinFontScale) || 68));
+      if(allowShrink && el.scrollHeight > el.clientHeight + 1){
+        var curPct = baseFsPct;
+        while(curPct > minPct && el.scrollHeight > el.clientHeight + 1){
+          curPct = Math.max(minPct, curPct - 6);
+          el.style.fontSize = (baseFontPx * (curPct / 100)).toFixed(2) + 'px';
+        }
+      }
+
+      /* 7. Auto-Expand Height if Still Overflowing (in 'smart' or 'expand' modes) */
+      var allowAutoExp = (shMode === 'expand' || (shMode === 'smart' && v.shAutoExpand !== false)) && !(ov.h && Number(ov.h) > 0);
+      if(allowAutoExp && el.scrollHeight > el.clientHeight + 1){
+        var maxH = Math.max(24, Number(v.shMaxExpandH) || 72);
+        var neededH = Math.min(maxH, Math.ceil(el.scrollHeight + 2));
+        if(neededH > el.clientHeight){
+          el.style.height = neededH + 'px';
+          el.classList.add('ev-v58-expanded');
+          if(v.shExpandFloat !== false) el.classList.add('v58-float');
+        }
+      }
+
+      /* Prevent Expanded Card from Exceeding Bottom of Column */
+      if(el.classList.contains('ev-v58-expanded') && colH > 40){
+        var curTop = el.offsetTop;
+        var finalH = el.offsetHeight;
+        if(curTop + finalH > colH - 1){
+          var clampedTop = Math.max(1, colH - finalH - 1);
+          el.style.top = Math.round(clampedTop) + 'px';
+        }
+      }
+    }
+  }
+};
+
+/* ===== Hook renderSheet ===== */
+var origRenderSheetV58 = WP.renderSheet;
+if(typeof origRenderSheetV58 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV58Defaults();
+    var res = origRenderSheetV58.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4){
+      try { WP.applyV58ShortAndOor(a4, WP.S, false); } catch(err){}
+      if(typeof WP.applySplitFonts === 'function'){
+        try { WP.applySplitFonts(a4); } catch(e){}
+      }
+      if(typeof WP.positionAttachedTransits === 'function'){
+        try { WP.positionAttachedTransits(a4); } catch(e){}
+      }
+    }
+    return res;
+  };
+}
+
+/* ===== Hook buildPrintDocument (Split Script Tags for 100% Parser Safety) ===== */
+var origBuildPrintDocV58 = WP.buildPrintDocument;
+if(typeof origBuildPrintDocV58 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV58Defaults();
+    var out = origBuildPrintDocV58.apply(this, arguments);
+    if(!out || !out.doc) return out;
+
+    var cssEl = getEl('wp-v58-style');
+    var v58Css = cssEl ? cssEl.textContent : '';
+
+    var printState = {
+      v: WP.S ? WP.S.v : {},
+      d: WP.S ? { ac: WP.S.d && WP.S.d.ac } : {},
+      cals: WP.S ? WP.S.cals : [],
+      evs: (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.map(function(e){
+        return {
+          id: e.id, type: e.type, cal: e.cal, col: e.col,
+          title: e.title, date: e.date, s: e.s, e: e.e, all: !!e.all,
+          shOv: e.shOv || null
+        };
+      }) : []
+    };
+
+    var scrOpen = '<scr' + 'ipt>';
+    var scrClose = '</scr' + 'ipt>';
+    var v58PrintJs = scrOpen + '(function(){' +
+      'var WP=window.WP=window.WP||{};' +
+      'WP.V58_DEFAULTS=' + JSON.stringify(WP.V58_DEFAULTS) + ';' +
+      'WP.v58Util={' +
+        'esc:' + WP.v58Util.esc.toString() + ',' +
+        'pTm:' + WP.v58Util.pTm.toString() + ',' +
+        'fTm:' + WP.v58Util.fTm.toString() + ',' +
+        'evColor:' + WP.v58Util.evColor.toString() + ',' +
+        'fmtOorTime:' + WP.v58Util.fmtOorTime.toString() + ',' +
+        'directChildrenByClass:' + WP.v58Util.directChildrenByClass.toString() +
+      '};' +
+      'WP.applyV58ShortAndOor=' + WP.applyV58ShortAndOor.toString() + ';' +
+      'var ST=' + JSON.stringify(printState) + ';' +
+      'window.addEventListener("load",function(){' +
+        'var pgs=document.querySelectorAll(".pr-page");' +
+        'for(var i=0;i<pgs.length;i++){try{WP.applyV58ShortAndOor(pgs[i],ST,true);}catch(e){}}' +
+      '});' +
+    '})();' + scrClose;
+
+    if(v58Css) out.doc = out.doc.replace('</head>', '<style>' + v58Css + '</style></head>');
+    out.doc = out.doc.replace('</body>', v58PrintJs + '</body>');
+    return out;
+  };
+}
+})();
+window.__wpDone = 'JsRenderV58';
+</script>

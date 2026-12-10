@@ -1,0 +1,506 @@
+<style id="wp-v56-font-style">
+/* v56 Reliable JP / EN Font Application (Both On-Screen #a4 and Standalone Print .pr-page) */
+#a4, .pr-page { font-family: var(--f-jp, sans-serif); }
+#a4 .wp-en, .pr-page .wp-en { font-family: var(--f-en, var(--f-jp, sans-serif)); }
+
+#a4 .s-ttl, #a4 .s-sub, #a4 .s-hd,
+.pr-page .s-ttl, .pr-page .s-sub, .pr-page .s-hd {
+  font-family: var(--f-hd-jp, var(--f-jp, sans-serif));
+}
+#a4 .s-ttl .wp-en, #a4 .s-sub .wp-en, #a4 .s-hd .wp-en,
+.pr-page .s-ttl .wp-en, .pr-page .s-sub .wp-en, .pr-page .s-hd .wp-en {
+  font-family: var(--f-hd-en, var(--f-en, sans-serif));
+}
+
+#a4 .dh, #a4 .dh-dow, #a4 .dh-num, #a4 .dh-hol, #a4 .mcal,
+.pr-page .dh, .pr-page .dh-dow, .pr-page .dh-num, .pr-page .dh-hol, .pr-page .mcal {
+  font-family: var(--f-dw-jp, var(--f-jp, sans-serif));
+}
+#a4 .dh .wp-en, #a4 .dh-dow .wp-en, #a4 .dh-num .wp-en, #a4 .dh-hol .wp-en, #a4 .mcal .wp-en,
+.pr-page .dh .wp-en, .pr-page .dh-dow .wp-en, .pr-page .dh-num .wp-en, .pr-page .dh-hol .wp-en, .pr-page .mcal .wp-en {
+  font-family: var(--f-dw-en, var(--f-en, sans-serif));
+}
+
+#a4 .ax, #a4 .cc, #a4 .pl-blk, #a4 .ev-tm, #a4 .tr-tm, #a4 .tr-st-times,
+#a4 .tr-fare, #a4 .tr-fare-pill, #a4 .tr-lf, #a4 .tr-walk-min, #a4 .tr-vtm,
+.pr-page .ax, .pr-page .cc, .pr-page .pl-blk, .pr-page .ev-tm, .pr-page .tr-tm, .pr-page .tr-st-times,
+.pr-page .tr-fare, .pr-page .tr-fare-pill, .pr-page .tr-lf, .pr-page .tr-walk-min, .pr-page .tr-vtm {
+  font-family: var(--f-ax-jp, var(--f-jp, sans-serif));
+}
+#a4 .ax .wp-en, #a4 .cc .wp-en, #a4 .pl-blk .wp-en, #a4 .ev-tm .wp-en,
+#a4 .tr-tm .wp-en, #a4 .tr-st-times .wp-en, #a4 .tr-fare .wp-en, #a4 .tr-fare-pill .wp-en,
+#a4 .tr-lf .wp-en, #a4 .tr-walk-min .wp-en, #a4 .tr-vtm .wp-en,
+.pr-page .ax .wp-en, .pr-page .cc .wp-en, .pr-page .pl-blk .wp-en, .pr-page .ev-tm .wp-en,
+.pr-page .tr-tm .wp-en, .pr-page .tr-st-times .wp-en, .pr-page .tr-fare .wp-en, .pr-page .tr-fare-pill .wp-en,
+.pr-page .tr-lf .wp-en, .pr-page .tr-walk-min .wp-en, .pr-page .tr-vtm .wp-en {
+  font-family: var(--f-ax-en, var(--f-en, sans-serif));
+}
+
+#a4 .ev-t, #a4 .lch, #a4 .mce, #a4 .tr-stn, #a4 .tr-st-name,
+.pr-page .ev-t, .pr-page .lch, .pr-page .mce, .pr-page .tr-stn, .pr-page .tr-st-name {
+  font-family: var(--f-tt-jp, var(--f-jp, sans-serif));
+}
+#a4 .ev-t .wp-en, #a4 .lch .wp-en, #a4 .mce .wp-en, #a4 .tr-stn .wp-en, #a4 .tr-st-name .wp-en,
+.pr-page .ev-t .wp-en, .pr-page .lch .wp-en, .pr-page .mce .wp-en, .pr-page .tr-stn .wp-en, .pr-page .tr-st-name .wp-en {
+  font-family: var(--f-tt-en, var(--f-en, sans-serif));
+}
+
+#a4 .ev-bd, #a4 .ev-l, #a4 .ev-tc, #a4 .ev-m, #a4 .tr-card, #a4 .tr-head, #a4 .tr-leg-sub, #a4 .tr-pl, #a4 .tr-st-plat,
+.pr-page .ev-bd, .pr-page .ev-l, .pr-page .ev-tc, .pr-page .ev-m, .pr-page .tr-card, .pr-page .tr-head, .pr-page .tr-leg-sub, .pr-page .tr-pl, .pr-page .tr-st-plat {
+  font-family: var(--f-dt-jp, var(--f-jp, sans-serif));
+}
+#a4 .ev-bd .wp-en, #a4 .ev-l .wp-en, #a4 .ev-tc .wp-en, #a4 .ev-m .wp-en,
+#a4 .tr-card .wp-en, #a4 .tr-head .wp-en, #a4 .tr-leg-sub .wp-en, #a4 .tr-pl .wp-en, #a4 .tr-st-plat .wp-en,
+.pr-page .ev-bd .wp-en, .pr-page .ev-l .wp-en, .pr-page .ev-tc .wp-en, .pr-page .ev-m .wp-en,
+.pr-page .tr-card .wp-en, .pr-page .tr-head .wp-en, .pr-page .tr-leg-sub .wp-en, .pr-page .tr-pl .wp-en, .pr-page .tr-st-plat .wp-en {
+  font-family: var(--f-dt-en, var(--f-en, sans-serif));
+}
+
+#a4 .f-memo, #a4 .f-memo textarea, #a4 .f-todo, #a4 .f-todo input, #a4 .ds textarea,
+.pr-page .f-memo, .pr-page .f-memo textarea, .pr-page .f-todo, .pr-page .f-todo input, .pr-page .ds textarea {
+  font-family: var(--f-ft-jp, var(--f-jp, sans-serif));
+}
+#a4 .f-memo .wp-en, #a4 .f-todo .wp-en,
+.pr-page .f-memo .wp-en, .pr-page .f-todo .wp-en {
+  font-family: var(--f-ft-en, var(--f-en, sans-serif));
+}
+</style>
+<script>
+window.__wpStart = 'JsRenderV56';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(id){
+  return document.getElementById(id);
+}
+
+WP.SYS_JP_STACK = WP.SYS_JP_STACK || 'system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif';
+WP.SYS_EN_STACK = WP.SYS_EN_STACK || 'system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+/* Generic CSS keywords and built-in OS font aliases */
+var GENERIC_RE = /^(?:sans-serif|serif|monospace|cursive|fantasy|system-ui|-apple-system|BlinkMacSystemFont|ui-sans-serif|ui-serif|ui-monospace|ui-rounded|inherit|initial)$/i;
+var OS_FONT_RE = /^(?:system|system-ui|-apple-system|BlinkMacSystemFont|SF Pro|SF Mono|Hiragino|ヒラギノ|Yu ?Gothic|Yu ?Mincho|游ゴシック|游明朝|Meiryo|メイリオ|MS P?Gothic|MS P?Mincho|Helvetica|Arial|Times New Roman|Georgia|Verdana|Tahoma|Trebuchet MS|Courier New|Segoe UI|sans-serif|serif|monospace|cursive|fantasy|ui-)/i;
+
+var OS_ALIAS_STACKS = {
+  'hiragino':       '"Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif',
+  'hiragino-g':     '"Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif',
+  'hiragino-m':     '"Hiragino Mincho ProN", "Yu Mincho", serif',
+  'hiragino-maru':  '"Hiragino Maru Gothic ProN", "Rounded Mplus 1c", sans-serif',
+  'yugothic':       '"Yu Gothic", "YuGothic", "Hiragino Sans", sans-serif',
+  'yumincho':       '"Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif',
+  'meiryo':         '"Meiryo", "Hiragino Sans", sans-serif',
+  'os-gothic':      '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif',
+  'os-mincho':      '"Hiragino Mincho ProN", "Yu Mincho", "MS PMincho", serif',
+  'os-maru':        '"Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif',
+  'os-mono':        'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+  'sans':           '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif',
+  'serif':          '"Hiragino Mincho ProN", "Yu Mincho", Georgia, serif',
+  'mono':           'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+  'rounded':        'ui-rounded, "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", sans-serif'
+};
+
+/* Verified Google Fonts CSS2 weight specs (prevents HTTP 400 on single-weight fonts) */
+var GFONT_WEIGHTS = {
+  'Noto Sans JP':        '400;500;700;900',
+  'Noto Serif JP':       '400;600;700;900',
+  'BIZ UDPGothic':       '400;700',
+  'BIZ UDPMincho':       '400;700',
+  'BIZ UDGothic':        '400;700',
+  'BIZ UDMincho':        '400;700',
+  'M PLUS 1p':           '400;500;700;800',
+  'M PLUS 1':            '400;500;700;800',
+  'M PLUS 2':            '400;500;700;800',
+  'M PLUS Rounded 1c':   '400;500;700;800',
+  'Zen Kaku Gothic New': '400;500;700;900',
+  'Zen Kaku Gothic Antique': '400;500;700;900',
+  'Zen Maru Gothic':     '400;500;700;900',
+  'Zen Old Mincho':      '400;600;700;900',
+  'Shippori Mincho':     '400;600;700;800',
+  'Shippori Mincho B1':  '400;600;700;800',
+  'IBM Plex Sans JP':    '400;500;600;700',
+  'Klee One':            '400;600',
+  'Kaisei Opti':         '400;500;700',
+  'Kaisei Decol':        '400;500;700',
+  'Kaisei Tokumin':      '400;500;700;800',
+  'Kaisei HarunoUmi':    '400;500;700',
+  'Kiwi Maru':           '300;400;500',
+  'Murecho':             '400;500;700;800',
+  'Inter':               '400;500;600;700;800',
+  'Roboto':              '400;500;700;900',
+  'Roboto Condensed':    '400;600;700',
+  'Roboto Mono':         '400;500;600;700',
+  'Open Sans':           '400;600;700;800',
+  'Lato':                '400;700;900',
+  'Montserrat':          '400;500;600;700;800',
+  'Poppins':             '400;500;600;700;800',
+  'Oswald':              '400;500;600;700',
+  'Barlow Condensed':    '400;500;600;700',
+  'Barlow':              '400;500;600;700',
+  'JetBrains Mono':      '400;500;600;700;800',
+  'Fira Code':           '400;500;600;700',
+  'Source Code Pro':     '400;500;600;700',
+  'IBM Plex Mono':       '400;500;600;700',
+  'IBM Plex Sans':       '400;500;600;700',
+  'Playfair Display':    '400;600;700;800',
+  'Merriweather':        '400;700;900',
+  'Lora':                '400;600;700',
+  'DM Sans':             '400;500;700',
+  'Plus Jakarta Sans':   '400;500;600;700;800',
+  'Outfit':              '400;500;600;700;800',
+  'Space Grotesk':       '400;500;600;700',
+  'Manrope':             '400;500;600;700;800',
+  'Nunito':              '400;600;700;800',
+  'Quicksand':           '400;500;600;700',
+  'Work Sans':           '400;500;600;700',
+  'Archivo Narrow':      '400;600;700',
+  'Source Sans 3':       '400;600;700',
+  'Ubuntu':              '400;500;700',
+  'Inconsolata':         '400;600;700',
+  'PT Sans':             '400;700',
+  'PT Serif':            '400;700',
+  'EB Garamond':         '400;600;700',
+  'Cormorant Garamond':  '400;600;700',
+  'Libre Baskerville':   '400;700',
+  'Rubik':               '400;500;600;700',
+  'Jost':                '400;500;600;700',
+  'Figtree':             '400;500;600;700;800'
+};
+
+var loadedGFontsV56 = {};
+
+function looksLikeGFontSpec(s){
+  if(!s) return false;
+  var t = String(s).trim();
+  return /^https?:\/\//i.test(t) || /:wght@|:ital/i.test(t) || (t.indexOf('+') !== -1 && t.indexOf(',') === -1);
+}
+
+function looksLikeCssStack(s){
+  if(!s) return false;
+  var t = String(s).trim();
+  return t.indexOf(',') !== -1 || /['"]/.test(t) || GENERIC_RE.test(t);
+}
+
+function firstFamilyFromStack(stack){
+  var part = String(stack || '').split(',')[0] || '';
+  return part.replace(/^['"\s]+|['"\s]+$/g, '');
+}
+
+/* Search WP.JP_FONTS / WP.EN_FONTS regardless of tuple/object schema */
+function findFontEntry(fontKey, kind){
+  var lists = (kind === 'en') ? [WP.EN_FONTS, WP.JP_FONTS] : [WP.JP_FONTS, WP.EN_FONTS];
+  var target = String(fontKey || '').trim();
+  if(!target) return null;
+
+  for(var li = 0; li < lists.length; li++){
+    var arr = lists[li];
+    if(!Array.isArray(arr)) continue;
+    for(var i = 0; i < arr.length; i++){
+      var it = arr[i];
+      if(!it) continue;
+      if(Array.isArray(it)){
+        if(String(it[0] || '') === target){
+          var css = '', gf = '';
+          if(it[2]){
+            if(looksLikeGFontSpec(it[2])) gf = String(it[2]);
+            else css = String(it[2]);
+          }
+          if(it[3]){
+            if(looksLikeGFontSpec(it[3])) gf = String(it[3]);
+            else if(!css) css = String(it[3]);
+          }
+          return { key: String(it[0]), label: String(it[1] || ''), css: css, gf: gf };
+        }
+      } else if(typeof it === 'object'){
+        var k = String(it.id || it.key || it.val || it.value || it.name || '');
+        if(k === target){
+          return {
+            key: k,
+            label: String(it.label || it.name || ''),
+            css: String(it.css || it.stack || it.family || ''),
+            gf: String(it.gf || it.gfont || it.google || it.url || '')
+          };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/* Reliable Google Fonts CSS2 Loader with Automatic Fallback on Weight Error */
+WP.ensureGFontV56 = function(familyName, explicitSpec){
+  var fam = String(familyName || '').replace(/^['"\s]+|['"\s]+$/g, '');
+  if(!fam && !explicitSpec) return;
+  if(fam && OS_FONT_RE.test(fam) && !explicitSpec) return;
+
+  var cacheKey = explicitSpec ? ('spec:' + explicitSpec) : ('fam:' + fam);
+  if(loadedGFontsV56[cacheKey]) return;
+  loadedGFontsV56[cacheKey] = true;
+
+  var url = '';
+  if(explicitSpec && /^https?:\/\//i.test(explicitSpec)){
+    url = explicitSpec;
+  } else if(explicitSpec && looksLikeGFontSpec(explicitSpec)){
+    url = 'https://fonts.googleapis.com/css2?family=' + explicitSpec.replace(/\s+/g, '+') + '&display=swap';
+  } else {
+    var w = GFONT_WEIGHTS[fam];
+    var enc = encodeURIComponent(fam).replace(/%20/g, '+');
+    url = w
+      ? ('https://fonts.googleapis.com/css2?family=' + enc + ':wght@' + w + '&display=swap')
+      : ('https://fonts.googleapis.com/css2?family=' + enc + '&display=swap');
+  }
+
+  /* Avoid duplicate <link> if already present */
+  var existing = document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis.com"]');
+  for(var i = 0; i < existing.length; i++){
+    if(existing[i].href === url) return;
+  }
+
+  var link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = url;
+  link.setAttribute('data-wp-gfont', fam || cacheKey);
+
+  link.onload = function(){
+    var a4 = getEl('a4');
+    if(a4){
+      if(typeof WP.fitCondensedText === 'function'){
+        try { WP.fitCondensedText(a4); } catch(e){}
+      }
+      if(typeof WP.positionAttachedTransits === 'function'){
+        try { WP.positionAttachedTransits(a4); } catch(e){}
+      }
+    }
+  };
+
+  /* If requested weights returned 400, retry once with plain family name (default weight) */
+  link.onerror = function(){
+    if(fam && url.indexOf(':wght@') !== -1){
+      var fallbackUrl = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(fam).replace(/%20/g, '+') + '&display=swap';
+      var retry = document.createElement('link');
+      retry.rel = 'stylesheet';
+      retry.href = fallbackUrl;
+      retry.setAttribute('data-wp-gfont', fam);
+      retry.onload = link.onload;
+      document.head.appendChild(retry);
+    }
+  };
+
+  document.head.appendChild(link);
+};
+
+/* Keep WP.loadGFont wired to the reliable loader as well */
+var origLoadGFontV56 = WP.loadGFont;
+WP.loadGFont = function(fontKey){
+  var ent = findFontEntry(fontKey, 'jp');
+  var fam = ent ? firstFamilyFromStack(ent.css || ent.key) : firstFamilyFromStack(fontKey);
+  WP.ensureGFontV56(fam, ent ? ent.gf : '');
+  if(typeof origLoadGFontV56 === 'function'){
+    try { origLoadGFontV56(fontKey); } catch(e){}
+  }
+};
+
+function isSystemKey(k){
+  var s = String(k || '').trim().toLowerCase();
+  return !s || s === 'system' || s === 'system-ui' || s === 'default';
+}
+
+/* Smart Single Font Stack Resolver (Handles Keys, Aliases, CSS Stacks & Google Fonts) */
+WP.resolveSingleFontStack = function(fontKey, kind, localFont){
+  var fb = (kind === 'en') ? WP.SYS_EN_STACK : WP.SYS_JP_STACK;
+  var prefix = (localFont && String(localFont).trim())
+    ? ('"' + String(localFont).trim().replace(/"/g, '') + '", ')
+    : '';
+
+  if(isSystemKey(fontKey)){
+    return prefix + fb;
+  }
+
+  var raw = String(fontKey).trim();
+  var lower = raw.toLowerCase();
+
+  /* 1. Built-in OS / Generic Alias */
+  if(OS_ALIAS_STACKS[lower]){
+    return prefix + OS_ALIAS_STACKS[lower];
+  }
+
+  /* 2. Lookup in WP.JP_FONTS / WP.EN_FONTS */
+  var entry = findFontEntry(raw, kind);
+  if(entry){
+    if(entry.css){
+      var famFromCss = firstFamilyFromStack(entry.css);
+      if(entry.gf || (famFromCss && !OS_FONT_RE.test(famFromCss))){
+        WP.ensureGFontV56(famFromCss, entry.gf);
+      }
+      if(looksLikeCssStack(entry.css)){
+        return prefix + entry.css;
+      }
+      return prefix + '"' + entry.css.replace(/^['"]+|['"]+$/g, '') + '", ' + fb;
+    }
+    if(entry.gf){
+      var famFromGf = entry.gf.split(':')[0].replace(/\+/g, ' ').trim();
+      WP.ensureGFontV56(famFromGf, entry.gf);
+      return prefix + '"' + famFromGf + '", ' + fb;
+    }
+  }
+
+  /* 3. Already a CSS Font Stack (Contains Comma or Generic Keyword) */
+  if(looksLikeCssStack(raw)){
+    var primaryFam = firstFamilyFromStack(raw);
+    if(primaryFam && !OS_FONT_RE.test(primaryFam)){
+      WP.ensureGFontV56(primaryFam, '');
+    }
+    return prefix + raw;
+  }
+
+  /* 4. Direct Font Family Name (e.g. "Shippori Mincho", "Inter", "Noto Sans JP") */
+  var clean = raw.replace(/^['"]+|['"]+$/g, '');
+  if(GENERIC_RE.test(clean)){
+    return prefix + clean;
+  }
+  if(!OS_FONT_RE.test(clean)){
+    WP.ensureGFontV56(clean, '');
+  }
+  return prefix + '"' + clean + '", ' + fb;
+};
+
+WP.buildFontCss = function(en, jp, local){
+  return WP.resolveSingleFontStack(jp, 'jp', local);
+};
+
+/* Compute All Base + 6-Slot JP & EN Font Stacks from State */
+function computeFontVars(state){
+  var S = state || WP.S || {};
+  var g = S.d || {};
+  var baseJpKey = (g.fJp !== undefined && g.fJp !== '') ? g.fJp : (g.fBase || 'system');
+  var baseEnKey = (g.fEn !== undefined && g.fEn !== '') ? g.fEn : 'system';
+  var localF = g.fLocal || '';
+
+  var baseJp = WP.resolveSingleFontStack(baseJpKey, 'jp', localF);
+  var baseEn = WP.resolveSingleFontStack(baseEnKey, 'en', localF);
+
+  var vars = {
+    '--f-jp': baseJp,
+    '--f-en': baseEn
+  };
+
+  var slotMap = [
+    ['hd', 'fHd'],
+    ['dw', 'fDw'],
+    ['ax', 'fAx'],
+    ['tt', 'fTt'],
+    ['dt', 'fDt'],
+    ['ft', 'fFt']
+  ];
+
+  for(var i = 0; i < slotMap.length; i++){
+    var k = slotMap[i][0];
+    var flatKey = slotMap[i][1];
+    var sl = (g.slots && g.slots[k]) ? g.slots[k] : {};
+    var jpKey = sl.jp || sl.fJp || g[flatKey + 'Jp'] || g[flatKey] || sl.font || sl.f || '';
+    var enKey = sl.en || sl.fEn || g[flatKey + 'En'] || '';
+
+    var jpStack = jpKey ? WP.resolveSingleFontStack(jpKey, 'jp', localF) : baseJp;
+    var enStack = enKey ? WP.resolveSingleFontStack(enKey, 'en', localF) : baseEn;
+
+    vars['--f-' + k] = jpStack;
+    vars['--f-' + k + '-jp'] = jpStack;
+    vars['--f-' + k + '-en'] = enStack;
+  }
+  return { baseJp: baseJp, baseEn: baseEn, vars: vars };
+}
+
+/* Directly Write CSS Variables & Font-Family onto #a4 (or .pr-page) */
+WP.applyV56Fonts = function(root, state){
+  var elRoot = root || getEl('a4');
+  if(!elRoot) return;
+  var computed = computeFontVars(state || WP.S);
+  var vars = computed.vars;
+  Object.keys(vars).forEach(function(prop){
+    elRoot.style.setProperty(prop, vars[prop]);
+  });
+  elRoot.style.fontFamily = computed.baseJp;
+};
+
+/* Hook buildSheetModel */
+var origBuildSheetModelV56 = WP.buildSheetModel;
+if(typeof origBuildSheetModelV56 === 'function'){
+  WP.buildSheetModel = function(){
+    var m = origBuildSheetModelV56.apply(this, arguments);
+    if(!m) return m;
+    var computed = computeFontVars(WP.S);
+    m.baseF = computed.baseJp;
+    m.vars = m.vars || {};
+    Object.keys(computed.vars).forEach(function(prop){
+      m.vars[prop] = computed.vars[prop];
+    });
+    return m;
+  };
+}
+
+/* Hook renderSheet: Guarantee CSS Variables Are Set Directly on #a4 Every Render */
+var origRenderSheetV56 = WP.renderSheet;
+if(typeof origRenderSheetV56 === 'function'){
+  WP.renderSheet = function(){
+    var res = origRenderSheetV56.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4){
+      WP.applyV56Fonts(a4, WP.S);
+    }
+    return res;
+  };
+}
+
+/* Hook renderPreviews so #fontMixPrev Always Triggers Font Loading & Accurate Display */
+var origRenderPreviewsV56 = WP.renderPreviews;
+if(typeof origRenderPreviewsV56 === 'function'){
+  WP.renderPreviews = function(){
+    if(WP.S && WP.S.d){
+      computeFontVars(WP.S);
+    }
+    return origRenderPreviewsV56.apply(this, arguments);
+  };
+}
+
+/* Hook buildPrintDocument: Embed Active Google Fonts <link>s & Font CSS Variables into Print/PDF */
+var origBuildPrintDocV56 = WP.buildPrintDocument;
+if(typeof origBuildPrintDocV56 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    var computed = computeFontVars(WP.S);
+    var out = origBuildPrintDocV56.apply(this, arguments);
+    if(!out || !out.doc) return out;
+
+    var v56StyleEl = getEl('wp-v56-font-style');
+    var v56Css = v56StyleEl ? v56StyleEl.textContent : '';
+
+    /* Collect all Google Fonts stylesheet links active in main document */
+    var gfLinksHtml = '';
+    var seenHref = {};
+    document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis.com"]').forEach(function(lk){
+      if(!lk.href || seenHref[lk.href]) return;
+      if(out.doc.indexOf(lk.href) !== -1) return;
+      seenHref[lk.href] = true;
+      gfLinksHtml += '<link rel="stylesheet" href="' + lk.href.replace(/"/g, '&quot;') + '">';
+    });
+
+    /* Inline CSS variable declarations directly onto .pr-page & #a4 */
+    var varLines = Object.keys(computed.vars).map(function(k){
+      return k + ':' + computed.vars[k] + ';';
+    }).join('');
+    var varCss = '.pr-page, #a4 { ' + varLines + ' font-family:' + computed.baseJp + '; }';
+
+    out.doc = out.doc.replace('</head>', gfLinksHtml + '<style>' + v56Css + '\n' + varCss + '</style></head>');
+    return out;
+  };
+}
+
+/* Re-apply on DOMContentLoaded after initial state load */
+document.addEventListener('DOMContentLoaded', function(){
+  setTimeout(function(){
+    var a4 = getEl('a4');
+    if(a4 && WP.S) WP.applyV56Fonts(a4, WP.S);
+  }, 60);
+});
+})();
+window.__wpDone = 'JsRenderV56';
+</script>

@@ -1,0 +1,40 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+WP.isDualMiniCal = function(val){
+  return val === true || val === 1 || val === '1' || val === 'true';
+};
+
+function buildSingleMiniCal(y, m, vds){
+  var S = WP.S, ws = +S.v.ws || 0;
+  var dows = WP.getDowList ? WP.getDowList(S.v) : WP.DOW;
+  var fd = (new Date(y, m, 1).getDay() - ws + 7) % 7;
+  var dim = new Date(y, m + 1, 0).getDate();
+  var vs = new Set(vds.map(WP.ymd)), tod = WP.ymd(new Date());
+  var headTxt = WP.fmtMonthHeadV42 ? WP.fmtMonthHeadV42(y, m + 1) : (y + '年' + (m + 1) + '月');
+  var h = '<div class="mcal"><div class="mcal-h">' + WP.esc(headTxt) + '</div><div class="mcal-g">';
+  for(var i = 0; i < 7; i++){
+    var dw = (ws + i) % 7;
+    var shortDw = String(dows[dw] || '').replace(/[()]/g, '').slice(0, 2);
+    h += '<div style="font-weight:800;opacity:.65;color:' + (dw===0?'#be123c':dw===6?'#1d4ed8':'inherit') + ';">' + WP.esc(shortDw) + '</div>';
+  }
+  for(var j = 0; j < fd; j++) h += '<div></div>';
+  for(var da = 1; da <= dim; da++){
+    var dt = new Date(y, m, da), ys = WP.ymd(dt), dw = dt.getDay(), hl = S.v.hol && WP.getHol(ys);
+    h += '<div class="mcal-d ' + (vs.has(ys)?'iw':'') + ' ' + (ys===tod?'tod':'') + ' ' + (hl?'hol':dw===0?'sun':dw===6?'sat':'') + '">' + da + '</div>';
+  }
+  return h + '</div></div>';
+}
+
+WP.miniCal = function(vds){
+  var S = WP.S, a = WP.pYmd(S.anchor), y = a.getFullYear(), m = a.getMonth();
+  if(WP.isDualMiniCal(S.v.mCalDual)){
+    var ny = m === 11 ? y + 1 : y, nm = (m + 1) % 12;
+    return '<div class="mcal-pair">' + buildSingleMiniCal(y, m, vds) + buildSingleMiniCal(ny, nm, vds) + '</div>';
+  }
+  return buildSingleMiniCal(y, m, vds);
+};
+})();
+</script>

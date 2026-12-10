@@ -1,0 +1,836 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+/* =========================================================
+   1. Improved Pedestrian Pictogram SVG & Walk Time Order (v44)
+   ========================================================= */
+var WALK_SVG_V45 = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#475569" aria-hidden="true">' +
+  '<circle cx="13.5" cy="4.2" r="2.1"/>' +
+  '<path d="M13.2 7.4c-.9-.2-1.9.1-2.5.8L7.5 11.4c-.4.4-.4 1 0 1.4.4.4 1 .4 1.4 0l2-2-.9 4.1-3.1 4.8c-.3.5-.2 1.1.3 1.4.5.3 1.1.2 1.4-.3l3.3-5.1 2.2 2.2.8 3.2c.1.5.7.9 1.2.7.5-.1.9-.7.7-1.2l-.9-3.7c-.1-.3-.2-.5-.4-.7l-1.9-1.9.7-3.2 1.4 1.2c.2.2.5.3.8.3h2.1c.6 0 1-.4 1-1s-.4-1-1-1h-1.7l-2.3-2.1c-.4-.4-.9-.6-1.4-.7z"/>' +
+'</svg>';
+
+var origRenderLineIcon = WP.renderFlatLineIcon;
+WP.renderFlatLineIcon = function(leg){
+  if(leg && (leg.w || leg.s === 'walk')) return WALK_SVG_V45;
+  return origRenderLineIcon ? origRenderLineIcon(leg) : '';
+};
+
+var origRenderTransitV43 = WP.renderTransitCard;
+WP.renderTransitCard = function(ev, inGridStyle){
+  var html = origRenderTransitV43(ev, inGridStyle);
+  var tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  var card = tmp.firstElementChild;
+  if(!card) return html;
+
+  /* Place .tr-walk-min BELOW the line (.tr-leg-bar / .tr-leg-arrow-wrap) in horizontal layouts */
+  card.querySelectorAll('.tr-chain .tr-leg').forEach(function(legEl){
+    var wEl = legEl.querySelector('.tr-walk-min');
+    var barEl = legEl.querySelector('.tr-leg-bar, .tr-leg-arrow-wrap');
+    if(wEl && barEl && barEl.parentNode === legEl){
+      legEl.insertBefore(wEl, barEl.nextSibling);
+    }
+  });
+
+  if(ev){
+    card.dataset.trs = String(WP.pTm(ev.s));
+    card.dataset.tre = String(Math.max(WP.pTm(ev.s) + 15, WP.pTm(ev.e)));
+    var ov = (ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+    if(ov.attach) card.dataset.trAttach = ov.attach;
+  }
+  return tmp.innerHTML;
+};
+
+/* =========================================================
+   2. Relative Transit-to-Event Attachment Layout (v44)
+   ========================================================= */
+var origLayoutOvl = WP.layoutOvl;
+WP.layoutOvl = function(items){
+  var v = (WP.S && WP.S.v) || {};
+  var mode = v.trAttachMode || 'auto';
+  if(mode === 'off' || !Array.isArray(items) || !items.length){
+    return origLayoutOvl(items);
+  }
+  var norm = [], trans = [];
+  items.forEach(function(it){
+    var ev = it && it.ev;
+    var ovAttach = (ev && ev.trOv && ev.trOv.attach) || '';
+    var effMode = ovAttach || mode;
+    if(ev && ev.type === 'transit' && effMode !== 'off') trans.push(it);
+    else norm.push(it);
+  });
+  var out = origLayoutOvl(norm);
+  trans.forEach(function(it){
+    out.push(Object.assign({}, it, { l:'1px', w:'calc(100% - 2px)' }));
+  });
+  return out;
+};
+
+WP.positionAttachedTransits = function(root, opts){
+  var elRoot = root || document;
+  var v = (opts && opts.v) || (WP.S && WP.S.v) || {};
+  var globalMode = v.trAttachMode || 'auto';
+  var gap = v.trAttachGap != null ? Number(v.trAttachGap) : 2;
+  var showMark = (v.trAttachMark !== false);
+  var allowTight = (v.trAttachTight !== false);
+
+  elRoot.querySelectorAll('.dc').forEach(function(dc){
+    var colH = dc.clientHeight;
+    if(!colH || colH < 20) return;
+    var sm = parseFloat(dc.dataset.sm) || 420;
+    var tm = parseFloat(dc.dataset.tm) || 840;
+
+    var evRects = Array.from(dc.querySelectorAll(':scope > .ev[data-eid]')).map(function(el){
+      var top = el.offsetTop, h = el.offsetHeight;
+      return { el:el, top:top, bottom:top + h };
+    }).sort(function(a, b){ return a.top - b.top; });
+
+    var trEls = Array.from(dc.querySelectorAll(':scope > .tr-card.in-grid[data-eid]'));
+    if(!trEls.length) return;
+
+    var trItems = trEls.map(function(el){
+      var trs = parseFloat(el.dataset.trs), tre = parseFloat(el.dataset.tre);
+      var origS = !isNaN(trs) ? ((Math.max(trs, sm) - sm) / tm) * colH : el.offsetTop;
+      var origE = !isNaN(tre) ? ((Math.min(tre, sm + tm) - sm) / tm) * colH : (origS + 16);
+      var mode = el.dataset.trAttach || globalMode;
+      return { el:el, origS:origS, origE:origE, mode:mode };
+    }).sort(function(a, b){ return a.origS - b.origS; });
+
+    var placedTrs = [];
+
+    trItems.forEach(function(item){
+      var el = item.el, mode = item.mode;
+      el.classList.remove('att-before-next', 'att-after-prev', 'tr-att-mark', 'tr-attach-tight');
+      if(mode === 'off') return;
+
+      var h = el.offsetHeight || 40;
+      var tol = 10;
+      var prevEv = null, nextEv = null;
+      for(var i = 0; i < evRects.length; i++){
+        var r = evRects[i];
+        if(r.bottom <= item.origS + tol) prevEv = r;
+        if(!nextEv && r.top >= item.origE - tol) nextEv = r;
+      }
+      if(!nextEv){
+        for(var j = 0; j < evRects.length; j++){
+          if(evRects[j].top >= item.origS && evRects[j].top < item.origE){ nextEv = evRects[j]; break; }
+        }
+      }
+      if(!prevEv){
+        for(var k = evRects.length - 1; k >= 0; k--){
+          if(evRects[k].bottom > item.origS && evRects[k].bottom <= item.origE){ prevEv = evRects[k]; break; }
+        }
+      }
+
+      var dir = '';
+      if(mode === 'before-next'){
+        dir = nextEv ? 'before-next' : (prevEv ? 'after-prev' : '');
+      } else if(mode === 'after-prev'){
+        dir = prevEv ? 'after-prev' : (nextEv ? 'before-next' : '');
+      } else {
+        var dNext = nextEv ? Math.max(0, nextEv.top - item.origE) : Infinity;
+        var dPrev = prevEv ? Math.max(0, item.origS - prevEv.bottom) : Infinity;
+        var hitsNext = !!(nextEv && (item.origS + h + gap > nextEv.top));
+        var hitsPrev = !!(prevEv && (item.origS < prevEv.bottom + gap));
+        if(nextEv && (hitsNext || dNext <= dPrev)) dir = 'before-next';
+        else if(prevEv && (hitsPrev || dPrev < dNext)) dir = 'after-prev';
+      }
+
+      var newTop = item.origS;
+      var lowerBound = prevEv ? (prevEv.bottom + gap) : 1;
+      var upperBound = nextEv ? (nextEv.top - gap) : (colH - 1);
+
+      if(allowTight && prevEv && nextEv && (upperBound - lowerBound) < h){
+        el.classList.add('tr-attach-tight');
+        h = el.offsetHeight || h;
+      }
+
+      if(dir === 'before-next' && nextEv){
+        newTop = nextEv.top - h - gap;
+        if(prevEv && newTop < lowerBound) newTop = Math.max(lowerBound, Math.min(newTop, upperBound - h));
+      } else if(dir === 'after-prev' && prevEv){
+        newTop = prevEv.bottom + gap;
+        if(nextEv && newTop + h > upperBound) newTop = Math.max(lowerBound, upperBound - h);
+      }
+
+      placedTrs.forEach(function(pt){
+        if(newTop < pt.bottom + gap && newTop + h > pt.top - gap){
+          if(dir === 'before-next' && nextEv){
+            var above = pt.top - h - gap;
+            newTop = (above >= 1) ? above : (pt.bottom + gap);
+          } else {
+            newTop = pt.bottom + gap;
+          }
+        }
+      });
+
+      if(newTop < 1) newTop = 1;
+      if(newTop + h > colH - 1 && colH - h - 1 >= 1) newTop = colH - h - 1;
+
+      el.style.top = Math.round(newTop) + 'px';
+      if(dir){
+        el.classList.add(dir === 'before-next' ? 'att-before-next' : 'att-after-prev');
+        if(showMark) el.classList.add('tr-att-mark');
+      }
+      placedTrs.push({ top:newTop, bottom:newTop + h });
+    });
+  });
+};
+
+/* =========================================================
+   3. Helper: Resolve Effective Week Number Position & All Terms in Week
+   ========================================================= */
+WP.getEffectiveWnPos = function(){
+  var v = (WP.S && WP.S.v) || {};
+  if(v.wnPos) return v.wnPos;
+  return v.wn === false ? 'none' : 'header';
+};
+
+WP.getTermsInDates = function(ds){
+  var out = [], seen = {};
+  (ds || []).forEach(function(d){
+    var t = WP.getActiveTerm(WP.ymd(d));
+    if(t && !seen[t.id]){
+      seen[t.id] = true;
+      out.push(t);
+    }
+  });
+  if(!out.length && WP.S && WP.S.terms && WP.S.terms[0]) out.push(WP.S.terms[0]);
+  return out;
+};
+
+/* =========================================================
+   4. Mini Calendar (Single or Dual Month)
+   ========================================================= */
+function buildSingleMiniCalHtml(y, m, vds){
+  var S = WP.S, ws = +S.v.ws || 0;
+  var dows = WP.getDowList ? WP.getDowList(S.v) : WP.DOW;
+  var fd = (new Date(y, m, 1).getDay() - ws + 7) % 7;
+  var dim = new Date(y, m + 1, 0).getDate();
+  var vs = new Set(vds.map(WP.ymd)), tod = WP.ymd(new Date());
+  var headTxt = WP.fmtMonthHeadV42 ? WP.fmtMonthHeadV42(y, m + 1) : (y + '年' + (m + 1) + '月');
+  var h = '<div class="mcal"><div class="mcal-h">' + WP.esc(headTxt) + '</div><div class="mcal-g">';
+  for(var i = 0; i < 7; i++){
+    var dw = (ws + i) % 7;
+    var shortDw = String(dows[dw] || '').replace(/[()]/g, '').slice(0, 2);
+    h += '<div style="font-weight:800;opacity:.65;color:' + (dw===0?'#be123c':dw===6?'#1d4ed8':'inherit') + ';">' + WP.esc(shortDw) + '</div>';
+  }
+  for(var j = 0; j < fd; j++) h += '<div></div>';
+  for(var da = 1; da <= dim; da++){
+    var dt = new Date(y, m, da), ys = WP.ymd(dt), dw = dt.getDay(), hl = S.v.hol && WP.getHol(ys);
+    h += '<div class="mcal-d ' + (vs.has(ys)?'iw':'') + ' ' + (ys===tod?'tod':'') + ' ' + (hl?'hol':dw===0?'sun':dw===6?'sat':'') + '">' + da + '</div>';
+  }
+  return h + '</div></div>';
+}
+
+WP.miniCal = function(vds){
+  var S = WP.S, a = WP.pYmd(S.anchor), y = a.getFullYear(), m = a.getMonth();
+  if(S.v.mCalDual){
+    var ny = m === 11 ? y + 1 : y, nm = (m + 1) % 12;
+    return '<div class="mcal-pair">' + buildSingleMiniCalHtml(y, m, vds) + buildSingleMiniCalHtml(ny, nm, vds) + '</div>';
+  }
+  return buildSingleMiniCalHtml(y, m, vds);
+};
+
+/* =========================================================
+   5. Fixed & Upgraded Hybrid TimeGrid + Period Lane (v45)
+   ========================================================= */
+function formatLaneText(pr, fmt, isCompact, isMid){
+  if(fmt === 'none') return '';
+  if(isCompact){
+    if(fmt === 'tm') return '<div style="font-weight:700;">' + pr.s + '</div>';
+    return '<div style="font-weight:800;white-space:nowrap;">' + WP.esc(pr.l) + '</div>';
+  }
+  if(isMid){
+    if(fmt === 'lbl') return '<div style="font-weight:800;">' + WP.esc(pr.l) + '</div>';
+    if(fmt === 'tm') return '<div style="font-size:7.2px;font-weight:700;">' + pr.s + '–' + pr.e + '</div>';
+    if(fmt === 'lbl-s') return '<div style="font-weight:800;">' + WP.esc(pr.l) + '</div><div style="font-size:7px;opacity:.85;">' + pr.s + '</div>';
+    return '<div style="font-weight:800;">' + WP.esc(pr.l) + '</div><div style="font-size:6.8px;opacity:.85;white-space:nowrap;">' + pr.s + '–' + pr.e + '</div>';
+  }
+  if(fmt === 'lbl') return '<div style="font-weight:800;">' + WP.esc(pr.l) + '</div>';
+  if(fmt === 'tm') return '<div style="font-size:7.5px;font-weight:700;">' + pr.s + '<br>' + pr.e + '</div>';
+  if(fmt === 'lbl-s') return '<div style="font-weight:800;">' + WP.esc(pr.l) + '</div><div style="font-size:7.5px;opacity:.85;">' + pr.s + '</div>';
+  return '<div style="font-weight:800;">' + WP.esc(pr.l) + '</div><div style="font-size:7.2px;opacity:.85;">' + pr.s + '<br>' + pr.e + '</div>';
+}
+
+WP.rTimeGrid = function(ds, evs, term){
+  var S = WP.S, v = S.v, tod = WP.ymd(new Date()), sMin = +v.sh * 60, eMin = Math.max(sMin + 60, +v.eh * 60), tot = eMin - sMin, by = {};
+  ds.forEach(function(d){ by[WP.ymd(d)] = {ad:[], tr:[], er:[], lt:[], mn:[]}; });
+  var hAd = false, hTr = false, hEr = false, hLt = false;
+
+  evs.forEach(function(ev){
+    var b = by[ev.date]; if(!b) return;
+    if(ev.all){ b.ad.push(ev); hAd = true; return; }
+    if(ev.type === 'transit'){
+      if(v.trPlace === 'dock-top' || v.trPlace === 'both'){ b.tr.push(ev); hTr = true; }
+      if(v.trPlace === 'dock-top') return;
+    }
+    var s = WP.pTm(ev.s), e = Math.max(s + 15, WP.pTm(ev.e));
+    if(e <= sMin){ b.er.push({ev:ev, rs:s, re:e}); hEr = true; }
+    else if(s >= eMin){ b.lt.push({ev:ev, rs:s, re:e}); hLt = true; }
+    else b.mn.push({ev:ev, s:Math.max(s, sMin), e:Math.min(e, eMin), rs:s, re:e});
+  });
+
+  var weekTerms = WP.getTermsInDates(ds);
+  var primaryTerm = weekTerms[0] || term;
+  var hasAxL = (v.axPos === 'left' || v.axPos === 'both');
+  var hasAxR = (v.axPos === 'right' || v.axPos === 'both');
+  var hasLane = (v.tt === 'overlay' && v.hybLane && primaryTerm && primaryTerm.periods && primaryTerm.periods.length);
+  var laneL = hasLane && v.hybLanePos === 'left';
+  var laneR = hasLane && v.hybLanePos === 'right';
+  var lw = (Number(v.hybLaneW) || 54) + 'px', cols = [];
+
+  if(hasAxL) cols.push('42px');
+  if(laneL) cols.push(lw);
+  ds.forEach(function(d){ cols.push((d.getDay()===0 || d.getDay()===6) ? ((v.wkC || 1) + 'fr') : '1fr'); });
+  if(laneR) cols.push(lw);
+  if(hasAxR) cols.push('42px');
+
+  /* Clean Right-Border Removal on Last Column to Prevent Double Borders */
+  var lastIsDay = (!laneR && !hasAxR);
+  var lastIsLaneR = (laneR && !hasAxR);
+  var lastIsAxR = hasAxR;
+
+  var wnPos = WP.getEffectiveWnPos();
+  var showCornerWn = (wnPos === 'corner' || wnPos === 'both');
+  var showHolRow = !!(v.hol && v.holNm && ds.some(function(d){ return !!WP.getHol(WP.ymd(d)); }));
+
+  /* Header Row */
+  var h = '<div class="cg" style="--cols:' + cols.join(' ') + ';"><div class="gr">';
+  if(hasAxL) h += '<div class="cc">' + (showCornerWn ? WP.wnNum(ds[0]) : '時間') + '</div>';
+  if(laneL) h += '<div class="cc">' + (!hasAxL && showCornerWn ? WP.wnNum(ds[0]) : '時限') + '</div>';
+  ds.forEach(function(d, idx){
+    var ys = WP.ymd(d), dw = d.getDay(), hl = v.hol ? WP.getHol(ys) : '', bg = hl ? 'hol' : dw===0 ? 'sun' : dw===6 ? 'sat' : '';
+    var noRb = (lastIsDay && idx === ds.length - 1) ? ' no-rb' : '';
+    var inner = WP.fmtDayHeaderInnerV42
+      ? WP.fmtDayHeaderInnerV42(d, showHolRow, hl, false)
+      : ('<div class="dh-dow">' + WP.DOW[dw] + '</div><div class="dh-num">' + d.getDate() + '</div>' + (showHolRow ? '<div class="dh-hol">' + WP.esc(hl) + '</div>' : ''));
+    h += '<div class="dh ' + bg + ' ' + (ys===tod?'tod':'') + noRb + '">' + inner + '</div>';
+  });
+  if(laneR) h += '<div class="cc r-side' + (lastIsLaneR?' no-rb':'') + '">時限</div>';
+  if(hasAxR) h += '<div class="cc r-side' + (lastIsAxR?' no-rb':'') + '">' + (!hasAxL && !laneL && showCornerWn ? WP.wnNum(ds[0]) : '時間') + '</div>';
+  h += '</div>';
+
+  /* All-Day & Docked Transit Row */
+  if(hAd || hTr){
+    h += '<div class="gr">';
+    if(hasAxL) h += '<div class="cc">' + (hTr ? '移動<br>終日' : '終日') + '</div>';
+    if(laneL) h += '<div class="cc"></div>';
+    ds.forEach(function(d, idx){
+      var b = by[WP.ymd(d)];
+      var noRb = (lastIsDay && idx === ds.length - 1) ? ' no-rb' : '';
+      h += '<div class="lc' + noRb + '">' + b.ad.map(function(ev){
+        var st = WP.blkStyleObj(ev), isS = WP.bulkMode && WP.bulkSel.has(ev.id);
+        return '<div class="lch' + (isS?' bulk-sel':'') + '" data-eid="' + ev.id + '" style="' + st.css + '">' + WP.svgHatchOverlay(st.hatch) + '<span style="position:relative;z-index:1;">' + WP.esc(ev.title) + '</span></div>';
+      }).join('') + b.tr.map(function(tr){ return WP.renderTransitCard(tr, ''); }).join('') + '</div>';
+    });
+    if(laneR) h += '<div class="cc r-side' + (lastIsLaneR?' no-rb':'') + '"></div>';
+    if(hasAxR) h += '<div class="cc r-side' + (lastIsAxR?' no-rb':'') + '"></div>';
+    h += '</div>';
+  }
+
+  /* Early Out-of-Range Row */
+  if(v.ot === 'auto' && hEr){
+    h += '<div class="gr">';
+    if(hasAxL) h += '<div class="cc">〜' + WP.p2(v.sh) + ':00</div>';
+    if(laneL) h += '<div class="cc"></div>';
+    ds.forEach(function(d, idx){
+      var noRb = (lastIsDay && idx === ds.length - 1) ? ' no-rb' : '';
+      h += '<div class="lc' + noRb + '">' + by[WP.ymd(d)].er.map(function(it){
+        var st = WP.blkStyleObj(it.ev), isS = WP.bulkMode && WP.bulkSel.has(it.ev.id);
+        return '<div class="lch' + (isS?' bulk-sel':'') + '" data-eid="' + it.ev.id + '" style="' + st.css + '">' + WP.fTm(it.rs) + ' ' + WP.esc(it.ev.title) + '</div>';
+      }).join('') + '</div>';
+    });
+    if(laneR) h += '<div class="cc r-side' + (lastIsLaneR?' no-rb':'') + '"></div>';
+    if(hasAxR) h += '<div class="cc r-side' + (lastIsAxR?' no-rb':'') + '"></div>';
+    h += '</div>';
+  }
+
+  /* Time Axis Builder */
+  var axStep = Math.max(15, Number(v.axStep) || 60);
+  var buildAxis = function(r, isLast){
+    var ax = '<div class="ax' + (r ? ' r-side' : '') + (isLast ? ' no-rb' : '') + '">';
+    for(var m = sMin + axStep; m < eMin; m += axStep){
+      var isSub = (m % 60 !== 0);
+      ax += '<div class="ax-t" style="top:' + (((m - sMin) / tot) * 100) + '%;' + (isSub ? 'font-size:7.5px;opacity:.68;' : '') + '">' + WP.fTm(m) + '</div>';
+    }
+    return ax + '</div>';
+  };
+
+  /* Grid Lines */
+  var mainSt = v.glMainSt || 'solid', mainW = Number(v.glMainW) || 1;
+  var mainOp = (v.glMainOp != null ? Number(v.glMainOp) : 100) / 100;
+  var mainCol = WP.rgba(v.glMainCol || S.d.gr || '#cbd5e1', mainOp);
+  var subStep = (v.glSubStep != null) ? Number(v.glSubStep) : 30;
+  var subSt = v.glSubSt || 'dashed', subW = Number(v.glSubW) || 1;
+  var subOp = (v.glSubOp != null ? Number(v.glSubOp) : 38) / 100;
+  var subCol = WP.rgba(v.glSubCol || '#94a3b8', subOp);
+
+  var gridLinesHtml = '';
+  if(mainSt !== 'none'){
+    for(var gm = sMin + 60; gm < eMin; gm += 60){
+      gridLinesHtml += '<div class="gl" style="top:' + (((gm - sMin) / tot) * 100) + '%;border-top:' + mainW + 'px ' + mainSt + ' ' + mainCol + ';"></div>';
+    }
+  }
+  if(subStep > 0 && subStep < 60 && subSt !== 'none'){
+    for(var sm = sMin + subStep; sm < eMin; sm += subStep){
+      if(sm % 60 === 0) continue;
+      gridLinesHtml += '<div class="gl" style="top:' + (((sm - sMin) / tot) * 100) + '%;border-top:' + subW + 'px ' + subSt + ' ' + subCol + ';"></div>';
+    }
+  }
+
+  /* Off-Hours Shading */
+  var offHrsHtml = '';
+  if(v.offHrsOn){
+    var coreS = WP.pTm(v.coreStart || '09:00'), coreE = WP.pTm(v.coreEnd || '18:00');
+    if(coreS > sMin && coreS < eMin){
+      offHrsHtml += '<div class="off-hrs" style="top:0;height:' + (((coreS - sMin) / tot) * 100) + '%;"></div>';
+    }
+    if(coreE > sMin && coreE < eMin){
+      offHrsHtml += '<div class="off-hrs" style="top:' + (((coreE - sMin) / tot) * 100) + '%;bottom:0;"></div>';
+    }
+  }
+
+  /* Upgraded Dedicated Period Lane (Supports Independent Text Format, Short-Height Auto-Fit, Multi-Term) */
+  var buildPeriodLane = function(r, isLast){
+    var pl = '<div class="pl-col' + (r ? ' r-side' : '') + (isLast ? ' no-rb' : '') + '">';
+    var laneFmt = v.hybLaneFmt || (v.hybLblFmt === 'none' ? 'lbl-tm' : v.hybLblFmt) || 'lbl-tm';
+    var laneTerm = primaryTerm;
+    /* If first day is skipped (e.g. Sun/Hol) but another day in week has active term, prefer that term */
+    for(var di = 0; di < ds.length; di++){
+      var dStr = WP.ymd(ds[di]), dT = WP.getActiveTerm(dStr);
+      if(!WP.getTimetableSkipReason(dStr, ds[di].getDay(), WP.getHol(dStr), dT) && dT && dT.periods && dT.periods.length){
+        laneTerm = dT; break;
+      }
+    }
+    var ps = (laneTerm && laneTerm.periods) || [];
+    var estGridH = 540;
+    ps.forEach(function(pr, idx){
+      var psM = WP.pTm(pr.s), peM = WP.pTm(pr.e);
+      if(peM <= sMin || psM >= eMin) return;
+      var visDur = Math.min(peM, eMin) - Math.max(psM, sMin);
+      var top = ((Math.max(psM, sMin) - sMin) / tot) * 100;
+      var ht = (visDur / tot) * 100;
+      var pxH = (visDur / tot) * estGridH;
+      var isCompact = (pxH < 25), isMid = (!isCompact && pxH < 38);
+      var col = WP.getHybColor(idx);
+      var inner = formatLaneText(pr, laneFmt, isCompact, isMid);
+      var extraCls = isCompact ? ' pl-compact' : (isMid ? ' pl-mid' : '');
+      var bdSide = r ? ('border-right:3px solid ' + col + ';') : ('border-left:3px solid ' + col + ';');
+      pl += '<div class="pl-blk' + extraCls + '" style="top:' + top + '%;height:' + ht + '%;background:' + WP.rgba(col, .14) + ';border:1px solid ' + WP.rgba(col, .42) + ';' + bdSide + 'color:' + col + ';font-size:' + (v.hybFs || 8.5) + 'px;" title="' + WP.esc(pr.l + ' ' + pr.s + '–' + pr.e) + '">' + inner + '</div>';
+
+      if(v.hybBreak && idx > 0){
+        var prevE = WP.pTm(ps[idx - 1].e);
+        if(psM - prevE >= 10 && prevE >= sMin && psM <= eMin){
+          var bTop = ((prevE - sMin) / tot) * 100, bHt = ((psM - prevE) / tot) * 100;
+          pl += '<div class="pl-brk" style="top:' + bTop + '%;height:' + bHt + '%;">' + ((psM - prevE >= 20) ? WP.uiIco('coffee', 'xs') : '') + '</div>';
+        }
+      }
+    });
+    return pl + '</div>';
+  };
+
+  /* Timeline Body Row */
+  h += '<div class="gr tl">';
+  if(hasAxL) h += buildAxis(false, false);
+  if(laneL) h += buildPeriodLane(false, false);
+
+  var now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+
+  ds.forEach(function(d, dIdx){
+    var ys = WP.ymd(d), dw = d.getDay(), hl = WP.getHol(ys), hlDisp = v.hol ? hl : '', bg = hlDisp ? 'hol' : dw===0 ? 'sun' : dw===6 ? 'sat' : '';
+    var noRb = (lastIsDay && dIdx === ds.length - 1) ? ' no-rb' : '';
+    h += '<div class="dc ' + bg + noRb + '" data-dt="' + ys + '" data-sm="' + sMin + '" data-tm="' + tot + '">' + offHrsHtml + gridLinesHtml;
+
+    /* Today's Current Time Line */
+    if(v.nowLine && ys === tod && nowMin >= sMin && nowMin <= eMin){
+      h += '<div class="now-line" style="top:' + (((nowMin - sMin) / tot) * 100) + '%;"><span class="now-dot"></span></div>';
+    }
+
+    var dayTerm = WP.getActiveTerm(ys), skipReason = WP.getTimetableSkipReason(ys, dw, hl, dayTerm), exEntry = WP.getExcludeEntry(ys);
+    var frontLabels = '';
+    if(v.tt === 'overlay' && exEntry && exEntry.note) h += '<div class="tt-ex-tag">' + WP.esc(exEntry.note) + '</div>';
+
+    if(v.tt === 'overlay' && v.hybBand !== 'none' && !skipReason && dayTerm && dayTerm.periods){
+      var ps = dayTerm.periods, ovlMode = v.hybOverlap || 'normal', noText = (v.hybLblFmt === 'none');
+      ps.forEach(function(pr, idx){
+        var psM = WP.pTm(pr.s), peM = WP.pTm(pr.e); if(peM <= sMin || psM >= eMin) return;
+        var hasEv = by[ys].mn.some(function(it){ return it.s < peM && it.e > psM; });
+        if(hasEv && ovlMode === 'hide-band') return;
+
+        var top = ((Math.max(psM, sMin) - sMin) / tot) * 100, ht = ((Math.min(peM, eMin) - Math.max(psM, sMin)) / tot) * 100;
+        var col = WP.getHybColor(idx), op = (Number(v.hybOp) || 12) / 100, bd = v.hybBd || 'dashed', stCss = '';
+        if(v.hybBand === 'soft-guide') stCss = 'background:' + WP.rgba(col, op * .7) + ';border-top:1px ' + bd + ' ' + WP.rgba(col, .38) + ';border-bottom:1px ' + bd + ' ' + WP.rgba(col, .38) + ';';
+        else if(v.hybBand === 'stripe') stCss = 'background:' + WP.rgba(col, idx%2===0 ? op*1.1 : op*.4) + ';border-top:1px ' + bd + ' ' + WP.rgba(col, .3) + ';';
+        else if(v.hybBand === 'border') stCss = 'border-top:1.5px ' + bd + ' ' + WP.rgba(col, .55) + ';border-bottom:1.5px ' + bd + ' ' + WP.rgba(col, .55) + ';';
+        else if(v.hybBand === 'left-bar') stCss = 'background:' + WP.rgba(col, op * .5) + ';border-left:4px solid ' + col + ';border-top:1px ' + bd + ' ' + WP.rgba(col, .25) + ';';
+        else if(v.hybBand === 'watermark') stCss = 'border-top:1px ' + bd + ' ' + WP.rgba(col, .28) + ';';
+        else if(v.hybBand === 'frame') stCss = 'left:2px;right:2px;border-radius:5px;border:1.2px ' + bd + ' ' + WP.rgba(col, .5) + ';background:' + WP.rgba(col, op * .45) + ';';
+
+        var showLbl = !noText && v.hybLblPos !== 'none' && !(v.hybLblPos === 'first-col' && dIdx > 0) && !(hasEv && ovlMode === 'hide');
+        var moveBot = hasEv && ovlMode === 'move-bottom';
+        var lPosCss = moveBot ? 'right:3px;bottom:1px;' : 'right:3px;top:1px;';
+        if(v.hybLblPos === 'top-left' || v.hybLblPos === 'first-col') lPosCss = moveBot ? 'left:3px;bottom:1px;' : 'left:3px;top:1px;';
+        else if(v.hybLblPos === 'center') lPosCss = moveBot ? 'left:50%;bottom:1px;transform:translateX(-50%);' : 'left:50%;top:50%;transform:translate(-50%,-50%);';
+        var fadeCss = (hasEv && ovlMode === 'fade') ? 'opacity:.28;' : '';
+        var lHtml = '';
+
+        if(v.hybBand === 'watermark'){
+          if(!noText && !(hasEv && ovlMode === 'hide')) lHtml = '<div class="ttb-wm" style="color:' + col + ';' + fadeCss + '">' + WP.esc(pr.l) + '</div>';
+        } else if(showLbl){
+          var pillBg = v.hybLblFmt === 'badge-tm' ? ('background:' + WP.rgba(col, .15) + ';border:1px solid ' + WP.rgba(col, .35) + ';') : 'background:rgba(255,255,255,.86);';
+          var lblSpan = '<span class="ttb-lbl" style="' + lPosCss + pillBg + 'color:' + col + ';font-size:' + (v.hybFs || 8.5) + 'px;' + fadeCss + '">' + WP.fmtHybLabel(pr) + '</span>';
+          if(hasEv && ovlMode === 'front'){
+            frontLabels += '<div style="position:absolute;left:0;right:0;top:' + top + '%;height:' + ht + '%;pointer-events:none;z-index:16;">' + lblSpan + '</div>';
+          } else {
+            lHtml = lblSpan;
+          }
+        }
+        h += '<div class="ttb" style="top:' + top + '%;height:' + ht + '%;' + stCss + '">' + lHtml + '</div>';
+
+        if(v.hybBreak && idx > 0){
+          var prevE = WP.pTm(ps[idx - 1].e);
+          if(psM - prevE >= 15 && prevE >= sMin && psM <= eMin){
+            h += '<div class="ttb-brk" style="top:' + (((prevE - sMin) / tot) * 100) + '%;height:' + (((psM - prevE) / tot) * 100) + '%;">' + (dIdx === 0 && (psM - prevE >= 20) ? (WP.uiIco('coffee', 'xs') + '<span>休憩</span>') : '') + '</div>';
+          }
+        }
+      });
+    }
+
+    WP.layoutOvl(by[ys].mn).forEach(function(it){
+      var top = ((it.s - sMin) / tot) * 100, ht = Math.max(2.6, ((it.e - it.s) / tot) * 100);
+      if(it.ev.type === 'transit'){
+        var hCss = 'height:' + ht + '%;';
+        if(it.ev.trH && Number(it.ev.trH) > 0) hCss = 'min-height:' + it.ev.trH + 'px;height:auto;';
+        else if(v.trExpMode === 'auto') hCss = 'min-height:' + WP.calcTransitAutoH(it.ev) + 'px;height:auto;';
+        else if(v.trExpMode === 'manual') hCss = 'min-height:' + (Number(v.trMinH) || 68) + 'px;height:auto;';
+        h += WP.renderTransitCard(it.ev, 'top:' + top + '%;' + hCss + 'left:' + it.l + ';width:' + it.w + ';');
+      } else {
+        var st = WP.blkStyleObj(it.ev), isS = WP.bulkMode && WP.bulkSel.has(it.ev.id);
+        var tbCls = (v.tmSt === 'top-bottom' || v.durPos === 'bottom-left' || v.durPos === 'bottom-right') ? 'tb-m' : '';
+        h += '<div class="ev ' + tbCls + (isS ? ' bulk-sel' : '') + '" data-eid="' + it.ev.id + '" style="top:' + top + '%;height:' + ht + '%;left:' + it.l + ';width:' + it.w + ';' + st.css + '">' + WP.svgHatchOverlay(st.hatch) + WP.evInner(it.ev, it.rs, it.re) + '</div>';
+      }
+    });
+    if(frontLabels) h += frontLabels;
+    h += '</div>';
+  });
+
+  if(laneR) h += buildPeriodLane(true, lastIsLaneR);
+  if(hasAxR) h += buildAxis(true, lastIsAxR);
+  h += '</div>';
+
+  /* Late Out-of-Range Row */
+  if(v.ot === 'auto' && hLt){
+    h += '<div class="gr" style="border-top:1px solid var(--s-gr,#cbd5e1);border-bottom:none;">';
+    if(hasAxL) h += '<div class="cc">' + WP.fTm(eMin) + '〜</div>';
+    if(laneL) h += '<div class="cc"></div>';
+    ds.forEach(function(d, idx){
+      var noRb = (lastIsDay && idx === ds.length - 1) ? ' no-rb' : '';
+      h += '<div class="lc' + noRb + '">' + by[WP.ymd(d)].lt.map(function(it){
+        var st = WP.blkStyleObj(it.ev), isS = WP.bulkMode && WP.bulkSel.has(it.ev.id);
+        return '<div class="lch' + (isS?' bulk-sel':'') + '" data-eid="' + it.ev.id + '" style="' + st.css + '">' + WP.fTm(it.rs) + ' ' + WP.esc(it.ev.title) + '</div>';
+      }).join('') + '</div>';
+    });
+    if(laneR) h += '<div class="cc r-side' + (lastIsLaneR?' no-rb':'') + '"></div>';
+    if(hasAxR) h += '<div class="cc r-side' + (lastIsAxR?' no-rb':'') + '"></div>';
+    h += '</div>';
+  }
+  return h + '</div>';
+};
+
+/* =========================================================
+   6. Restored & Multi-Term-Aware Period Timetable Grid (コマ表)
+   ========================================================= */
+WP.rTTGrid = function(ds, evs, term){
+  var S = WP.S, v = S.v, tod = WP.ymd(new Date());
+  var weekTerms = WP.getTermsInDates(ds);
+  var baseTerm = weekTerms[0] || term || { periods: [] };
+  var maxRows = 0;
+  weekTerms.forEach(function(t){ if(t && t.periods && t.periods.length > maxRows) maxRows = t.periods.length; });
+  if(!maxRows) maxRows = (baseTerm.periods || []).length;
+
+  var showHolRow = !!(v.hol && v.holNm && ds.some(function(d){ return !!WP.getHol(WP.ymd(d)); }));
+  var laneFmt = v.hybLaneFmt || (v.hybLblFmt === 'none' ? 'lbl-tm' : v.hybLblFmt) || 'lbl-tm';
+  var wnPos = WP.getEffectiveWnPos();
+  var cornerTxt = (wnPos === 'corner' || wnPos === 'both') ? WP.wnNum(ds[0]) : '時限';
+
+  /* Optional All-Day / Transit Strip Above Timetable */
+  var adItems = evs.filter(function(e){ return ds.some(function(d){ return WP.ymd(d) === e.date; }) && (e.all || e.type === 'transit'); });
+  var adBar = '';
+  if(adItems.length && v.ttShowOther !== false){
+    adBar = '<div class="ttt-ad-bar">' + adItems.map(function(e){
+      var st = WP.blkStyleObj(e);
+      return '<span class="lch" data-eid="' + e.id + '" style="padding:1px 5px;' + st.css + '">' + WP.esc(e.date.slice(5)) + ' ' + WP.esc(e.title) + '</span>';
+    }).join('') + '</div>';
+  }
+
+  var h = adBar + '<table class="ttt" style="' + (adBar ? 'border-radius:0 0 5px 5px;' : '') + '"><thead><tr><th style="width:68px;vertical-align:middle;">' + WP.esc(cornerTxt) + '</th>';
+  ds.forEach(function(d){
+    var ys = WP.ymd(d), dw = d.getDay(), hl = v.hol ? WP.getHol(ys) : '', bg = hl ? 'hol' : dw===0 ? 'sun' : dw===6 ? 'sat' : '';
+    var inner = WP.fmtDayHeaderInnerV42
+      ? WP.fmtDayHeaderInnerV42(d, showHolRow, hl, true)
+      : ('<div class="dh-dow">' + WP.DOW[dw] + '</div><div class="dh-num" style="font-size:11.5px;">' + (d.getMonth() + 1) + '/' + d.getDate() + '</div>' + (showHolRow ? '<div class="dh-hol">' + WP.esc(hl) + '</div>' : ''));
+    h += '<th class="dh ' + bg + ' ' + (ys===tod?'tod':'') + '" style="display:table-cell;vertical-align:top;">' + inner + '</th>';
+  });
+  h += '</tr></thead><tbody>';
+
+  for(var idx = 0; idx < maxRows; idx++){
+    var pr0 = baseTerm.periods[idx] || (weekTerms[1] && weekTerms[1].periods[idx]) || { l:(idx + 1) + '限', s:'09:00', e:'10:30' };
+    if(idx > 0 && baseTerm.periods[idx] && baseTerm.periods[idx - 1]){
+      var prevE = baseTerm.periods[idx - 1].e, curS = baseTerm.periods[idx].s;
+      if(WP.pTm(curS) - WP.pTm(prevE) >= 20){
+        h += '<tr class="ttt-brk"><td colspan="' + (ds.length + 1) + '">' + WP.uiIco('coffee', 'xs') + ' 休憩 (' + prevE + '〜' + curS + ')</td></tr>';
+      }
+    }
+
+    /* Left Header Cell: Show Multi-Term Times if Week Spans 2+ Terms */
+    var thLeft = '';
+    if(laneFmt !== 'none'){
+      var timeLines = [];
+      weekTerms.forEach(function(wt){
+        var wp = wt.periods && wt.periods[idx];
+        if(wp){
+          var str = wp.s + '–' + wp.e;
+          if(timeLines.indexOf(str) === -1) timeLines.push(str);
+        }
+      });
+      thLeft = '<div>' + WP.esc(pr0.l) + '</div>' + (laneFmt !== 'lbl' ? ('<div style="font-size:7.6px;color:#64748b;line-height:1.15;">' + timeLines.join('<br>') + '</div>') : '');
+    }
+
+    h += '<tr><th style="vertical-align:middle;">' + thLeft + '</th>';
+    ds.forEach(function(d){
+      var ys = WP.ymd(d), dw = d.getDay(), hl = WP.getHol(ys), dayTerm = WP.getActiveTerm(ys);
+      var skip = WP.getTimetableSkipReason(ys, dw, hl, dayTerm);
+      if(skip){
+        h += '<td class="ttt-off">' + (idx === 0 ? WP.esc(skip) : '—') + '</td>';
+        return;
+      }
+      var dPr = (dayTerm && dayTerm.periods && dayTerm.periods[idx]) || pr0;
+      if(!dPr){ h += '<td class="ttt-off">—</td>'; return; }
+
+      var ms = evs.filter(function(e){
+        return e.date === ys && !e.all && e.type !== 'transit' && WP.pTm(e.s) < WP.pTm(dPr.e) && WP.pTm(e.e) > WP.pTm(dPr.s);
+      });
+      if(!ms.length){
+        h += '<td class="ttt-slash" data-dt="' + ys + '" data-s="' + dPr.s + '" data-e="' + dPr.e + '" title="' + ys + ' ' + dPr.l + ' (' + dPr.s + '–' + dPr.e + ') に予定を追加"></td>';
+      } else {
+        h += '<td>' + ms.map(function(ev){
+          var st = WP.blkStyleObj(ev), isS = WP.bulkMode && WP.bulkSel.has(ev.id);
+          return '<div class="ev' + (isS ? ' bulk-sel' : '') + '" data-eid="' + ev.id + '" style="' + st.css + '">' + WP.svgHatchOverlay(st.hatch) + WP.evInner(ev) + '</div>';
+        }).join('') + '</td>';
+      }
+    });
+    h += '</tr>';
+  }
+  return h + '</tbody></table>';
+};
+
+/* Support Grid Mode in Day View as well */
+WP.rDay = function(dt, evs, term){
+  var k = WP.ymd(dt), S = WP.S;
+  var leftHtml = (S.v.tt === 'grid') ? WP.rTTGrid([dt], evs, term) : WP.rTimeGrid([dt], evs, term);
+  return '<div class="dv">' + leftHtml + '<div class="ds"><div class="db"><h4>今日のやることリスト</h4><textarea data-mk="dt-' + k + '" placeholder="・タスク...">' + WP.esc(S.memos['dt-' + k] || '') + '</textarea></div><div class="db"><h4>振り返り・メモ</h4><textarea data-mk="dr-' + k + '" placeholder="振り返り...">' + WP.esc(S.memos['dr-' + k] || '') + '</textarea></div></div></div>';
+};
+
+/* =========================================================
+   7. Enhanced Sheet Model (Multi-Term Header, Week Number Choice, Rich Header & Footer Widgets)
+   ========================================================= */
+function computeStatsHtml(vds, evs){
+  var dSet = new Set(vds.map(WP.ymd));
+  var wEvs = evs.filter(function(e){ return dSet.has(e.date); });
+  var normCnt = 0, totalMin = 0, totalFare = 0;
+  wEvs.forEach(function(e){
+    if(e.type === 'transit'){
+      totalFare += (Number(e.fare) || 0);
+    } else {
+      normCnt++;
+      if(!e.all) totalMin += Math.max(0, WP.pTm(e.e) - WP.pTm(e.s));
+    }
+  });
+  var hrs = (totalMin / 60).toFixed(1).replace(/\.0$/, '');
+  return '<div class="w-stats">' +
+    '<span class="w-stat-it">予定 <span class="w-stat-v">' + normCnt + '</span>件</span>' +
+    '<span class="w-stat-it">時間 <span class="w-stat-v">' + hrs + '</span>h</span>' +
+    (totalFare > 0 ? ('<span class="w-stat-it">交通費 <span class="w-stat-v">¥' + totalFare.toLocaleString() + '</span></span>') : '') +
+  '</div>';
+}
+
+function computeLegendHtml(cals, isHatch){
+  var vis = (cals || []).filter(function(c){ return c.vis; });
+  if(!vis.length) return '';
+  return '<div class="w-leg-inline">' + vis.map(function(c){
+    if(isHatch){
+      return '<span class="w-leg-it"><span class="hleg-sw">' + WP.svgHatchOverlay(c.hatch || 'pat-diag-r') + '</span>' + WP.esc(c.name) + '</span>';
+    }
+    return '<span class="w-leg-it"><span class="w-leg-dot" style="background:' + c.color + ';"></span>' + WP.esc(c.name) + '</span>';
+  }).join('') + '</div>';
+}
+
+WP.buildSheetModel = function(){
+  var S = WP.S, g = S.d, v = S.v, p = S.p, isP = WP.ppMode || WP.prNow;
+  var ps = WP.PAPER_SIZES[v.paper] || WP.PAPER_SIZES['a4-land'];
+  var cls = ['a4', isP&&p.gray?'p-gray':'', isP&&p.noSh?'p-nosh':'', isP&&p.wo?'p-wo':'', isP&&p.hc?'p-hc':'', isP&&p.crisp?'p-crisp':'', isP&&p.hatch?'p-halo':'', ps.ipad&&v.wallpaperMode?'wallpaper-mode':''].filter(Boolean).join(' ');
+
+  var baseF = WP.buildFontCss(g.fEn, g.fJp, g.fLocal);
+  var gv = Number(g.gap) || 0;
+  var slotCss = function(k){
+    var sl = (g.slots && g.slots[k]) || {};
+    if(!sl.jp && !sl.en) return baseF;
+    return WP.buildFontCss(sl.en || g.fEn, sl.jp || g.fJp, g.fLocal);
+  };
+  var vars = {
+    '--s-ac':g.ac, '--s-gr':g.gr, '--lht':g.lhT, '--lhd':g.lhD,
+    '--egap':gv>=0?(gv+'px'):'0px', '--eneg':gv<0?(gv+'px'):'0px', '--sp-epy':g.epy+'px',
+    '--f-hd':slotCss('hd'), '--f-dw':slotCss('dw'), '--f-ax':slotCss('ax'),
+    '--f-tt':slotCss('tt'), '--f-dt':slotCss('dt'), '--f-ft':slotCss('ft')
+  };
+
+  var isWp = ps.ipad && v.wallpaperMode, MM = WP.MM;
+  var pt = isWp ? 12 : ((p.mt + (p.bPos==='top' ? p.bMm : 0)) * MM);
+  var pr = isWp ? 14 : (p.mr * MM), pb = isWp ? 14 : (p.mb * MM);
+  var pl = isWp ? 14 : ((p.ml + (p.bPos==='left' ? p.bMm : 0)) * MM);
+  var bh = '';
+  if(!isWp && p.bPos !== 'none' && p.bMm > 0){
+    var bsz = p.bMm * MM, dm = p.bPos === 'top' ? ('height:' + bsz + 'px;') : ('width:' + bsz + 'px;');
+    bh = '<div class="bind ' + p.bPos + '" style="' + dm + '">' + (p.hole ? '<div class="hole"></div><div class="hole"></div>' : '') + '</div>';
+  }
+  var safeHtml = (ps.ipad && v.ipadSafe) ? ('<div class="ipad-safe" style="height:' + (Number(v.ipadSafeH) || 120) + 'px;">' + WP.uiIco('lock', 'xs') + '<span>iPad ロック画面 時計・ウィジェット セーフエリア</span></div>') : '';
+  var tc = WP.texCss(g.tex), texEl = (tc && !(isP && p.wo)) ? ('<div class="p-tex" style="' + tc + '"></div>') : '';
+
+  var vds = WP.visDates(), visC = new Set(S.cals.filter(function(c){ return c.vis; }).map(function(c){ return c.id; }));
+  var evs = S.evs.filter(function(e){ return visC.has(e.cal); });
+  var fD = vds[0], lD = vds[vds.length - 1];
+  var weekTerms = WP.getTermsInDates(vds);
+  var term = weekTerms[0] || WP.getActiveTerm(WP.ymd(fD));
+
+  var ttl = WP.fmtPeriodTitleV42
+    ? WP.fmtPeriodTitleV42(fD, lD, S.view)
+    : (fD.getFullYear() + '年 ' + (fD.getMonth() + 1) + '/' + fD.getDate() + ' – ' + (lD.getMonth() + 1) + '/' + lD.getDate());
+
+  /* Week Number (Header Only / Corner Only / Both / None) */
+  var wnPos = WP.getEffectiveWnPos();
+  var hdWnHtml = (wnPos === 'header' || wnPos === 'both') ? ('<span class="s-wn">' + WP.wnNum(fD) + '</span>') : '';
+
+  /* Multi-Term Badges in Header (Shows ALL Terms Active Within the Week) */
+  var termBadgesHtml = '';
+  if(v.tt !== 'off' && weekTerms.length){
+    termBadgesHtml = '<span class="s-terms-wrap">' + weekTerms.map(function(t){
+      return '<span class="s-term-badge">' + WP.esc(t.name) + '</span>';
+    }).join('<span class="s-term-sep">→</span>') + '</span>';
+  }
+
+  /* Countdown Pills */
+  var cdHtml = '';
+  if(v.cdShow && Array.isArray(S.countdowns)){
+    var baseDt = v.cdBasis === 'view' ? WP.pYmd(WP.ymd(fD)) : WP.pYmd(WP.ymd(new Date()));
+    var pills = S.countdowns.filter(function(c){ return c.on && c.date && c.label; }).map(function(c){
+      var diff = Math.round((WP.pYmd(c.date) - baseDt) / 864e5);
+      var txt = diff > 0 ? ('あと' + diff + '日') : (diff === 0 ? '当日' : (Math.abs(diff) + '日経過'));
+      return '<span class="cd-pill">' + WP.uiIco('clock', 'xs') + '<span>' + WP.esc(c.label) + ' ' + txt + '</span></span>';
+    });
+    if(pills.length) cdHtml = '<div class="cd-wrap">' + pills.join('') + '</div>';
+  }
+
+  var mk = WP.ymd(fD);
+  var hdSubHtml = (v.hdSubText) ? ('<div class="s-sub">' + WP.esc(v.hdSubText) + '</div>') : '';
+  var hdNoteHtml = v.hdNoteOn ? ('<div class="w-hd-note">' + WP.uiIco('target', 'xs') + '<input data-mk="hdn-' + mk + '" value="' + WP.esc(S.memos['hdn-' + mk] || '') + '" placeholder="' + WP.esc(v.hdNotePh || '今週のテーマ・重点目標...') + '"></div>') : '';
+  var statsHtml = computeStatsHtml(vds, evs);
+  var legColorHtml = computeLegendHtml(S.cals, isP && p.hatch);
+  var stampHtml = v.hdStamp ? ('<span class="s-stamp">出力: ' + WP.ymd(new Date()) + '</span>') : '';
+
+  var mCalPos = v.mCalPos || (v.mCal ? (v.fMemo ? 'footer' : 'header') : 'none');
+  var hdMCal = (mCalPos === 'header' || mCalPos === 'both') ? WP.miniCal(vds) : '';
+  var ftMCal = (mCalPos === 'footer' || mCalPos === 'both') ? WP.miniCal(vds) : '';
+
+  var hd = '<div class="s-hd">' +
+    '<div class="s-hd-l">' +
+      '<div class="s-ttl">' + WP.esc(ttl) + hdWnHtml + termBadgesHtml + '</div>' +
+      hdSubHtml +
+      (v.hdLegend ? legColorHtml : '') +
+    '</div>' +
+    '<div class="s-hd-c">' +
+      cdHtml +
+      hdNoteHtml +
+      (v.hdStats ? statsHtml : '') +
+    '</div>' +
+    '<div class="s-hd-r">' +
+      stampHtml +
+      hdMCal +
+    '</div>' +
+  '</div>';
+
+  var body = '';
+  if(S.view === 'month') body = WP.rMonth(evs);
+  else if(S.view === 'day') body = WP.rDay(fD, evs, term);
+  else if(v.tt === 'grid') body = WP.rTTGrid(vds, evs, term);
+  else body = WP.rTimeGrid(vds, evs, term);
+
+  /* Footer Widgets */
+  var ft = '';
+  var hasFtMemo = !!v.fMemo && S.view !== 'day';
+  var hasFtTodo = !!v.fTodo && S.view !== 'day';
+  var hasFtMCal = !!ftMCal && S.view !== 'day';
+  if(hasFtMemo || hasFtTodo || hasFtMCal){
+    var memoH = Number(v.fMemoH) || 66;
+    var ruleCls = v.fMemoRule === 'line' ? ' ruled-line' : (v.fMemoRule === 'grid' ? ' ruled-grid' : '');
+    var memoTitle = v.fMemoTitle || 'ウィークリーメモ / 振り返り';
+    var todoRows = '';
+    if(hasFtTodo){
+      var tCnt = Math.max(2, Math.min(6, Number(v.fTodoRows) || 3));
+      for(var ti = 0; ti < tCnt; ti++){
+        todoRows += '<div class="f-todo-row"><span class="f-todo-box"></span><input data-mk="ftd-' + mk + '-' + ti + '" value="' + WP.esc(S.memos['ftd-' + mk + '-' + ti] || '') + '" placeholder="タスク ' + (ti + 1) + '"></div>';
+      }
+    }
+    ft = '<div class="s-ft">' +
+      (hasFtMemo ? ('<div class="f-memo' + ruleCls + '" style="height:' + memoH + 'px;"><div class="f-memo-t"><span>' + WP.esc(memoTitle) + '</span>' + (v.ftStats ? statsHtml : '') + '</div><textarea data-mk="' + mk + '" placeholder="メモを入力...">' + WP.esc(S.memos[mk] || '') + '</textarea></div>') : '') +
+      (hasFtTodo ? ('<div class="f-todo" style="height:' + memoH + 'px;"><div class="f-memo-t"><span>今週のToDo</span></div>' + todoRows + '</div>') : '') +
+      (hasFtMCal ? ftMCal : '') +
+    '</div>';
+  }
+
+  var showBottomLeg = (isP && p.hatch) || !!v.ftLegend;
+  var leg = showBottomLeg ? ('<div class="hleg">' + legColorHtml + (v.ftStamp ? ('<span class="s-stamp" style="margin-left:auto;">' + WP.esc(ttl) + '</span>') : '') + '</div>') : '';
+
+  var inner = texEl + bh + '<div class="s-in" style="padding:' + pt + 'px ' + pr + 'px ' + pb + 'px ' + pl + 'px;">' + safeHtml + hd + '<div class="s-body">' + body + '</div>' + ft + leg + '</div>';
+  return { ps:ps, cls:cls, baseF:baseF, bg:g.bg, vars:vars, ttl:ttl, inner:inner };
+};
+
+/* =========================================================
+   8. Sheet Render & Print Document Hooks
+   ========================================================= */
+var origRenderSheetV42 = WP.renderSheet;
+WP.renderSheet = function(){
+  origRenderSheetV42();
+  /* Bind inputs in header/footer widgets */
+  WP.$('a4').querySelectorAll('input[data-mk]').forEach(function(inp){
+    inp.oninput = function(e){ WP.S.memos[e.target.dataset.mk] = e.target.value; WP.save(true); };
+  });
+  WP.positionAttachedTransits(WP.$('a4'));
+};
+
+var origBuildPrintDocV43 = WP.buildPrintDocument;
+WP.buildPrintDocument = function(mode, startStr, endStr){
+  var out = origBuildPrintDocV43(mode, startStr, endStr);
+  var v45Css = WP.$('wp-v45-style') ? WP.$('wp-v45-style').textContent : '';
+  var v = (WP.S && WP.S.v) || {};
+  var cfgJson = JSON.stringify({
+    trAttachMode: v.trAttachMode || 'auto',
+    trAttachGap: v.trAttachGap != null ? Number(v.trAttachGap) : 2,
+    trAttachMark: v.trAttachMark !== false,
+    trAttachTight: v.trAttachTight !== false
+  });
+  var posFnSrc = WP.positionAttachedTransits.toString();
+  var v45PrintJs = '<script>window.addEventListener("load",function(){' +
+    'var fn=' + posFnSrc + ';' +
+    'fn(document,{v:' + cfgJson + '});' +
+  '});<\/script>';
+  if(out && out.doc){
+    if(v45Css) out.doc = out.doc.replace('</head>', '<style>' + v45Css + '</style></head>');
+    out.doc = out.doc.replace('</body>', v45PrintJs + '</body>');
+  }
+  return out;
+};
+})();
+</script>

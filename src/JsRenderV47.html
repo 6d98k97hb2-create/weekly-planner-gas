@@ -1,0 +1,241 @@
+<style id="wp-v47-style">
+/* v47 True Japanese / Alphanumeric Font Separation */
+#a4 { font-family: var(--f-jp, sans-serif); }
+#a4 .wp-en { font-family: var(--f-en, sans-serif); }
+
+#a4 .s-ttl, #a4 .s-sub, #a4 .s-hd { font-family: var(--f-hd-jp, var(--f-jp, sans-serif)); }
+#a4 .s-ttl .wp-en, #a4 .s-sub .wp-en, #a4 .s-hd .wp-en { font-family: var(--f-hd-en, var(--f-en, sans-serif)); }
+
+#a4 .dh, #a4 .mcal { font-family: var(--f-dw-jp, var(--f-jp, sans-serif)); }
+#a4 .dh .wp-en, #a4 .mcal .wp-en { font-family: var(--f-dw-en, var(--f-en, sans-serif)); }
+
+#a4 .ax, #a4 .cc, #a4 .pl-blk, #a4 .ev-tm, #a4 .tr-tm, #a4 .tr-fare, #a4 .tr-lf, #a4 .tr-walk-min, #a4 .tr-vtm {
+  font-family: var(--f-ax-jp, var(--f-jp, sans-serif));
+}
+#a4 .ax .wp-en, #a4 .cc .wp-en, #a4 .pl-blk .wp-en, #a4 .ev-tm .wp-en,
+#a4 .tr-tm .wp-en, #a4 .tr-fare .wp-en, #a4 .tr-lf .wp-en, #a4 .tr-walk-min .wp-en, #a4 .tr-vtm .wp-en {
+  font-family: var(--f-ax-en, var(--f-en, sans-serif));
+}
+
+#a4 .ev-t, #a4 .lch, #a4 .mce, #a4 .tr-stn { font-family: var(--f-tt-jp, var(--f-jp, sans-serif)); }
+#a4 .ev-t .wp-en, #a4 .lch .wp-en, #a4 .mce .wp-en, #a4 .tr-stn .wp-en { font-family: var(--f-tt-en, var(--f-en, sans-serif)); }
+
+#a4 .ev-bd, #a4 .ev-l, #a4 .ev-tc, #a4 .ev-m, #a4 .tr-card { font-family: var(--f-dt-jp, var(--f-jp, sans-serif)); }
+#a4 .ev-bd .wp-en, #a4 .ev-l .wp-en, #a4 .ev-tc .wp-en, #a4 .ev-m .wp-en, #a4 .tr-card .wp-en {
+  font-family: var(--f-dt-en, var(--f-en, sans-serif));
+}
+
+#a4 .f-memo, #a4 .f-memo textarea, #a4 .f-todo, #a4 .f-todo input, #a4 .ds textarea {
+  font-family: var(--f-ft-jp, var(--f-jp, sans-serif));
+}
+#a4 .f-memo .wp-en, #a4 .f-todo .wp-en { font-family: var(--f-ft-en, var(--f-en, sans-serif)); }
+</style>
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+/* 1. Add System Default Fonts to Both JP_FONTS and EN_FONTS */
+WP.SYS_JP_STACK = 'system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif';
+WP.SYS_EN_STACK = 'system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+if(Array.isArray(WP.JP_FONTS) && !WP.JP_FONTS.some(function(f){ return f[0] === 'system'; })){
+  WP.JP_FONTS.unshift(['system', 'System（システムデフォルト）']);
+}
+if(Array.isArray(WP.EN_FONTS) && !WP.EN_FONTS.some(function(f){ return f[0] === 'system'; })){
+  WP.EN_FONTS.unshift(['system', 'System（システムデフォルト）']);
+}
+
+/* 2. Resolve Separate JP & EN Font Stacks (with On-Demand Web Font Loading) */
+function isSystemKey(k){
+  return !k || k === 'system' || k === 'system-ui';
+}
+
+WP.resolveSingleFontStack = function(fontKey, kind, localFont){
+  var prefix = (localFont && String(localFont).trim())
+    ? ('"' + String(localFont).trim().replace(/"/g, '') + '", ')
+    : '';
+  if(isSystemKey(fontKey)){
+    return prefix + (kind === 'en' ? WP.SYS_EN_STACK : WP.SYS_JP_STACK);
+  }
+  if(typeof WP.loadGFont === 'function'){
+    try { WP.loadGFont(fontKey); } catch(e){}
+  }
+  var clean = String(fontKey).replace(/^['"]+|['"]+$/g, '');
+  var fb = (kind === 'en') ? WP.SYS_EN_STACK : WP.SYS_JP_STACK;
+  return prefix + '"' + clean + '", ' + fb;
+};
+
+/* Keep buildFontCss returning JP-primary stack so Japanese characters NEVER fall into EN font */
+WP.buildFontCss = function(en, jp, local){
+  return WP.resolveSingleFontStack(jp, 'jp', local);
+};
+
+/* 3. Context-Aware Japanese vs Alphanumeric Tokenizer */
+var EN_CORE_RE = /^[A-Za-z0-9]$/;
+var STRICT_JOIN_RE = /^[\.:]$/;
+var CONTEXT_SYM_RE = /^[:\-\/–—\.\,\+\*×÷=<>~〜!?\(\)\[\]\{\}@#\$%&\^_'"\\|¥]$/;
+var ASCII_ALL_RE = /^[\x21-\x7E¥]$/;
+
+WP.tokenizeEnJp = function(str, symMode){
+  var s = String(str || '');
+  if(!s) return [];
+  var mode = symMode || 'context';
+  var len = s.length;
+  var flags = new Array(len);
+
+  for(var i = 0; i < len; i++){
+    var ch = s[i];
+    if(EN_CORE_RE.test(ch)){
+      flags[i] = 1;
+    } else if(mode === 'all-ascii' && ASCII_ALL_RE.test(ch)){
+      flags[i] = 1;
+    } else if(mode === 'strict' && STRICT_JOIN_RE.test(ch)){
+      var p1 = i > 0 && EN_CORE_RE.test(s[i - 1]);
+      var n1 = i + 1 < len && EN_CORE_RE.test(s[i + 1]);
+      flags[i] = (p1 && n1) ? 1 : 0;
+    } else if(mode === 'context' && CONTEXT_SYM_RE.test(ch)){
+      var prevCore = false, nextCore = false;
+      for(var l = i - 1; l >= 0; l--){
+        if(s[l] === ' ' || s[l] === '\t') continue;
+        prevCore = EN_CORE_RE.test(s[l]);
+        break;
+      }
+      for(var r = i + 1; r < len; r++){
+        if(s[r] === ' ' || s[r] === '\t') continue;
+        nextCore = EN_CORE_RE.test(s[r]);
+        break;
+      }
+      /* Keep Japanese punctuation/symbols (e.g., 急行･新開地行, （水）, 月/火) in JP font unless adjacent to ASCII alphanumerics */
+      flags[i] = (prevCore || nextCore) ? 1 : 0;
+    } else {
+      flags[i] = 0;
+    }
+  }
+
+  /* Bridge single ASCII spaces between two EN tokens so continuous English phrases stay grouped */
+  for(var j = 1; j < len - 1; j++){
+    if(s[j] === ' ' && flags[j - 1] === 1 && flags[j + 1] === 1){
+      flags[j] = 1;
+    }
+  }
+
+  var out = [], curTxt = s[0], curEn = !!flags[0];
+  for(var k = 1; k < len; k++){
+    var isE = !!flags[k];
+    if(isE === curEn){
+      curTxt += s[k];
+    } else {
+      out.push({ text: curTxt, isEn: curEn });
+      curTxt = s[k];
+      curEn = isE;
+    }
+  }
+  out.push({ text: curTxt, isEn: curEn });
+  return out;
+};
+
+/* 4. Apply Separate Font Spans to DOM Text Nodes Safely */
+var SKIP_TAGS = { SCRIPT:1, STYLE:1, TEXTAREA:1, INPUT:1, SELECT:1, OPTION:1, SVG:1, CODE:1, PRE:1 };
+
+WP.applySplitFonts = function(root, symMode){
+  var elRoot = root || WP.$('a4');
+  if(!elRoot) return;
+  var mode = symMode || (WP.S && WP.S.v && WP.S.v.fontSymMode) || 'context';
+  var doc = elRoot.ownerDocument || document;
+  var walker = doc.createTreeWalker(elRoot, 4 /* NodeFilter.SHOW_TEXT */, null, false);
+  var textNodes = [], nd;
+
+  while((nd = walker.nextNode())){
+    if(!nd.nodeValue || !nd.nodeValue.trim()) continue;
+    var p = nd.parentElement;
+    if(!p) continue;
+    if(p.classList && p.classList.contains('wp-en')) continue;
+    var skip = false, cur = p;
+    while(cur && cur !== elRoot){
+      if(SKIP_TAGS[cur.tagName]){ skip = true; break; }
+      cur = cur.parentElement;
+    }
+    if(!skip) textNodes.push(nd);
+  }
+
+  textNodes.forEach(function(tn){
+    var tokens = WP.tokenizeEnJp(tn.nodeValue, mode);
+    if(!tokens.some(function(t){ return t.isEn; })) return;
+    var frag = doc.createDocumentFragment();
+    tokens.forEach(function(tk){
+      if(tk.isEn){
+        var sp = doc.createElement('span');
+        sp.className = 'wp-en';
+        sp.textContent = tk.text;
+        frag.appendChild(sp);
+      } else {
+        frag.appendChild(doc.createTextNode(tk.text));
+      }
+    });
+    if(tn.parentNode) tn.parentNode.replaceChild(frag, tn);
+  });
+};
+
+/* 5. Inject Separate JP & EN Font Variables into buildSheetModel */
+var origBuildSheetModelV45 = WP.buildSheetModel;
+WP.buildSheetModel = function(){
+  var m = origBuildSheetModelV45();
+  if(!m || !WP.S || !WP.S.d) return m;
+  var g = WP.S.d;
+  var baseJp = WP.resolveSingleFontStack(g.fJp, 'jp', g.fLocal);
+  var baseEn = WP.resolveSingleFontStack(g.fEn, 'en', g.fLocal);
+
+  m.baseF = baseJp;
+  m.vars['--f-jp'] = baseJp;
+  m.vars['--f-en'] = baseEn;
+
+  ['hd', 'dw', 'ax', 'tt', 'dt', 'ft'].forEach(function(k){
+    var sl = (g.slots && g.slots[k]) || {};
+    var jpS = sl.jp ? WP.resolveSingleFontStack(sl.jp, 'jp', g.fLocal) : baseJp;
+    var enS = sl.en ? WP.resolveSingleFontStack(sl.en, 'en', g.fLocal) : baseEn;
+    m.vars['--f-' + k] = jpS;
+    m.vars['--f-' + k + '-jp'] = jpS;
+    m.vars['--f-' + k + '-en'] = enS;
+  });
+  return m;
+};
+
+/* 6. Hook renderSheet (Before fitCondensedText / positionAttachedTransits) */
+var origRenderSheetV45 = WP.renderSheet;
+WP.renderSheet = function(){
+  origRenderSheetV45();
+  var a4 = WP.$('a4');
+  if(a4){
+    WP.applySplitFonts(a4);
+    if(typeof WP.fitCondensedText === 'function') WP.fitCondensedText(a4);
+    if(typeof WP.positionAttachedTransits === 'function') WP.positionAttachedTransits(a4);
+  }
+};
+
+/* 7. Hook Standalone Print / PDF Document Generation */
+var origBuildPrintDocV45 = WP.buildPrintDocument;
+WP.buildPrintDocument = function(mode, startStr, endStr){
+  var out = origBuildPrintDocV45(mode, startStr, endStr);
+  var v47Css = WP.$('wp-v47-style') ? WP.$('wp-v47-style').textContent : '';
+  var symMode = (WP.S && WP.S.v && WP.S.v.fontSymMode) || 'context';
+  var splitFnSrc = WP.tokenizeEnJp.toString();
+  var applyFnSrc = WP.applySplitFonts.toString();
+
+  var v47PrintJs = '<script>(function(){' +
+    'var tokFn=' + splitFnSrc + ';' +
+    'var appFn=' + applyFnSrc + ';' +
+    'window.addEventListener("DOMContentLoaded",function(){' +
+      'var NS={tokenizeEnJp:tokFn,S:{v:{fontSymMode:' + JSON.stringify(symMode) + '}}};' +
+      'document.querySelectorAll(".pr-page").forEach(function(pg){ appFn.call(NS, pg, ' + JSON.stringify(symMode) + '); });' +
+    '});' +
+  '})();<\/script>';
+
+  if(out && out.doc){
+    if(v47Css) out.doc = out.doc.replace('</head>', '<style>' + v47Css + '</style></head>');
+    out.doc = out.doc.replace('</body>', v47PrintJs + '</body>');
+  }
+  return out;
+};
+})();
+</script>

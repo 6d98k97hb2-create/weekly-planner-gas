@@ -1,0 +1,52 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $ = WP.$;
+
+function applyIpadTbPad(){
+  var pad = (WP.S && WP.S.v && WP.S.v.ipadTbPad != null) ? Number(WP.S.v.ipadTbPad) : 0;
+  if(!isFinite(pad) || pad < 0) pad = 0;
+  document.documentElement.style.setProperty('--ipad-tb-pad', pad + 'px');
+}
+
+function ensureV52Defaults(){
+  if(!WP.S || !WP.S.v) return;
+  if(WP.S.v.ipadTbPad === undefined || isNaN(Number(WP.S.v.ipadTbPad))) WP.S.v.ipadTbPad = 0;
+  applyIpadTbPad();
+}
+
+var origBuildSidebar = WP.buildSidebar;
+if(typeof origBuildSidebar === 'function'){
+  WP.buildSidebar = function(){
+    ensureV52Defaults();
+    origBuildSidebar();
+
+    var evTapSel = document.querySelector('#p-disp select[data-b="v.evTapMode"]');
+    if(evTapSel && evTapSel.parentElement && !$('v52TbPadBox')){
+      var box = document.createElement('div');
+      box.id = 'v52TbPadBox';
+      box.style.marginTop = '4px';
+      box.innerHTML =
+        '<div class="rng-h"><span>iPad 上部ツールバー回避余白</span><span class="rng-v" data-val="v.ipadTbPad" data-u="px">0px</span></div>' +
+        '<input type="range" min="0" max="44" step="2" data-b="v.ipadTbPad" data-ty="i">';
+      evTapSel.parentElement.parentNode.insertBefore(box, evTapSel.parentElement.nextSibling);
+    }
+  };
+}
+
+var origSyncUI = WP.syncUI;
+if(typeof origSyncUI === 'function'){
+  WP.syncUI = function(){
+    ensureV52Defaults();
+    origSyncUI();
+    if(typeof WP.updZoom === 'function') setTimeout(WP.updZoom, 30);
+  };
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  ensureV52Defaults();
+  WP.syncUI();
+});
+})();
+</script>

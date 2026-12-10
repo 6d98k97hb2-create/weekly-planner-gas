@@ -2,7 +2,9 @@
 (function(){
 'use strict';
 var WP = window.WP = window.WP || {};
-var $ = WP.$;
+var $ = (typeof WP.$ === 'function') ? WP.$ : function(id){
+  return document.getElementById(id);
+};
 
 var savingOnce = false;
 

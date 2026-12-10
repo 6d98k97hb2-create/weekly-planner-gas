@@ -1,0 +1,1205 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $ = WP.$;
+
+/* Sidebar Builders (SVG Icon Enhanced) */
+function ic(name, cls){ return WP.uiIco(name, cls || 'sm'); }
+function sw(lbl,path){ return '<label class="sw-r"><span>'+lbl+'</span><span class="sw"><input type="checkbox" data-b="'+path+'"><i></i></span></label>'; }
+function sel(lbl,path,opts,ty){ return '<div><label class="lbl">'+lbl+'</label><select class="sel" data-b="'+path+'" data-ty="'+(ty||'')+'">'+opts.map(function(o){ return '<option value="'+o[0]+'">'+o[1]+'</option>'; }).join('')+'</select></div>'; }
+function rng(lbl,path,mn,mx,st,u,ty){ return '<div><div class="rng-h"><span>'+lbl+'</span><span class="rng-v" data-val="'+path+'" data-u="'+(u||'')+'"></span></div><input type="range" min="'+mn+'" max="'+mx+'" step="'+st+'" data-b="'+path+'" data-ty="'+(ty||'f')+'"></div>'; }
+function sec(icName,title,body,open){ return '<details class="sec"'+(open?' open':'')+'><summary><span class="sum-lbl">'+ic(icName,'sm')+'<span>'+title+'</span></span></summary><div class="sec-in">'+body+'</div></details>'; }
+
+function ensureDefaults(){
+  var v = WP.S.v, p = WP.S.p;
+  if(v.shortOn===undefined) v.shortOn = false;
+  if(v.shortMin===undefined) v.shortMin = 45;
+  if(v.shortTm===undefined) v.shortTm = true;
+  if(v.shortDur===undefined) v.shortDur = false;
+  if(v.shortTc===undefined) v.shortTc = false;
+  if(v.shortLoc===undefined) v.shortLoc = false;
+  if(v.shortMemo===undefined) v.shortMemo = false;
+  if(v.hybOverlap===undefined) v.hybOverlap = 'normal';
+  if(v.durPos===undefined) v.durPos = 'time-right';
+  if(v.locPos===undefined) v.locPos = 'after-title';
+  if(v.memoPos===undefined) v.memoPos = 'after-meta';
+  if(v.metaLayout===undefined) v.metaLayout = 'stack';
+  if(v.glMainSt===undefined) v.glMainSt = 'solid';
+  if(v.glMainW===undefined) v.glMainW = 1;
+  if(v.glMainOp===undefined) v.glMainOp = 100;
+  if(v.glMainCol===undefined) v.glMainCol = '';
+  if(v.glSubStep===undefined) v.glSubStep = 30;
+  if(v.glSubSt===undefined) v.glSubSt = 'dashed';
+  if(v.glSubW===undefined) v.glSubW = 1;
+  if(v.glSubOp===undefined) v.glSubOp = 38;
+  if(v.glSubCol===undefined) v.glSubCol = '';
+  if(v.axStep===undefined) v.axStep = 60;
+  if(v.snapStep===undefined) v.snapStep = 'auto';
+  if(v.trFareMode===undefined) v.trFareMode = 'both';
+  if(v.trExit===undefined) v.trExit = true;
+  if(p.scope===undefined) p.scope = 'single';
+  if(!p.rngS) p.rngS = WP.S.anchor || WP.ymd(new Date());
+  if(!p.rngE) p.rngE = WP.ymd(WP.addD(WP.pYmd(p.rngS), 21));
+}
+
+/* Inject Per-Event Display Filter into Event Modal */
+function injectEvDispFilter(){
+  if($('eDispSec')) return;
+  var mb = document.querySelector('#evMbg .m-b');
+  if(!mb) return;
+  var d = document.createElement('details');
+  d.id = 'eDispSec';
+  d.className = 'sec';
+  var opt = '<option value="">継承</option><option value="show">強制表示</option><option value="hide">非表示</option>';
+  d.innerHTML =
+    '<summary><span class="sum-lbl">'+ic('eye','sm')+'<span>この予定だけの表示項目フィルタ</span></span></summary>'+
+    '<div class="sec-in">'+
+      '<div class="g3">'+
+        '<div><label class="lbl">時刻</label><select id="eDOvTm" class="sel">'+opt+'</select></div>'+
+        '<div><label class="lbl">所要時間</label><select id="eDOvDur" class="sel">'+opt+'</select></div>'+
+        '<div><label class="lbl">担当教員</label><select id="eDOvTc" class="sel">'+opt+'</select></div>'+
+      '</div>'+
+      '<div class="g2">'+
+        '<div><label class="lbl">場所・教室</label><select id="eDOvLoc" class="sel">'+opt+'</select></div>'+
+        '<div><label class="lbl">メモ</label><select id="eDOvMemo" class="sel">'+opt+'</select></div>'+
+      '</div>'+
+      '<button type="button" id="eDOvClr" class="btn btn-xs">'+ic('undo','xs')+'すべて継承に戻す</button>'+
+    '</div>';
+  mb.appendChild(d);
+}
+
+/* Inject Fallback Print/PDF Modal */
+function injectPrintFallbackModal(){
+  if($('prFbMbg')) return;
+  var d = document.createElement('div');
+  d.id = 'prFbMbg';
+  d.className = 'mbg';
+  d.innerHTML =
+    '<div class="mdl" style="max-width:440px;">'+
+      '<div class="m-h"><span class="m-h-ttl">'+ic('printer','sm')+'印刷 / PDF 出力オプション</span><button type="button" id="prFbX" class="btn btn-i btn-sm" aria-label="閉じる">'+ic('x','sm')+'</button></div>'+
+      '<div class="m-b">'+
+        '<div id="prFbMsg" style="font-size:11.5px;line-height:1.5;color:#334155;"></div>'+
+        '<a id="prFbLink" class="btn btn-p" target="_blank" rel="noopener" style="text-decoration:none;">'+ic('globe','sm')+'印刷専用タブを開く（推奨）</a>'+
+        '<button type="button" id="prFbDl" class="btn">'+ic('file','sm')+'印刷用HTMLファイルを保存</button>'+
+        '<button type="button" id="prFbDirect" class="btn btn-sm">'+ic('printer','xs')+'この画面から直接印刷を試す</button>'+
+      '</div>'+
+    '</div>';
+  document.body.appendChild(d);
+  $('prFbX').onclick = function(){ d.classList.remove('on'); };
+}
+
+function readEvDispOv(){
+  var o = {
+    tm: $('eDOvTm') ? $('eDOvTm').value : '',
+    dur: $('eDOvDur') ? $('eDOvDur').value : '',
+    tc: $('eDOvTc') ? $('eDOvTc').value : '',
+    loc: $('eDOvLoc') ? $('eDOvLoc').value : '',
+    memo: $('eDOvMemo') ? $('eDOvMemo').value : ''
+  };
+  return (o.tm||o.dur||o.tc||o.loc||o.memo) ? o : null;
+}
+
+WP.buildSidebar = function(){
+  var hrsS = Array.from({length:13}, function(_,h){ return [h, WP.p2(h)+':00']; });
+  var hrsE = Array.from({length:12}, function(_,i){ return [i+18, i+18>=24 ? (i+18+':00(翌'+(i-6)+'時)') : (i+18+':00')]; });
+  var jpOpts = WP.JP_FONTS.map(function(f){ return [f[0],f[1]]; });
+  var enOpts = WP.EN_FONTS.map(function(f){ return [f[0],f[1]]; });
+  var paperOpts = Object.keys(WP.PAPER_SIZES).map(function(k){ return [k, WP.PAPER_SIZES[k].nm]; });
+  var remCfg = WP.getRemoteApi();
+
+  $('p-ev').innerHTML =
+    '<div class="card">'+
+      '<div class="g2"><button type="button" id="bAdd" class="btn btn-p">'+ic('plus','sm')+'予定/移動</button><button type="button" id="bCalAdd" class="btn">'+ic('folder','sm')+'カレンダー</button></div>'+
+      '<button type="button" id="bOpenBulk" class="btn btn-sm">'+ic('checkSquare','xs')+'予定を複数一括編集（絞り込み可）</button>'+
+    '</div>'+
+    sec('clipboard','乗換案内テキスト一発取込',
+      '<textarea id="qPaste" class="ta" rows="3" placeholder="Yahoo!乗換案内等のテキストを貼付（着発・のりば・改札・区間運賃内訳を自動抽出）..."></textarea>'+
+      '<div class="g2"><button type="button" id="bEx1" class="btn btn-sm">サンプル読込</button><button type="button" id="bParseGo" class="btn btn-p btn-sm">'+ic('zap','xs')+'解析して追加</button></div>',true)+
+    sec('folder','カレンダー一覧（Google同期・色・網掛け）','<div id="calList" style="display:flex;flex-direction:column;gap:5px;"></div>',true)+
+    sec('book','授業名 ⇔ 講師名 対応表',
+      sw('表示・同期時に授業名から自動補完','v.tcMapAuto')+
+      '<div id="stMapList" style="display:flex;flex-direction:column;gap:4px;"></div>'+
+      '<div class="g2"><button type="button" id="bStAdd" class="btn btn-xs">'+ic('plus','xs')+'対応を追加</button><button type="button" id="bStExtract" class="btn btn-xs">'+ic('download','xs')+'予定から抽出</button></div>'+
+      '<div class="g2"><button type="button" id="bStApplyFill" class="btn btn-p btn-xs">'+ic('zap','xs')+'空欄へ適用</button><button type="button" id="bStApplyOver" class="btn btn-xs">'+ic('refresh','xs')+'上書き適用</button></div>')+
+    sec('route','マイ路線カラー辞書','<div id="ldList" style="display:flex;flex-direction:column;gap:4px;"></div><button type="button" id="bLdAdd" class="btn btn-xs">'+ic('plus','xs')+'路線ルール追加</button>');
+
+  $('p-disp').innerHTML =
+    sec('train','移動ルート表示・区間運賃・のりば',
+      sel('表示配置','v.trPlace',[['both','上部レーン＋時間軸内'],['dock-top','上部レーンのみ'],['grid','時間軸内のみ']])+
+      sel('運賃の表示方式（区間別対応）','v.trFareMode',[
+        ['both','合計＋各区間に運賃バッジ（推奨）'],
+        ['breakdown','合計＋下部に区間運賃内訳行'],
+        ['all','合計＋区間バッジ＋下部内訳行'],
+        ['leg','区間バッジのみ（合計なし）'],
+        ['total-only','合計運賃のみ'],
+        ['none','運賃を非表示']
+      ])+
+      '<div class="g2">'+
+        sel('駅時刻','v.trTime',[['arr-dep','着/発両方'],['dep-only','発のみ'],['short','分短縮']])+
+        sel('のりば','v.trPlat',[['both','発着両方（推奨）'],['dep-only','発のりばのみ'],['none','非表示']])+
+      '</div>'+
+      '<div class="g2">'+sel('軸内高さモード','v.trExpMode',[['auto','自動拡張（推奨）'],['manual','手動最小高さ'],['strict','時間比例']])+sel('表示密度','v.trDense',[['smart','標準'],['compact','コンパクト']])+'</div>'+
+      rng('最小高さ(px)','v.trMinH',40,150,4,'px','i')+
+      sw('改札・出口情報を表示','v.trExit')+
+      sw('路線名ラベルを表示','v.trLn')+
+      sw('運賃・所要時間ヘッダを表示','v.trHead')+
+      sw('前面フロート影を強調','v.trFloat'),true)+
+    sec('grid','時間線のデザイン＆n分単位',
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>正時線（60分ごとの主線）</span><button type="button" id="bGlMainColRst" class="btn btn-xs">テーマ色</button></div>'+
+        '<div class="g3">'+
+          sel('線種','v.glMainSt',[['solid','実線'],['dashed','破線'],['dotted','点線'],['none','なし']])+
+          '<div><label class="lbl">色</label><input type="color" id="glMainColPk" value="#cbd5e1"></div>'+
+          sel('軸ラベル','v.axStep',[[60,'60分毎'],[30,'30分毎'],[120,'2時間毎']],'i')+
+        '</div>'+
+        '<div class="g2">'+
+          rng('太さ','v.glMainW',0.5,2.5,0.5,'px','f')+
+          rng('濃さ','v.glMainOp',10,100,5,'%','i')+
+        '</div>'+
+      '</div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>補助線（n分単位）</span><button type="button" id="bGlSubColRst" class="btn btn-xs">既定色</button></div>'+
+        '<div class="g3">'+
+          sel('n分単位','v.glSubStep',[[0,'なし'],[5,'5分毎'],[10,'10分毎'],[15,'15分毎'],[20,'20分毎'],[30,'30分毎']],'i')+
+          sel('線種','v.glSubSt',[['dashed','破線'],['dotted','点線'],['solid','実線']])+
+          '<div><label class="lbl">色</label><input type="color" id="glSubColPk" value="#94a3b8"></div>'+
+        '</div>'+
+        '<div class="g2">'+
+          rng('太さ','v.glSubW',0.5,2,0.5,'px','f')+
+          rng('濃さ','v.glSubOp',5,80,5,'%','i')+
+        '</div>'+
+      '</div>'+
+      sel('空き枠クリック時のスナップ単位','v.snapStep',[['auto','補助線に連動（既定30分）'],['5','5分単位'],['10','10分単位'],['15','15分単位'],['20','20分単位'],['30','30分単位'],['60','60分単位']]))+
+    sec('user','教員名・予定詳細の表示位置',
+      '<div class="tc-prev"><span>川口　理志 →</span><strong id="tcPrevOut"></strong></div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>各詳細項目の配置</span></div>'+
+        '<div class="g2">'+
+          sel('時刻スタイル','v.tmSt',[['inline','上部横並び'],['top-bottom','上端・下端'],['start-only','開始のみ'],['hidden','非表示']])+
+          sel('所要時間の位置','v.durPos',[['time-right','上部右端'],['time-inline','時刻の横 (n分)'],['title-right','タイトル横'],['meta','メタ行'],['bottom-right','ブロック右下'],['bottom-left','ブロック左下']])+
+        '</div>'+
+        '<div class="g2">'+
+          sel('場所・教室の位置','v.locPos',[['after-title','タイトル下'],['title-inline','タイトル横'],['meta','メタ行'],['bottom','ブロック最下部']])+
+          sel('担当教員の位置','v.tcPos',[['meta','メタ行'],['title','タイトル横'],['sub','タイトル直下'],['bottom','ブロック最下部'],['none','非表示']])+
+        '</div>'+
+        '<div class="g2">'+
+          sel('メモの位置','v.memoPos',[['after-meta','メタ行の下'],['before-meta','タイトル直下'],['bottom','ブロック最下部']])+
+          sel('メタ行の並べ方','v.metaLayout',[['stack','縦積み（1行1項目）'],['inline','横並び（省スペース）']])+
+        '</div>'+
+      '</div>'+
+      sw('メモの氏名単独行（例: 川口　理志）を自動認識','v.tcBareName')+
+      sw('授業名対応表から自動で講師名を補完','v.tcMapAuto')+
+      '<div class="g2">'+
+        sel('氏名抽出','v.tNm',[['full','フルネーム'],['surname','苗字のみ'],['initial','苗字＋イニシャル']])+
+        sel('アイコン','v.iMode',[['svg','モノクロSVG'],['text','テキスト記号'],['none','なし']])+
+      '</div>'+
+      sel('敬称統一（11種）','v.tHon',[
+        ['keep','元の表記のまま'],['omit','敬称省略'],['先生','〇〇 先生'],['講師','〇〇 講師'],
+        ['教授','〇〇 教授'],['准教授','〇〇 准教授'],['氏','〇〇 氏'],['さん','〇〇 さん'],
+        ['様','〇〇 様'],['T','〇〇 T'],['paren','（〇〇）括弧囲み']
+      ])+
+      sw('苗字と敬称の間にスペースを入れる','v.tSp')+
+      sw('所要時間(分)を表示','v.dur')+sw('場所を表示','v.loc')+sw('メモを表示','v.memo'))+
+    sec('target','目標日カウントダウン設定',
+      sw('カウントダウンを表示','v.cdShow')+
+      '<div id="cdBox" class="subbox">'+
+        sel('カウント基準日','v.cdBasis',[['today','今日から起算'],['view','表示週の初日から起算']])+
+        '<div id="cdList" style="display:flex;flex-direction:column;gap:5px;"></div>'+
+        '<button type="button" id="bCdAdd" class="btn btn-xs">'+ic('plus','xs')+'目標日を追加</button>'+
+      '</div>')+
+    sec('layers','ターム・学期別 時限＆土日祝無視設定',
+      '<div class="g2">'+sel('切替モード','v.termMode',[['auto','日付から自動判定'],['manual','手動選択']])+'<div><label class="lbl">手動ターム</label><select id="selTermMan" class="sel" data-b="v.termId"></select></div></div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span id="curTermLbl">適用中ターム</span><span style="font-size:9px;color:#64748b;">時間割を無視する日</span></div>'+
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;" id="curTermFlags"></div>'+
+      '</div>'+
+      '<button type="button" id="bTmMgr" class="btn btn-p btn-sm">'+ic('settings','xs')+'全ターム期間・時限・土日祝設定</button>')+
+    sec('ban','時間割を強制非表示にする日（除外日）',
+      '<div class="subbox">'+
+        '<div class="g2"><div><label class="lbl">開始日（単日可）</label><input type="date" id="exStart" class="inp"></div><div><label class="lbl">終了日（範囲時）</label><input type="date" id="exEnd" class="inp"></div></div>'+
+        '<div style="display:flex;gap:5px;"><input id="exNote" class="inp" placeholder="理由メモ（例: 休校日・模試）" style="flex:1;"><button type="button" id="bExAdd" class="btn btn-p btn-sm">'+ic('plus','xs')+'追加</button></div>'+
+      '</div>'+
+      '<div id="exList" style="display:flex;flex-direction:column;gap:4px;"></div>')+
+    sec('sliders','ハイブリッド時限表示',
+      sw('専用時限レーン列を表示','v.hybLane')+
+      '<div id="hybLaneBox" class="subbox"><div class="g2">'+
+        sel('レーン配置','v.hybLanePos',[['left','時間軸の右隣'],['right','カレンダー右端']])+
+        rng('レーン幅','v.hybLaneW',36,88,2,'px','i')+
+      '</div></div>'+
+      sel('曜日列の時限帯スタイル','v.hybBand',[
+        ['soft-guide','薄ガイド帯（推奨）'],['none','ガイド帯なし'],['stripe','交互ストライプ帯'],
+        ['border','境界線のみ'],['left-bar','左カラーアクセント帯'],['watermark','背景透かし'],['frame','角丸フレーム枠']
+      ])+
+      '<div class="g2">'+
+        sel('ラベル形式（時限名・時刻）','v.hybLblFmt',[
+          ['badge-tm','ピルバッジ＋時刻'],['lbl-tm','時限名＋時刻'],['lbl-s','時限名＋開始'],
+          ['lbl','時限名のみ'],['tm','時刻のみ'],['none','表示しない（帯・枠のみ）']
+        ])+
+        sel('ラベル位置','v.hybLblPos',[['top-right','各コマ右上'],['top-left','各コマ左上'],['center','各コマ中央'],['first-col','左端曜日のみ'],['none','非表示']])+
+      '</div>'+
+      sel('予定ブロックと被る場合の処理','v.hybOverlap',[
+        ['normal','そのまま（予定の背面）'],
+        ['hide','予定と被るラベルを自動で隠す'],
+        ['fade','予定と被るラベルを薄くする'],
+        ['move-bottom','予定と被る場合は下端へ退避'],
+        ['front','予定の前面に小さく表示'],
+        ['hide-band','予定と被るコマは帯ごと隠す']
+      ])+
+      '<div class="g2">'+
+        sel('配色テーマ','v.hybColor',[['multi','時限別マルチカラー'],['theme','テーマ色連動'],['mono','モノトーン'],['warm','ウォーム手帳系'],['custom','カスタム色']])+
+        sel('境界線種','v.hybBd',[['dashed','破線'],['solid','実線'],['dotted','点線']])+
+      '</div>'+
+      '<div class="g2">'+rng('帯の濃さ','v.hybOp',4,30,1,'%','i')+rng('文字サイズ','v.hybFs',7,12,0.5,'px','f')+'</div>'+
+      sw('休み時間・昼休みハイライト','v.hybBreak')+
+      sw('印刷時はモノクロ線画化','v.hybPrintMono'))+
+    sec('filter','短時間予定の表示絞り込み',
+      sw('一定時間未満の予定の表示を絞り込む','v.shortOn')+
+      '<div id="shortBox" class="subbox">'+
+        rng('しきい値（〜分未満に適用）','v.shortMin',15,120,5,'分未満','i')+
+        '<div style="font-size:10px;font-weight:700;color:#475569;">短時間予定で表示する項目（タイトルは常時表示）</div>'+
+        sw('時刻を表示','v.shortTm')+
+        sw('所要時間(分)を表示','v.shortDur')+
+        sw('担当教員を表示','v.shortTc')+
+        sw('場所・教室を表示','v.shortLoc')+
+        sw('メモを表示','v.shortMemo')+
+      '</div>')+
+    sec('tablet','用紙サイズ・iPad壁紙＆時間軸',
+      sel('用紙 / 画面サイズ','v.paper',paperOpts)+
+      '<div id="ipadBox" class="subbox" style="display:none;">'+
+        sw('ロック画面の時計スペース確保','v.ipadSafe')+
+        rng('セーフエリア高さ','v.ipadSafeH',60,220,10,'px','i')+
+        sw('壁紙モード（余白・ガイド非表示）','v.wallpaperMode')+
+      '</div>'+
+      '<div class="g2">'+sel('週の開始曜日','v.ws',[[1,'月曜'],[0,'日曜'],[6,'土曜']],'i')+sel('時間軸位置','v.axPos',[['left','左のみ'],['right','右のみ'],['both','両側'],['none','非表示']])+'</div>'+
+      '<div class="g2">'+sel('表示開始','v.sh',hrsS,'i')+sel('表示終了(29時迄)','v.eh',hrsE,'i')+'</div>'+
+      '<div class="g2">'+sel('土日列幅圧縮','v.wkC',[[1,'100%'],[0.75,'75%'],[0.55,'55%']],'f')+sel('時間外スペース','v.ot',[['auto','自動表示'],['hide','非表示']])+'</div>'+
+      sw('週番号を表示','v.wn')+sw('日本の祝日・祝日名を表示','v.hol')+sw('下部メモ欄を表示','v.fMemo')+sw('ミニ月間カレンダーを表示','v.mCal'));
+
+  $('p-look').innerHTML =
+    sec('palette','予定ブロックデザイン（18種）',
+      '<div class="live-box" id="blkLiveBox"></div>'+
+      '<div id="stGrid" class="style-grid"></div>'+
+      '<div class="g2">'+rng('角丸','d.rad',0,14,1,'px','i')+rng('影の強さ','d.shOp',5,35,1,'%','i')+'</div>'+
+      sw('影を表示','d.shOn'),true)+
+    sec('sparkles','テーマカラー＆紙テクスチャ',
+      '<div id="thGrid" class="sw-grid"></div>'+
+      sel('紙テクスチャ','d.tex',[['none','無地'],['grid','方眼'],['dot','ドット'],['cream','クリーム']]),true)+
+    sec('type','全角・半角別フォント（36+27種）＆6スロット',
+      '<div class="tc-prev" id="fontMixPrev" style="flex-direction:column;align-items:flex-start;gap:2px;"></div>'+
+      sel('全角・日本語フォント (36種)','d.fJp',jpOpts)+
+      sel('半角・英数字フォント (27種)','d.fEn',enOpts)+
+      '<div><label class="lbl">ローカルフォント名（任意・最優先）</label><input class="inp" data-b="d.fLocal" placeholder="例: Tsukushi A Round Gothic"></div>'+
+      '<div class="subbox"><div class="ctitle">場所別スロット上書き (6箇所)</div>'+
+        '<select id="fSlotSel" class="sel"><option value="hd">① シートヘッダー</option><option value="dw">② 曜日・日付</option><option value="ax">③ 時間軸・時刻</option><option value="tt">④ 予定タイトル</option><option value="dt">⑤ 予定詳細・メタ</option><option value="ft">⑥ 下部メモ欄</option></select>'+
+        '<div id="fSlotBox" class="g2"></div>'+
+      '</div>',true)+
+    sec('ruler','文字サイズ・行間・余白',
+      rng('全体文字サイズ','d.sz',7.5,14,0.5,'px','f')+
+      rng('タイトル行間','d.lhT',0.85,1.5,0.02,'','f')+
+      rng('詳細行間','d.lhD',0.85,1.5,0.02,'','f')+
+      rng('要素間ギャップ','d.gap',-2,6,0.5,'px','f')+
+      rng('ブロック上下余白','d.epy',0,8,0.5,'px','f'));
+
+  $('p-prn').innerHTML =
+    '<div class="card">'+
+      '<div class="ctitle"><span class="ctitle-in">'+ic('printer','xs')+'印刷・PDF出力</span></div>'+
+      sel('印刷範囲','p.scope',[['single','現在の1枚のみ印刷'],['range','指定期間を含む週をすべて印刷']])+
+      '<div id="prRngBox" class="subbox">'+
+        '<div class="g2">'+
+          '<div><label class="lbl">開始日</label><input type="date" class="inp" data-b="p.rngS"></div>'+
+          '<div><label class="lbl">終了日</label><input type="date" class="inp" data-b="p.rngE"></div>'+
+        '</div>'+
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">'+
+          '<span id="prRngStat" style="font-size:10.5px;font-weight:800;color:#2563eb;"></span>'+
+          '<button type="button" id="bGasSyncRng" class="btn btn-xs">'+ic('refresh','xs')+'期間同期</button>'+
+        '</div>'+
+      '</div>'+
+      '<div style="display:flex;gap:6px;align-items:center;">'+
+        '<button type="button" id="bPP2" class="btn btn-i" title="印刷プレビュー切替" aria-label="印刷プレビュー切替">'+ic('eye','sm')+'</button>'+
+        '<button type="button" id="bPrn2" class="btn btn-p" style="flex:1;" title="印刷 / PDF保存">'+ic('printer','sm')+'<span>印刷 / PDF</span></button>'+
+        '<button type="button" id="bPrnHtml" class="btn btn-i" title="印刷用HTMLを保存" aria-label="印刷用HTMLを保存">'+ic('download','sm')+'</button>'+
+      '</div>'+
+    '</div>'+
+    sec('palette','エコ印刷＆SVG網掛けプリセット','<div id="ecoList" style="display:flex;flex-direction:column;gap:5px;"></div>',true)+
+    sec('cloud','Googleカレンダー＆ドライブ同期 (GAS API)',
+      '<div id="gasInfo" style="font-size:10.5px;color:#475569;">環境を確認中...</div>'+
+      (!WP.isGAS() ? (
+        '<div class="subbox">'+
+          '<div class="ctitle"><span class="ctitle-in">'+ic('link','xs')+'GitHub Pages ⇔ GAS 接続設定</span></div>'+
+          '<div><label class="lbl">GAS ウェブアプリURL (/exec)</label><input id="remUrl" class="inp" value="'+WP.esc(remCfg.url)+'" placeholder="https://script.google.com/macros/s/.../exec"></div>'+
+          '<div><label class="lbl">APIトークン（GAS側 WP_API_TOKEN）</label><input id="remTok" type="password" class="inp" value="'+WP.esc(remCfg.token)+'" placeholder="設定した合言葉を入力"></div>'+
+          '<div class="g2">'+
+            '<button type="button" id="bRemSav" class="btn btn-p btn-xs">'+ic('save','xs')+'保存＆同期</button>'+
+            '<button type="button" id="bRemClr" class="btn btn-xs">接続解除</button>'+
+          '</div>'+
+        '</div>'
+      ) : '')+
+      sw('読込専用（安全モード）','gas.readOnly')+
+      '<div class="g3">'+
+        '<button type="button" id="bGasSync" class="btn btn-p btn-sm">'+ic('refresh','xs')+'同期</button>'+
+        '<button type="button" id="bCloudSav" class="btn btn-sm">'+ic('upload','xs')+'保存</button>'+
+        '<button type="button" id="bCloudLoad" class="btn btn-sm">'+ic('download','xs')+'読込</button>'+
+      '</div>',true)+
+    sec('ruler','マージン＆とじしろ（mm）',
+      '<div class="g4"><div><label class="lbl">上</label><input type="number" class="inp" min="0" max="25" data-b="p.mt" data-ty="i"></div><div><label class="lbl">右</label><input type="number" class="inp" min="0" max="25" data-b="p.mr" data-ty="i"></div><div><label class="lbl">下</label><input type="number" class="inp" min="0" max="25" data-b="p.mb" data-ty="i"></div><div><label class="lbl">左</label><input type="number" class="inp" min="0" max="25" data-b="p.ml" data-ty="i"></div></div>'+
+      '<div class="g2">'+sel('とじしろ','p.bPos',[['none','なし'],['left','左とじ'],['top','上とじ']])+'<div><label class="lbl">幅(mm)</label><input type="number" class="inp" min="0" max="25" data-b="p.bMm" data-ty="i"></div></div>'+
+      sw('パンチ穴ガイドを表示','p.hole')+sw('印刷時は影を自動OFF','p.noSh')+sw('印刷時はモノクロSVGに切替','p.prSvg'))+
+    sec('save','ICS ＆ JSON バックアップ',
+      '<div id="icsD" class="dropz">'+ic('upload','sm')+'<span><b>.icsをドロップ</b> またはクリック</span><input type="file" id="icsF" accept=".ics,text/calendar" style="display:none;"></div>'+
+      '<button type="button" id="bIcsEx" class="btn btn-sm">'+ic('download','xs')+'RFC5545準拠 .ics 出力</button>'+
+      '<div class="g2"><button type="button" id="bJEx" class="btn btn-sm">'+ic('save','xs')+'JSON保存</button><button type="button" id="bJIm" class="btn btn-sm">'+ic('folder','xs')+'JSON復元</button><input type="file" id="jF" accept=".json" style="display:none;"></div>'+
+      '<button type="button" id="bReset" class="btn btn-sm btn-d">'+ic('trash','xs')+'初期データにリセット</button>');
+};
+
+WP.renderSlotFontBox = function(){
+  var S = WP.S, k = $('fSlotSel') ? $('fSlotSel').value : 'tt';
+  var sl = (S.d.slots && S.d.slots[k]) || {jp:'',en:''};
+  var jpO = '<option value="">(ベース継承)</option>' + WP.JP_FONTS.map(function(f){ return '<option value="'+f[0]+'" '+(sl.jp===f[0]?'selected':'')+'>'+f[1]+'</option>'; }).join('');
+  var enO = '<option value="">(ベース継承)</option>' + WP.EN_FONTS.map(function(f){ return '<option value="'+f[0]+'" '+(sl.en===f[0]?'selected':'')+'>'+f[1]+'</option>'; }).join('');
+  $('fSlotBox').innerHTML = '<div><label class="lbl">全角</label><select id="fSlJp" class="sel">'+jpO+'</select></div><div><label class="lbl">半角</label><select id="fSlEn" class="sel">'+enO+'</select></div>';
+  $('fSlJp').onchange = function(e){ WP.S.d.slots[k].jp = e.target.value; WP.save(); WP.renderSheet(); };
+  $('fSlEn').onchange = function(e){ WP.S.d.slots[k].en = e.target.value; WP.save(); WP.renderSheet(); };
+};
+
+WP.renderPreviews = function(){
+  var S = WP.S;
+  var sampleEv = {id:'prev',cal:S.cals[0]?S.cals[0].id:'c1',title:'公大医進数学',s:'09:00',e:'10:30',loc:'302教室',tc:'',memo:'川口　理志\n微積分の総合演習',imp:'★'};
+  var st = WP.blkStyleObj(sampleEv), box = $('blkLiveBox');
+  if(box) box.innerHTML = '<div class="ev" style="position:relative;width:190px;min-height:54px;'+st.css+'">'+WP.svgHatchOverlay(st.hatch)+WP.evInner(sampleEv)+'</div>';
+  var tcOut = $('tcPrevOut');
+  if(tcOut) tcOut.textContent = WP.fmtTc('川口　理志');
+  var fm = $('fontMixPrev');
+  if(fm){
+    fm.style.fontFamily = WP.buildFontCss(S.d.fEn, S.d.fJp, S.d.fLocal);
+    fm.innerHTML = '<div style="font-size:12px;font-weight:800;">09:00–10:30 公大医進数学 (302教室)</div><div style="font-size:10px;opacity:.8;">2026年12月8日 ¥430 OsakaMetro御堂筋線</div>';
+  }
+};
+
+WP.renderDynamicLists = function(){
+  var S = WP.S, esc = WP.esc;
+  var stm = $('stMapList');
+  if(stm){
+    var arr = S.subjectTeachers || [];
+    if(!arr.length){
+      stm.innerHTML = '<div style="font-size:10px;color:#64748b;">未登録です。「対応を追加」または「予定から抽出」で登録できます。</div>';
+    } else {
+      stm.innerHTML = arr.map(function(m,i){
+        return '<div style="display:grid;grid-template-columns:1fr 1fr 48px 22px;gap:3px;align-items:center;">'+
+          '<input class="inp" data-stm="'+i+'" data-f="subject" value="'+esc(m.subject)+'" placeholder="授業名">'+
+          '<input class="inp" data-stm="'+i+'" data-f="teacher" value="'+esc(m.teacher)+'" placeholder="講師名">'+
+          '<select class="sel" data-stm="'+i+'" data-f="match" style="padding:3px 2px;font-size:10px;"><option value="partial" '+(m.match!=='exact'?'selected':'')+'>部分</option><option value="exact" '+(m.match==='exact'?'selected':'')+'>完全</option></select>'+
+          '<button type="button" class="btn btn-xs btn-d" data-stm-del="'+i+'" aria-label="削除">×</button></div>';
+      }).join('');
+    }
+  }
+  var cdEl = $('cdList');
+  if(cdEl){
+    cdEl.innerHTML = (S.countdowns||[]).map(function(c,i){
+      return '<div style="display:grid;grid-template-columns:18px 1fr 102px 22px;gap:4px;align-items:center;">'+
+        '<input type="checkbox" data-cd="'+i+'" data-f="on" '+(c.on?'checked':'')+' title="この目標を表示">'+
+        '<input class="inp" data-cd="'+i+'" data-f="label" value="'+esc(c.label)+'" placeholder="目標名">'+
+        '<input type="date" class="inp" data-cd="'+i+'" data-f="date" value="'+esc(c.date)+'" style="padding:3px 4px;">'+
+        '<button type="button" class="btn btn-xs btn-d" data-cd-del="'+i+'" aria-label="削除">×</button></div>';
+    }).join('');
+  }
+  var term = WP.getActiveTerm(S.anchor);
+  if($('curTermLbl') && term) $('curTermLbl').textContent = '適用中: '+term.name;
+  var fl = $('curTermFlags');
+  if(fl && term){
+    fl.innerHTML =
+      '<label class="chk-pill"><input type="checkbox" data-tf="hideSat" '+(term.hideSat?'checked':'')+'>土曜を無視</label>'+
+      '<label class="chk-pill"><input type="checkbox" data-tf="hideSun" '+(term.hideSun?'checked':'')+'>日曜を無視</label>'+
+      '<label class="chk-pill"><input type="checkbox" data-tf="hideHol" '+(term.hideHol?'checked':'')+'>祝日を無視</label>';
+  }
+  var exEl = $('exList');
+  if(exEl){
+    var list = (S.ttExcludeDates||[]).slice().sort(function(a,b){ return a.date.localeCompare(b.date); });
+    if(!list.length){
+      exEl.innerHTML = '<div style="font-size:10px;color:#64748b;">登録された除外日はありません</div>';
+    } else {
+      exEl.innerHTML = list.map(function(it){
+        return '<div class="row-c" style="justify-content:space-between;padding:4px 7px;"><span><strong>'+esc(it.date)+'</strong>'+(it.note?' <span style="color:#64748b;">('+esc(it.note)+')</span>':'')+'</span><button type="button" class="btn btn-xs btn-d" data-ex-del="'+esc(it.date)+'" aria-label="削除">×</button></div>';
+      }).join('');
+    }
+  }
+  if($('prRngStat') && WP.getPrintWeekAnchors){
+    var wks = WP.getPrintWeekAnchors(S.p.rngS, S.p.rngE);
+    $('prRngStat').textContent = '対象: 全 '+wks.length+' 週（'+wks.length+'枚）';
+  }
+};
+
+WP.renderAll = function(){
+  var S = WP.S, esc = WP.esc;
+  var cl = $('calList'); cl.innerHTML = '';
+  S.cals.forEach(function(c){
+    var r = document.createElement('div'); r.className = 'row-c';
+    r.innerHTML = '<input type="checkbox" '+(c.vis?'checked':'')+'><span class="dot" style="background:'+c.color+';"></span><span style="flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-flex;align-items:center;" title="'+esc(c.name)+'">'+esc(c.name)+(c.isGas?('<span class="cal-cloud-ic" title="Google同期">'+ic('cloud','xs')+'</span>'):'')+'</span><button type="button" class="btn btn-i btn-xs" title="カレンダー設定" aria-label="設定">'+ic('settings','xs')+'</button>';
+    r.querySelector('input').onchange = function(e){ c.vis = e.target.checked; WP.save(); WP.renderSheet(); };
+    r.querySelector('button').onclick = function(){
+      $('cId').value = c.id; $('cNm').value = c.name; $('cCol').value = c.color;
+      $('cHat').innerHTML = WP.HATCH_LIST.map(function(h){ return '<option value="'+h[0]+'" '+(c.hatch===h[0]?'selected':'')+'>'+h[1]+'</option>'; }).join('');
+      $('calMbg').classList.add('on');
+    };
+    cl.appendChild(r);
+  });
+
+  var ld = $('ldList');
+  if(ld){
+    ld.innerHTML = (S.lineDict||[]).map(function(d,i){
+      return '<div style="display:grid;grid-template-columns:1fr 34px 28px 24px;gap:3px;align-items:center;"><input class="inp" data-ld="'+i+'" data-f="kw" value="'+esc(d.kw)+'" placeholder="路線名"><input class="inp" data-ld="'+i+'" data-f="c" value="'+esc(d.c||'')+'" placeholder="記号"><input type="color" data-ld="'+i+'" data-f="col" value="'+(d.col||'#0284c7')+'" style="height:24px;"><button type="button" class="btn btn-xs btn-d" data-ld-del="'+i+'" aria-label="削除">×</button></div>';
+    }).join('');
+  }
+
+  var tmSel = $('selTermMan');
+  if(tmSel) tmSel.innerHTML = S.terms.map(function(t){ return '<option value="'+t.id+'" '+(S.v.termId===t.id?'selected':'')+'>'+esc(t.name)+'</option>'; }).join('');
+
+  var sg = $('stGrid'); sg.innerHTML = '';
+  WP.CARD_STYLES.forEach(function(cs){
+    var d = document.createElement('div'); d.className = 'st-chip'+(S.d.st===cs[0]?' on':''); d.textContent = cs[1];
+    d.onclick = function(){ WP.S.d.st = cs[0]; WP.save(); WP.renderAll(); };
+    sg.appendChild(d);
+  });
+
+  var tg = $('thGrid'); tg.innerHTML = '';
+  WP.THEMES.forEach(function(t){
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'sw-btn'+(S.d.theme===t.id?' on':'');
+    b.innerHTML = '<span class="sw-c" style="background:'+t.ac+';"></span><span>'+t.nm+'</span>';
+    b.onclick = function(){ WP.S.d.theme=t.id; WP.S.d.ac=t.ac; WP.S.d.gr=t.gr; WP.S.d.bg=t.bg; WP.save(); WP.renderAll(); };
+    tg.appendChild(b);
+  });
+
+  var el = $('ecoList'); el.innerHTML = '';
+  WP.ECO.forEach(function(e){
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'eco-btn'+(S.p.eco===e[0]?' on':'');
+    b.innerHTML = '<div><div style="font-size:11px;font-weight:800;">'+e[1]+'</div><div style="font-size:9.5px;color:#64748b;">'+e[2]+'</div></div><span class="eco-sw" style="background:'+e[3]+';"></span>';
+    b.onclick = function(){ WP.S.p = Object.assign({},WP.S.p,e[4],{eco:e[0]}); if(e[0]!=='std') WP.setPP(true); WP.syncUI(); WP.save(); WP.renderAll(); WP.toast('「'+e[1]+'」を適用'); };
+    el.appendChild(b);
+  });
+
+  WP.renderDynamicLists();
+  WP.renderSlotFontBox();
+  WP.renderPreviews();
+  WP.renderSheet();
+};
+
+WP.syncUI = function(){
+  var S = WP.S;
+  document.querySelectorAll('#vSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.view===S.view); });
+  document.querySelectorAll('#ttSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.tt===S.v.tt); });
+  document.querySelectorAll('[data-b]').forEach(function(el){
+    var v = WP.gP(S, el.dataset.b);
+    if(el.type==='checkbox') el.checked = !!v; else if(v!==undefined) el.value = v;
+  });
+  document.querySelectorAll('[data-val]').forEach(function(el){
+    var v = WP.gP(S, el.dataset.val); if(v===undefined) return;
+    el.textContent = ((typeof v==='number'&&!Number.isInteger(v))?v.toFixed(2).replace(/0$/,''):v) + (el.dataset.u||'');
+  });
+  if($('glMainColPk')) $('glMainColPk').value = S.v.glMainCol || S.d.gr || '#cbd5e1';
+  if($('glSubColPk')) $('glSubColPk').value = S.v.glSubCol || '#94a3b8';
+  var ps = WP.PAPER_SIZES[S.v.paper] || WP.PAPER_SIZES['a4-land'];
+  if($('ipadBox')) $('ipadBox').style.display = ps.ipad ? 'flex' : 'none';
+  if($('hybLaneBox')) $('hybLaneBox').style.display = S.v.hybLane ? 'flex' : 'none';
+  if($('cdBox')) $('cdBox').style.display = S.v.cdShow ? 'flex' : 'none';
+  if($('shortBox')) $('shortBox').style.display = S.v.shortOn ? 'flex' : 'none';
+  if($('prRngBox')) $('prRngBox').style.display = (S.p.scope === 'range') ? 'flex' : 'none';
+};
+
+WP.setPP = function(on){
+  WP.ppMode = on;
+  $('bPP').classList.toggle('btn-on', on);
+  if($('bPP2')) $('bPP2').classList.toggle('btn-on', on);
+  WP.renderSheet();
+};
+
+/* Reliable Print / PDF Execution */
+WP.execPrint = function(downloadOnly){
+  var p = WP.S.p;
+  var built = WP.buildPrintDocument(p.scope || 'single', p.rngS, p.rngE);
+  var blob = new Blob([built.doc], {type:'text/html;charset=utf-8'});
+  var url = URL.createObjectURL(blob);
+
+  if(downloadOnly){
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'weekly_planner_print_'+(p.scope==='range'?('range_'+built.count+'w'):WP.S.anchor)+'.html';
+    a.click();
+    WP.toast('印刷用HTML（'+built.count+'枚）を保存しました');
+    return;
+  }
+
+  var win = null;
+  try { win = window.open('', '_blank'); } catch(e){ win = null; }
+  if(win){
+    try {
+      win.document.open();
+      win.document.write(built.doc);
+      win.document.close();
+      WP.toast('印刷専用タブを開きました（全'+built.count+'枚）');
+      return;
+    } catch(e){}
+  }
+
+  $('prFbMsg').textContent = 'ブラウザのポップアップブロックにより印刷タブを自動で開けませんでした（全'+built.count+'枚）。下のボタンから印刷専用タブを開くか、HTMLを保存してください。';
+  $('prFbLink').href = url;
+  $('prFbDl').onclick = function(){ WP.execPrint(true); };
+  $('prFbDirect').onclick = function(){
+    $('prFbMbg').classList.remove('on');
+    WP.prNow = true; WP.renderSheet();
+    setTimeout(function(){ window.print(); WP.prNow = false; WP.renderSheet(); }, 80);
+  };
+  $('prFbMbg').classList.add('on');
+};
+
+/* Bulk Mode & Bulk Edit Modal */
+WP.updateBulkBar = function(){
+  $('bBulkMode').classList.toggle('btn-on', WP.bulkMode);
+  $('bulkBar').classList.toggle('on', WP.bulkMode);
+  $('bulkCntLbl').textContent = WP.bulkSel.size+'件選択中';
+};
+WP.getBulkFilteredEvents = function(){
+  var S = WP.S, q = ($('bmQ')?$('bmQ').value:'').trim().toLowerCase();
+  var cf = $('bmCalF') ? $('bmCalF').value : '';
+  var noTc = $('bmNoTc') && $('bmNoTc').checked;
+  var visOnly = $('bmVisOnly') && $('bmVisOnly').checked;
+  var visSet = visOnly ? new Set(WP.visDates().map(WP.ymd)) : null;
+  return S.evs.filter(function(ev){
+    if(cf && ev.cal!==cf) return false;
+    if(visSet && !visSet.has(ev.date)) return false;
+    if(noTc && WP.splitTc(ev,true).t) return false;
+    if(q){
+      var hay = (ev.title+' '+(ev.loc||'')+' '+(ev.tc||'')+' '+(ev.memo||'')).toLowerCase();
+      if(hay.indexOf(q)===-1) return false;
+    }
+    return true;
+  }).sort(function(a,b){ return (a.date+a.s).localeCompare(b.date+b.s); });
+};
+WP.renderBulkList = function(){
+  var S = WP.S, list = WP.getBulkFilteredEvents(), box = $('bmList');
+  if(!list.length){
+    box.innerHTML = '<div style="padding:10px;text-align:center;color:#64748b;font-size:11px;">条件に一致する予定がありません</div>';
+  } else {
+    box.innerHTML = list.map(function(ev){
+      var cal = S.cals.find(function(c){ return c.id===ev.cal; }) || {color:'#2563eb'};
+      var tc = WP.splitTc(ev).t;
+      return '<label class="bulk-row"><input type="checkbox" data-bmid="'+ev.id+'" '+(WP.bulkSel.has(ev.id)?'checked':'')+'><span class="dot" style="background:'+(ev.col||cal.color)+';"></span><span style="font-family:var(--f-ax,monospace);font-size:10px;color:#475569;white-space:nowrap;">'+ev.date.slice(5)+' '+(ev.all?'終日':ev.s)+'</span><strong style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+WP.esc(ev.title)+'</strong>'+(tc?'<span style="font-size:9.5px;background:#eff6ff;color:#1d4ed8;padding:1px 5px;border-radius:99px;">'+WP.esc(WP.fmtTc(tc))+'</span>':'<span style="font-size:9px;color:#94a3b8;">講師なし</span>')+'</label>';
+    }).join('');
+  }
+  $('bmStat').textContent = '表示中: '+list.length+'件 / 選択中: '+WP.bulkSel.size+'件';
+};
+WP.openBulkModal = function(){
+  var S = WP.S;
+  $('bmCalF').innerHTML = '<option value="">すべてのカレンダー</option>'+S.cals.map(function(c){ return '<option value="'+c.id+'">'+WP.esc(c.name)+'</option>'; }).join('');
+  $('bmCalSet').innerHTML = '<option value="__keep__">変更しない</option>'+S.cals.map(function(c){ return '<option value="'+c.id+'">'+WP.esc(c.name)+'</option>'; }).join('');
+  $('bmStSet').innerHTML = '<option value="__keep__">変更しない</option><option value="">全体継承に戻す</option>'+WP.CARD_STYLES.map(function(c){ return '<option value="'+c[0]+'">'+c[1]+'</option>'; }).join('');
+  $('bmTcAct').value = 'keep'; $('bmTcVal').value = '';
+  $('bmLocAct').value = 'keep'; $('bmLocVal').value = '';
+  $('bmImpSet').value = '__keep__'; $('bmColAct').value = 'keep';
+  WP.renderBulkList();
+  $('bulkMbg').classList.add('on');
+};
+
+WP.applySubjectTeacherMap = function(overwrite){
+  var cnt = 0;
+  WP.S.evs.forEach(function(ev){
+    if(ev.type==='transit') return;
+    var mapped = WP.findMappedTeacher(ev.title);
+    if(!mapped) return;
+    var cur = WP.splitTc(ev,true).t;
+    if(overwrite || !cur){ ev.tc = mapped; cnt++; }
+  });
+  WP.save(); WP.renderSheet();
+  WP.toast(cnt+'件の予定に講師名を適用しました');
+};
+WP.extractSubjectTeacherMap = function(){
+  var added = 0, S = WP.S;
+  S.evs.forEach(function(ev){
+    if(ev.type==='transit' || !ev.title) return;
+    var tc = WP.splitTc(ev,true).t;
+    if(!tc) return;
+    if(!S.subjectTeachers.some(function(m){ return m.subject.trim()===ev.title.trim(); })){
+      S.subjectTeachers.push({id:WP.uid('st'),subject:ev.title.trim(),teacher:tc,match:'partial'});
+      added++;
+    }
+  });
+  WP.save(); WP.renderDynamicLists();
+  WP.toast(added ? (added+'件の授業⇔講師ペアを抽出しました') : '新しく抽出できるペアはありませんでした');
+};
+
+/* Event / Transit Modal */
+var mType = 'normal', mSts = [], mLgs = [], mFares = [];
+function updateModalLivePrev(){
+  var ev = {
+    cal:$('eCal').value,title:$('eTtl').value||'予定サンプル',s:$('eS').value||'09:00',e:$('eE').value||'10:30',
+    all:$('eAll').checked,loc:$('eLoc').value,tc:$('eTc').value,memo:$('eMemo').value,imp:$('eImp').value,
+    stOv:$('eStOv').value,bdSt:$('eBdSt').value,dispOv:readEvDispOv(),
+    col:$('eColUse').value?$('eCol').value:'',txCol:$('eTxUse').value?$('eTxCol').value:'',rad:$('eRad').value
+  };
+  var st = WP.blkStyleObj(ev);
+  $('eLivePrev').innerHTML = '<div class="ev" style="position:relative;width:210px;min-height:48px;'+st.css+'">'+WP.svgHatchOverlay(st.hatch)+WP.evInner(ev)+'</div>';
+}
+function renderModalSts(){
+  $('eStList').innerHTML = mSts.map(function(st,i){
+    var lg = mLgs[i];
+    return '<div class="subbox">'+
+      '<div class="g3">'+
+        '<input class="inp" data-ms="'+i+'" data-f="name" value="'+WP.esc(st.name)+'" placeholder="駅・地点名">'+
+        '<input class="inp" data-ms="'+i+'" data-f="arr" value="'+WP.esc(st.arr||'')+'" placeholder="着時刻(07:51)">'+
+        '<input class="inp" data-ms="'+i+'" data-f="dep" value="'+WP.esc(st.dep||'')+'" placeholder="発時刻(07:53)">'+
+      '</div>'+
+      '<div class="g3" style="margin-top:4px;">'+
+        '<input class="inp" data-ms="'+i+'" data-f="arrP" value="'+WP.esc(st.arrP||'')+'" placeholder="着のりば(1番線)">'+
+        '<input class="inp" data-ms="'+i+'" data-f="depP" value="'+WP.esc(st.depP||'')+'" placeholder="発のりば(4番線)">'+
+        '<input class="inp" data-ms="'+i+'" data-f="exit" value="'+WP.esc(st.exit||'')+'" placeholder="改札・出口">'+
+      '</div>'+
+      (lg?'<div class="g4" style="margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1;">'+
+        '<input class="inp" data-ml="'+i+'" data-f="ln" value="'+WP.esc(lg.ln)+'" placeholder="路線名・徒歩">'+
+        '<input class="inp" data-ml="'+i+'" data-f="c" value="'+WP.esc(lg.c||'')+'" placeholder="記号(M/HK)">'+
+        '<input type="number" class="inp" data-ml="'+i+'" data-f="fare" value="'+(Number(lg.fare)||0)+'" placeholder="区間運賃(円)" min="0">'+
+        '<input type="color" data-ml="'+i+'" data-f="col" value="'+(lg.col||'#0284c7')+'" style="height:24px;">'+
+      '</div>':'')+
+    '</div>';
+  }).join('');
+}
+function setMType(t){
+  mType = t;
+  $('mNorm').className = t==='normal' ? 'btn btn-p btn-sm' : 'btn btn-sm';
+  $('mTran').className = t==='transit' ? 'btn btn-p btn-sm' : 'btn btn-sm';
+  $('eNormBox').style.display = t==='normal' ? 'flex' : 'none';
+  $('eTranBox').style.display = t==='transit' ? 'flex' : 'none';
+}
+WP.openEvM = function(ev){
+  var S = WP.S, nw = !ev || !ev.id;
+  var o = nw ? Object.assign({id:'',type:'normal',cal:S.cals[0]?S.cals[0].id:'c1',title:'',date:S.anchor,s:'09:00',e:'10:30',all:false,loc:'',tc:'',memo:'',imp:'',stOv:'',bdSt:'',col:'',txCol:'',rad:'',dispOv:null,dur:30,fare:0,fareBreakdown:[],trH:0},ev||{}) : ev;
+  $('evMTtl').textContent = nw ? '予定・移動を追加' : '予定・移動を編集';
+  $('eId').value = o.id; $('eTtl').value = o.title||'';
+  $('eCal').innerHTML = S.cals.map(function(c){ return '<option value="'+c.id+'">'+WP.esc(c.name)+'</option>'; }).join('');
+  $('eCal').value = o.cal; $('eDate').value = o.date; $('eImp').value = o.imp||'';
+  $('eAll').checked = !!o.all; $('eTRow').style.display = o.all ? 'none' : 'grid';
+  $('eS').value = o.s||'09:00'; $('eE').value = o.e||'10:30';
+  $('eLoc').value = o.loc||''; $('eTc').value = o.tc||''; $('eMemo').value = o.memo||'';
+  $('eDur').value = o.dur||30; $('eFare').value = o.fare||0; $('eTrH').value = o.trH||0; $('eRawTr').value = '';
+  $('eStOv').innerHTML = '<option value="">(全体スタイルを継承)</option>'+WP.CARD_STYLES.map(function(c){ return '<option value="'+c[0]+'" '+(o.stOv===c[0]?'selected':'')+'>'+c[1]+'</option>'; }).join('');
+  $('eBdSt').value = o.bdSt||'';
+  $('eCol').value = o.col||'#2563eb'; $('eColUse').value = o.col?'1':'';
+  $('eTxCol').value = o.txCol||'#0f172a'; $('eTxUse').value = o.txCol?'1':'';
+  $('eRad').value = (o.rad!==undefined&&o.rad!==null) ? o.rad : '';
+  var dov = o.dispOv || {};
+  if($('eDOvTm')) $('eDOvTm').value = dov.tm||'';
+  if($('eDOvDur')) $('eDOvDur').value = dov.dur||'';
+  if($('eDOvTc')) $('eDOvTc').value = dov.tc||'';
+  if($('eDOvLoc')) $('eDOvLoc').value = dov.loc||'';
+  if($('eDOvMemo')) $('eDOvMemo').value = dov.memo||'';
+  mSts = o.stations ? JSON.parse(JSON.stringify(o.stations)) : [{name:'出発地',arr:'',dep:'08:00',arrP:'',depP:'',exit:''},{name:'到着地',arr:'08:30',dep:'',arrP:'',depP:'',exit:''}];
+  mLgs = o.legs ? JSON.parse(JSON.stringify(o.legs)) : [{ln:'路線名',col:'#0284c7',c:'',s:'line-only',w:false,fare:0}];
+  mFares = o.fareBreakdown ? JSON.parse(JSON.stringify(o.fareBreakdown)) : [];
+  setMType(o.type||'normal');
+  renderModalSts();
+  updateModalLivePrev();
+  $('eDel').style.display = nw ? 'none' : 'inline-flex';
+  $('eDup').style.display = nw ? 'none' : 'inline-flex';
+  $('evMbg').classList.add('on');
+};
+
+/* Term Manager Modal */
+WP.renderTmModal = function(){
+  $('tmBody').innerHTML = WP.S.terms.map(function(t,ti){
+    var pRows = t.periods.map(function(pr,pi){
+      return '<div class="g4" style="align-items:center;"><input class="inp" data-tp="'+ti+':'+pi+'" data-f="l" value="'+WP.esc(pr.l)+'"><input class="inp" data-tp="'+ti+':'+pi+'" data-f="s" value="'+pr.s+'"><input class="inp" data-tp="'+ti+':'+pi+'" data-f="e" value="'+pr.e+'"><button type="button" class="btn btn-xs btn-d" data-tp-del="'+ti+':'+pi+'" aria-label="削除">×</button></div>';
+    }).join('');
+    return '<div class="subbox"><div style="display:flex;gap:5px;align-items:center;"><input class="inp" data-tm="'+ti+'" data-f="name" value="'+WP.esc(t.name)+'" style="font-weight:700;flex:1;"><button type="button" class="btn btn-xs btn-d" data-tm-del="'+ti+'">削除</button></div>'+
+      '<div class="g2"><div><label class="lbl">開始日</label><input type="date" class="inp" data-tm="'+ti+'" data-f="startDate" value="'+t.startDate+'"></div><div><label class="lbl">終了日</label><input type="date" class="inp" data-tm="'+ti+'" data-f="endDate" value="'+t.endDate+'"></div></div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span style="font-size:10px;font-weight:700;color:#475569;">時間割を無視:</span>'+
+        '<label class="chk-pill"><input type="checkbox" data-tmc="'+ti+'" data-f="hideSat" '+(t.hideSat?'checked':'')+'>土曜</label>'+
+        '<label class="chk-pill"><input type="checkbox" data-tmc="'+ti+'" data-f="hideSun" '+(t.hideSun?'checked':'')+'>日曜</label>'+
+        '<label class="chk-pill"><input type="checkbox" data-tmc="'+ti+'" data-f="hideHol" '+(t.hideHol?'checked':'')+'>祝日</label>'+
+      '</div>'+
+      pRows+'<button type="button" class="btn btn-xs" data-tp-add="'+ti+'">＋ 時限を追加</button></div>';
+  }).join('');
+};
+
+/* GAS / Remote API Sync */
+WP.syncGas = function(optStart, optEnd){
+  var S = WP.S;
+  if(!WP.canSync()){
+    WP.setSyncPill('local','ローカル','monitor');
+    if($('gasInfo')) $('gasInfo').textContent = '未接続です。下の「GitHub Pages ⇔ GAS 接続設定」に GAS の URL と API トークンを入力して保存すると同期できます。';
+    return;
+  }
+  WP.setSyncPill('busy','同期中...','refresh');
+  var sIso = optStart || WP.ymd(WP.addD(WP.pYmd(S.anchor),-21));
+  var eIso = optEnd || WP.ymd(WP.addD(WP.pYmd(S.anchor),42));
+  WP.callGas('apiGetCalendars').then(function(cals){
+    var gCals = Array.isArray(cals) ? cals : [];
+    S.gas.calendars = gCals;
+    if(gCals.length){
+      var prevMap = {};
+      (S.cals||[]).forEach(function(c){ prevMap[c.id] = c; });
+      var merged = gCals.map(function(gc, idx){
+        var prev = prevMap[gc.id];
+        return {
+          id:gc.id, name:gc.name||gc.summary||gc.id,
+          color:(prev&&prev.color)?prev.color:(gc.color||'#2563eb'),
+          hatch:(prev&&prev.hatch)?prev.hatch:WP.HATCH_LIST[idx%WP.HATCH_LIST.length][0],
+          vis:(prev&&typeof prev.vis==='boolean')?prev.vis:true, isGas:true
+        };
+      });
+      var dummyIds = {c1:1,c2:1,c3:1,c4:1};
+      (S.cals||[]).forEach(function(c){
+        if(!c.isGas && !dummyIds[c.id] && !merged.some(function(m){ return m.id===c.id; })) merged.push(c);
+      });
+      S.cals = merged;
+      S.gas.selectedCalIds = gCals.map(function(c){ return c.id; });
+      if(!S.gas.writeCalId){
+        var pr = gCals.find(function(c){ return c.isPrimary; }) || gCals[0];
+        S.gas.writeCalId = pr ? pr.id : '';
+      }
+    }
+    return WP.callGas('apiGetEvents', sIso, eIso, S.gas.selectedCalIds);
+  }).then(function(res){
+    if(res && res.ok){
+      var prevEvMap = {};
+      (S.evs||[]).forEach(function(e){ if(e.gcalId) prevEvMap[e.gcalId]=e; prevEvMap[e.id]=e; });
+      var validCalIds = new Set(S.cals.map(function(c){ return c.id; }));
+      var fallbackCal = S.cals[0] ? S.cals[0].id : 'c1';
+      S.evs = (res.events||[]).map(function(e){
+        var prev = prevEvMap[e.gcalId] || prevEvMap[e.id] || {};
+        var calId = (e.calendarId && validCalIds.has(e.calendarId)) ? e.calendarId : fallbackCal;
+        return {
+          id:e.id,gcalId:e.gcalId,calendarId:e.calendarId,type:e.type||'normal',cal:calId,
+          title:e.title,date:e.date,s:e.startTime||'09:00',e:e.endTime||'10:00',all:!!e.isAllDay,
+          loc:e.location||'',tc:e.teacher||prev.tc||'',memo:e.note||'',
+          imp:prev.imp||'',stOv:prev.stOv||'',bdSt:prev.bdSt||'',col:prev.col||'',txCol:prev.txCol||'',rad:prev.rad||'',
+          dispOv:prev.dispOv||null,
+          stations:e.stations||prev.stations,legs:e.legs||prev.legs,dur:e.duration||prev.dur,fare:e.fare||prev.fare,
+          fareBreakdown:e.fareBreakdown||prev.fareBreakdown||[],trH:prev.trH||0
+        };
+      });
+      WP.save(true); WP.renderAll();
+      WP.setSyncPill(S.gas.readOnly?'ro':'', S.gas.readOnly?('読専 '+res.syncedAt):('同期済 '+res.syncedAt), S.gas.readOnly?'lock':'cloud');
+      var via = WP.isGAS() ? 'GAS直接接続' : 'GitHub Pages ⇔ GAS API';
+      if($('gasInfo')) $('gasInfo').textContent = via+'（'+sIso+'〜'+eIso+' / '+S.evs.length+'件）';
+      if(optStart) WP.toast('指定期間（'+sIso+'〜'+eIso+'）の予定を同期しました');
+    }
+  }).catch(function(err){
+    WP.setSyncPill('ro','同期エラー','alert');
+    if($('gasInfo')) $('gasInfo').textContent = '同期エラー: '+(err&&err.message?err.message:err);
+  });
+};
+
+/* ICS Import / Export */
+WP.impIcs = function(txt, fn){
+  var ls = txt.replace(/\r?\n[ \t]/g,'').split(/\r?\n/), items = [], cur = null;
+  var pd = function(v){ var m = v.match(/(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/); return m ? {d:m[1]+'-'+m[2]+'-'+m[3], t:m[4]?(m[4]+':'+m[5]):null} : null; };
+  ls.forEach(function(l){
+    if(l==='BEGIN:VEVENT') cur = {loc:'',memo:'',rrule:''};
+    else if(l==='END:VEVENT' && cur && cur.d){ items.push(cur); cur = null; }
+    else if(cur){
+      var idx = l.indexOf(':'); if(idx<0) return;
+      var k = l.slice(0,idx).split(';')[0], v = l.slice(idx+1);
+      if(k==='SUMMARY') cur.title = v.replace(/\\n/g,'\n').replace(/\\,/g,',');
+      else if(k==='DTSTART'){ var p = pd(v); if(p){ cur.d=p.d; if(p.t) cur.s=p.t; else cur.all=true; } }
+      else if(k==='DTEND'){ var p2v = pd(v); if(p2v && p2v.t) cur.e = p2v.t; }
+      else if(k==='LOCATION') cur.loc = v.replace(/\\,/g,',');
+      else if(k==='DESCRIPTION') cur.memo = v.replace(/\\n/g,'\n').replace(/\\,/g,',');
+      else if(k==='RRULE') cur.rrule = v;
+    }
+  });
+  var cid = WP.uid('c'); WP.S.cals.push({id:cid,name:fn.replace(/\.ics$/i,''),color:'#7c3aed',hatch:'pat-horiz',vis:true});
+  var cnt = 0;
+  items.forEach(function(it){
+    var reps = it.rrule.indexOf('FREQ=WEEKLY')!==-1 ? 4 : 1;
+    for(var r=0;r<reps;r++){
+      WP.S.evs.push({id:WP.uid('e'),type:'normal',cal:cid,title:it.title||'(無題)',date:WP.ymd(WP.addD(WP.pYmd(it.d),r*7)),s:it.s||'09:00',e:it.e||'10:00',all:!!it.all,loc:it.loc,memo:it.memo});
+      cnt++;
+    }
+  });
+  WP.save(); WP.renderAll(); WP.toast(cnt+'件の予定を読み込みました');
+};
+WP.expIcs = function(){
+  var ls = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WeeklyPlannerA4//v39//JP','X-WR-TIMEZONE:Asia/Tokyo'];
+  WP.S.evs.forEach(function(ev){
+    var d = ev.date.replace(/-/g,'');
+    ls.push('BEGIN:VEVENT','UID:'+ev.id+'@planner.v39','SUMMARY:'+String(ev.title||'').replace(/\n/g,'\\n'));
+    if(ev.all) ls.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+WP.ymd(WP.addD(WP.pYmd(ev.date),1)).replace(/-/g,''));
+    else ls.push('DTSTART;TZID=Asia/Tokyo:'+d+'T'+(ev.s||'09:00').replace(':','')+'00','DTEND;TZID=Asia/Tokyo:'+d+'T'+(ev.e||'10:00').replace(':','')+'00');
+    if(ev.loc) ls.push('LOCATION:'+ev.loc);
+    if(ev.memo) ls.push('DESCRIPTION:'+ev.memo.replace(/\n/g,'\\n'));
+    ls.push('END:VEVENT');
+  });
+  ls.push('END:VCALENDAR');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ls.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})); a.download = 'weekly_planner_v39.ics'; a.click();
+  WP.toast('.icsをエクスポートしました');
+};
+
+/* Boot & Bind */
+WP.init = function(){
+  WP.S = WP.load();
+  ensureDefaults();
+  injectEvDispFilter();
+  injectPrintFallbackModal();
+  WP.buildSidebar();
+
+  document.querySelectorAll('[data-b]').forEach(function(el){
+    var ev = (el.type==='checkbox'||el.tagName==='SELECT') ? 'change' : 'input';
+    el.addEventListener(ev, function(){
+      var ty = el.dataset.ty, val = el.type==='checkbox' ? el.checked : (ty==='i'?parseInt(el.value,10):(ty==='f'?parseFloat(el.value):el.value));
+      WP.sP(WP.S, el.dataset.b, val); WP.syncUI(); WP.save(); WP.renderDynamicLists(); WP.renderPreviews(); WP.renderSheet();
+    });
+  });
+
+  if($('glMainColPk')) $('glMainColPk').oninput = function(e){ WP.S.v.glMainCol = e.target.value; WP.save(true); WP.renderSheet(); };
+  if($('bGlMainColRst')) $('bGlMainColRst').onclick = function(){ WP.S.v.glMainCol = ''; WP.syncUI(); WP.save(); WP.renderSheet(); };
+  if($('glSubColPk')) $('glSubColPk').oninput = function(e){ WP.S.v.glSubCol = e.target.value; WP.save(true); WP.renderSheet(); };
+  if($('bGlSubColRst')) $('bGlSubColRst').onclick = function(){ WP.S.v.glSubCol = ''; WP.syncUI(); WP.save(); WP.renderSheet(); };
+
+  /* Remote GAS API Connection Settings */
+  if($('bRemSav')) $('bRemSav').onclick = function(){
+    var u = $('remUrl').value.trim(), t = $('remTok').value.trim();
+    if(!u || !t){ WP.toast('URLとAPIトークンの両方を入力してください',true); return; }
+    WP.saveRemoteApi(u, t);
+    WP.toast('接続設定を端末に保存しました。同期を開始します');
+    WP.syncGas();
+  };
+  if($('bRemClr')) $('bRemClr').onclick = function(){
+    WP.saveRemoteApi('', '');
+    if($('remUrl')) $('remUrl').value = '';
+    if($('remTok')) $('remTok').value = '';
+    WP.setSyncPill('local','ローカル','monitor');
+    if($('gasInfo')) $('gasInfo').textContent = '接続を解除しました。';
+    WP.toast('リモート接続を解除しました');
+  };
+
+  /* Subject-Teacher Mapping */
+  $('bStAdd').onclick = function(){ WP.S.subjectTeachers.push({id:WP.uid('st'),subject:'',teacher:'',match:'partial'}); WP.save(); WP.renderDynamicLists(); };
+  $('bStExtract').onclick = WP.extractSubjectTeacherMap;
+  $('bStApplyFill').onclick = function(){ WP.applySubjectTeacherMap(false); };
+  $('bStApplyOver').onclick = function(){ WP.applySubjectTeacherMap(true); };
+  $('stMapList').addEventListener('input', function(e){ var i=e.target.dataset.stm; if(i===undefined) return; WP.S.subjectTeachers[+i][e.target.dataset.f]=e.target.value; WP.save(true); WP.renderSheet(); });
+  $('stMapList').addEventListener('change', function(e){ var i=e.target.dataset.stm; if(i===undefined) return; WP.S.subjectTeachers[+i][e.target.dataset.f]=e.target.value; WP.save(); WP.renderSheet(); });
+  $('stMapList').addEventListener('click', function(e){ var i=e.target.dataset.stmDel; if(i===undefined) return; WP.S.subjectTeachers.splice(+i,1); WP.save(); WP.renderDynamicLists(); WP.renderSheet(); });
+
+  /* Bulk Mode & Bulk Edit Modal */
+  $('bBulkMode').onclick = function(){
+    WP.bulkMode = !WP.bulkMode;
+    if(!WP.bulkMode) WP.bulkSel.clear();
+    $('fbar').classList.remove('on');
+    WP.updateBulkBar(); WP.renderSheet();
+    if(WP.bulkMode) WP.toast('シート上の予定をタップして複数選択できます');
+  };
+  $('bOpenBulk').onclick = $('bBulkOpen').onclick = WP.openBulkModal;
+  $('bBulkClr').onclick = function(){ WP.bulkSel.clear(); WP.updateBulkBar(); WP.renderSheet(); };
+  $('bBulkExit').onclick = function(){ WP.bulkMode=false; WP.bulkSel.clear(); WP.updateBulkBar(); WP.renderSheet(); };
+  $('bmMX').onclick = $('bmCan').onclick = function(){ $('bulkMbg').classList.remove('on'); };
+  ['bmQ','bmCalF','bmNoTc','bmVisOnly'].forEach(function(id){ $(id).addEventListener('input',WP.renderBulkList); $(id).addEventListener('change',WP.renderBulkList); });
+  $('bmList').addEventListener('change', function(e){
+    var id = e.target.dataset.bmid; if(!id) return;
+    if(e.target.checked) WP.bulkSel.add(id); else WP.bulkSel.delete(id);
+    WP.updateBulkBar(); WP.renderBulkList(); WP.renderSheet();
+  });
+  $('bmSelAll').onclick = function(){ WP.getBulkFilteredEvents().forEach(function(ev){ WP.bulkSel.add(ev.id); }); WP.updateBulkBar(); WP.renderBulkList(); WP.renderSheet(); };
+  $('bmSelNone').onclick = function(){ WP.bulkSel.clear(); WP.updateBulkBar(); WP.renderBulkList(); WP.renderSheet(); };
+  $('bmApply').onclick = function(){
+    if(!WP.bulkSel.size){ WP.toast('対象の予定を選択してください',true); return; }
+    var tcAct=$('bmTcAct').value, tcVal=$('bmTcVal').value.trim();
+    var locAct=$('bmLocAct').value, locVal=$('bmLocVal').value.trim();
+    var calSet=$('bmCalSet').value, impSet=$('bmImpSet').value, stSet=$('bmStSet').value;
+    var colAct=$('bmColAct').value, colVal=$('bmColVal').value, cnt=0;
+    WP.S.evs.forEach(function(ev){
+      if(!WP.bulkSel.has(ev.id)) return;
+      if(tcAct==='set') ev.tc = tcVal;
+      else if(tcAct==='clear') ev.tc = '';
+      else if(tcAct==='map-fill'){ var m1=WP.findMappedTeacher(ev.title); if(m1 && !WP.splitTc(ev,true).t) ev.tc=m1; }
+      else if(tcAct==='map-over'){ var m2=WP.findMappedTeacher(ev.title); if(m2) ev.tc=m2; }
+      if(locAct==='set') ev.loc = locVal; else if(locAct==='clear') ev.loc = '';
+      if(calSet!=='__keep__') ev.cal = calSet;
+      if(impSet!=='__keep__') ev.imp = impSet;
+      if(stSet!=='__keep__') ev.stOv = stSet;
+      if(colAct==='set') ev.col = colVal; else if(colAct==='clear') ev.col = '';
+      cnt++;
+    });
+    WP.save(); WP.renderBulkList(); WP.renderSheet();
+    WP.toast(cnt+'件の予定を一括更新しました');
+  };
+  $('bmDel').onclick = function(){
+    if(!WP.bulkSel.size){ WP.toast('削除する予定を選択してください',true); return; }
+    if(!confirm(WP.bulkSel.size+'件の予定を一括削除しますか？')) return;
+    WP.S.evs = WP.S.evs.filter(function(ev){ return !WP.bulkSel.has(ev.id); });
+    WP.bulkSel.clear(); WP.updateBulkBar(); WP.save(); WP.renderBulkList(); WP.renderSheet();
+    WP.toast('選択した予定を削除しました');
+  };
+
+  /* Countdowns */
+  $('bCdAdd').onclick = function(){ WP.S.countdowns.push({id:WP.uid('cd'),label:'新しい目標',date:WP.S.anchor,on:true}); WP.save(); WP.renderDynamicLists(); WP.renderSheet(); };
+  $('cdList').addEventListener('input', function(e){ var i=e.target.dataset.cd; if(i===undefined) return; WP.S.countdowns[+i][e.target.dataset.f]=e.target.type==='checkbox'?e.target.checked:e.target.value; WP.save(true); WP.renderSheet(); });
+  $('cdList').addEventListener('change', function(e){ var i=e.target.dataset.cd; if(i===undefined) return; WP.S.countdowns[+i][e.target.dataset.f]=e.target.type==='checkbox'?e.target.checked:e.target.value; WP.save(); WP.renderSheet(); });
+  $('cdList').addEventListener('click', function(e){ var i=e.target.dataset.cdDel; if(i===undefined) return; WP.S.countdowns.splice(+i,1); WP.save(); WP.renderDynamicLists(); WP.renderSheet(); });
+
+  /* Active Term Flags & Exclude Dates */
+  $('curTermFlags').addEventListener('change', function(e){
+    var f = e.target.dataset.tf; if(!f) return;
+    var term = WP.getActiveTerm(WP.S.anchor); if(!term) return;
+    term[f] = e.target.checked; WP.save(); WP.renderSheet();
+  });
+  $('bExAdd').onclick = function(){
+    var s = $('exStart').value, e = $('exEnd').value||s, note = $('exNote').value.trim();
+    if(!s){ WP.toast('日付を選択してください',true); return; }
+    if(e<s){ var tmp=s; s=e; e=tmp; }
+    var cur = WP.pYmd(s), end = WP.pYmd(e), cnt = 0;
+    while(cur<=end && cnt<60){
+      var ds = WP.ymd(cur), ex = WP.getExcludeEntry(ds);
+      if(ex) ex.note = note||ex.note; else WP.S.ttExcludeDates.push({date:ds,note:note});
+      cur = WP.addD(cur,1); cnt++;
+    }
+    $('exEnd').value = ''; $('exNote').value = '';
+    WP.save(); WP.renderDynamicLists(); WP.renderSheet(); WP.toast(cnt+'日分を除外日に登録しました');
+  };
+  $('exList').addEventListener('click', function(e){
+    var ds = e.target.dataset.exDel; if(!ds) return;
+    WP.S.ttExcludeDates = WP.S.ttExcludeDates.filter(function(x){ return x.date!==ds; });
+    WP.save(); WP.renderDynamicLists(); WP.renderSheet();
+  });
+
+  /* Navigation & Topbar */
+  var togSb = function(){ if(innerWidth<=900){ $('sb').classList.toggle('mopen'); $('dbd').classList.toggle('on'); } else { $('sb').classList.toggle('shut'); setTimeout(WP.updZoom,200); } };
+  $('bSb').onclick = togSb; $('dbd').onclick = togSb;
+  document.querySelectorAll('#sbTabs button').forEach(function(b){ b.onclick = function(){
+    document.querySelectorAll('#sbTabs button').forEach(function(x){ x.classList.toggle('on',x===b); });
+    document.querySelectorAll('.pane').forEach(function(p){ p.classList.toggle('on',p.id==='p-'+b.dataset.tab); });
+  }; });
+  document.querySelectorAll('#vSeg button').forEach(function(b){ b.onclick = function(){ WP.S.view=b.dataset.view; WP.save(); WP.syncUI(); WP.renderSheet(); }; });
+  document.querySelectorAll('#ttSeg button').forEach(function(b){ b.onclick = function(){ WP.S.v.tt=b.dataset.tt; WP.save(); WP.syncUI(); WP.renderSheet(); }; });
+  var step = function(d){ var a=WP.pYmd(WP.S.anchor); WP.S.anchor = WP.S.view==='month' ? WP.ymd(new Date(a.getFullYear(),a.getMonth()+d,1)) : WP.ymd(WP.addD(a,WP.S.view==='day'?d:d*7)); WP.save(); WP.renderDynamicLists(); WP.renderSheet(); };
+  $('bPrev').onclick = function(){ step(-1); }; $('bNext').onclick = function(){ step(1); };
+  $('bToday').onclick = function(){ WP.S.anchor=WP.ymd(new Date()); WP.save(); WP.renderDynamicLists(); WP.renderSheet(); };
+  $('bUndo').onclick = WP.doUndo;
+  $('bPP').onclick = $('bPP2').onclick = function(){ WP.setPP(!WP.ppMode); };
+  $('bPrint').onclick = $('bPrn2').onclick = function(){ WP.execPrint(false); };
+  $('bPrnHtml').onclick = function(){ WP.execPrint(true); };
+  $('bAdd').onclick = $('bAddTop').onclick = function(){ WP.openEvM(null); };
+  $('bSync').onclick = $('bGasSync').onclick = function(){ WP.syncGas(); };
+  $('bGasSyncRng').onclick = function(){
+    var wks = WP.getPrintWeekAnchors(WP.S.p.rngS, WP.S.p.rngE);
+    if(!wks.length) return;
+    WP.syncGas(wks[0], WP.ymd(WP.addD(WP.pYmd(wks[wks.length-1]), 6)));
+  };
+  $('bCloudSav').onclick = function(){
+    if(!WP.canSync()){ WP.toast('未接続のためブラウザに保存済です'); return; }
+    var S = WP.S;
+    WP.callGas('apiSaveCloudConfig',{settings:S.v,design:S.d,print:S.p,terms:S.terms,lineDict:S.lineDict,countdowns:S.countdowns,ttExcludeDates:S.ttExcludeDates,subjectTeachers:S.subjectTeachers})
+      .then(function(){ WP.toast('設定をGoogleドライブへ保存しました'); })
+      .catch(function(e){ WP.toast('保存失敗: '+e,true); });
+  };
+  $('bCloudLoad').onclick = function(){
+    if(!WP.canSync()){ WP.toast('GAS APIに接続してから実行してください',true); return; }
+    WP.callGas('apiLoadCloudConfig').then(function(res){
+      if(!res || !res.ok || !res.config){ WP.toast('クラウド設定がまだ保存されていません',true); return; }
+      var c = res.config;
+      if(c.settings) WP.S.v = WP.dMerge(WP.S.v, c.settings);
+      if(c.design) WP.S.d = WP.dMerge(WP.S.d, c.design);
+      if(c.print) WP.S.p = WP.dMerge(WP.S.p, c.print);
+      if(Array.isArray(c.terms)) WP.S.terms = c.terms;
+      if(Array.isArray(c.lineDict)) WP.S.lineDict = c.lineDict;
+      if(Array.isArray(c.countdowns)) WP.S.countdowns = c.countdowns;
+      if(Array.isArray(c.ttExcludeDates)) WP.S.ttExcludeDates = c.ttExcludeDates;
+      if(Array.isArray(c.subjectTeachers)) WP.S.subjectTeachers = c.subjectTeachers;
+      ensureDefaults(); WP.save(); WP.syncUI(); WP.renderAll();
+      WP.toast('クラウド設定を読み込みました');
+    }).catch(function(e){ WP.toast('読込失敗: '+e,true); });
+  };
+
+  /* Transit Quick Parse & Line Dict */
+  $('bEx1').onclick = function(){
+    $('qPaste').value = '中津(地下鉄) ⇒ 豊中総合学館\n2027年1月17日(日)\n07:49 ⇒ 08:28\n------------------------------\n所要時間 39分\n運賃[IC優先] 430円\n乗換 1回\n距離 15.7 km\n------------------------------\n\n■中津(地下鉄)\n↓ 07:49〜07:51\n↓ OsakaMetro御堂筋線 天王寺行\n↓ 1番線発 → 1番線着\n■梅田(地下鉄)\n↓ 07:53〜07:57\n↓ 徒歩\n■大阪梅田(阪急線)\n↓ 08:00〜08:15\n↓ 阪急宝塚本線急行 宝塚行\n↓ 4・5番線発 → 1番線着\n■石橋阪大前\n↓ 08:15〜08:16\n↓ 駅内徒歩\n↓ 出場：西改札口\n↓ 駅出口：西口\n↓ 08:16〜08:28\n↓ 徒歩\n■豊中総合学館\n---\n(運賃内訳)\n中津(地下鉄)〜梅田(地下鉄) 190円\n大阪梅田(阪急線)〜石橋阪大前 240円';
+  };
+  $('bParseGo').onclick = function(){
+    var tr = WP.parseTransit($('qPaste').value, WP.S.lineDict);
+    if(!tr){ WP.toast('経路テキストを貼り付けてください',true); return; }
+    WP.S.evs.push(tr); WP.S.anchor = tr.date; WP.save(); WP.renderDynamicLists(); WP.renderSheet();
+    var fbCnt = (tr.fareBreakdown||[]).length;
+    WP.toast('移動ルートを追加（'+tr.stations.length+'駅 / 区間運賃'+fbCnt+'件）');
+  };
+  $('bLdAdd').onclick = function(){ WP.S.lineDict.push({kw:'新路線',s:'line-only',c:'',col:'#0284c7'}); WP.save(); WP.renderAll(); };
+  $('ldList').oninput = function(e){ var i=e.target.dataset.ld; if(i===undefined) return; WP.S.lineDict[+i][e.target.dataset.f]=e.target.value; WP.save(true); };
+  $('ldList').onclick = function(e){ var i=e.target.dataset.ldDel; if(i===undefined) return; WP.S.lineDict.splice(+i,1); WP.save(); WP.renderAll(); };
+  $('fSlotSel').onchange = WP.renderSlotFontBox;
+
+  /* Floating Bar & Sheet Click Delegation */
+  $('fbStyle').innerHTML = '<option value="">全体継承</option>'+WP.CARD_STYLES.map(function(c){ return '<option value="'+c[0]+'">'+c[1]+'</option>'; }).join('');
+  $('fbStyle').onchange = function(e){ var ev=WP.S.evs.find(function(x){ return x.id===WP.selEvId; }); if(!ev) return; ev.stOv=e.target.value; WP.save(); WP.renderSheet(); };
+  $('fbar').onclick = function(e){
+    var colDot = e.target.closest('[data-fbc]');
+    var ev = WP.S.evs.find(function(x){ return x.id===WP.selEvId; });
+    if(colDot && ev){ ev.col=colDot.dataset.fbc; WP.save(); WP.renderSheet(); return; }
+    var actEl = e.target.closest('[data-fb]');
+    var act = actEl ? actEl.dataset.fb : '';
+    if(!act || !ev) return;
+    if(act==='star') ev.imp = ev.imp ? '' : '★';
+    else if(act==='trH+') ev.trH = (Number(ev.trH)||WP.calcTransitAutoH(ev))+16;
+    else if(act==='trH-') ev.trH = Math.max(36,(Number(ev.trH)||WP.calcTransitAutoH(ev))-16);
+    else if(act==='trAuto') ev.trH = 0;
+    else if(act==='rev' && ev.type==='transit'){
+      var cp = JSON.parse(JSON.stringify(ev)); cp.id = WP.uid('tr');
+      cp.stations = (cp.stations||[]).reverse().map(function(s){ return {name:s.name,arr:'',dep:'',arrP:'',depP:'',exit:''}; });
+      cp.legs = (cp.legs||[]).reverse();
+      cp.fareBreakdown = (cp.fareBreakdown||[]).slice().reverse().map(function(fb){ return {from:fb.to,to:fb.from,fare:fb.fare}; });
+      if(cp.stations.length>=2) cp.title = cp.stations[0].name+' ⇒ '+cp.stations[cp.stations.length-1].name;
+      WP.S.evs.push(cp); WP.toast('復路を作成しました');
+    }
+    else if(act==='dup'){ var d2=JSON.parse(JSON.stringify(ev)); d2.id=WP.uid('e'); WP.S.evs.push(d2); WP.toast('複製しました'); }
+    else if(act==='edit'){ $('fbar').classList.remove('on'); WP.openEvM(ev); return; }
+    else if(act==='del'){ WP.S.evs=WP.S.evs.filter(function(x){ return x.id!==ev.id; }); $('fbar').classList.remove('on'); WP.toast('削除しました'); }
+    WP.save(); WP.renderSheet();
+  };
+
+  $('a4').addEventListener('click', function(e){
+    var evEl = e.target.closest('[data-eid]');
+    if(evEl){
+      var ev = WP.S.evs.find(function(x){ return x.id===evEl.dataset.eid; }); if(!ev) return;
+      if(WP.bulkMode){
+        if(WP.bulkSel.has(ev.id)) WP.bulkSel.delete(ev.id); else WP.bulkSel.add(ev.id);
+        WP.updateBulkBar(); WP.renderSheet(); return;
+      }
+      WP.selEvId = ev.id;
+      var r = evEl.getBoundingClientRect(), fb = $('fbar');
+      $('fbStyle').value = ev.stOv||'';
+      $('fbCols').innerHTML = WP.S.cals.map(function(c){ return '<span data-fbc="'+c.color+'" style="width:12px;height:12px;border-radius:50%;background:'+c.color+';border:1px solid #fff;cursor:pointer;display:inline-block;"></span>'; }).join('');
+      var isTr = ev.type==='transit';
+      $('fbTrP').style.display = $('fbTrM').style.display = $('fbTrA').style.display = $('fbRev').style.display = isTr ? 'inline-flex' : 'none';
+      fb.style.top = Math.max(52,r.top-36)+'px'; fb.style.left = Math.min(innerWidth-320,Math.max(8,r.left))+'px';
+      fb.classList.add('on'); return;
+    }
+    $('fbar').classList.remove('on');
+    if(WP.bulkMode) return;
+    var dc = e.target.closest('.dc');
+    if(dc){
+      var rect = dc.getBoundingClientRect();
+      var snap = WP.S.v.snapStep==='auto' ? (Number(WP.S.v.glSubStep)||30) : (Number(WP.S.v.snapStep)||30);
+      var m = Math.round((+dc.dataset.sm + ((e.clientY - rect.top) / rect.height) * +dc.dataset.tm) / snap) * snap;
+      WP.openEvM({date:dc.dataset.dt, s:WP.fTm(m), e:WP.fTm(m + Math.max(snap, 60))});
+      return;
+    }
+    var mc = e.target.closest('[data-mdt]');
+    if(mc) WP.openEvM({date:mc.dataset.mdt,s:'09:00',e:'10:00'});
+  });
+  document.addEventListener('click', function(e){ if(!e.target.closest('#fbar') && !e.target.closest('[data-eid]')) $('fbar').classList.remove('on'); });
+
+  /* Event Modal Bindings */
+  var cEv = function(){ $('evMbg').classList.remove('on'); };
+  $('evMX').onclick = $('eCan').onclick = cEv;
+  $('mNorm').onclick = function(){ setMType('normal'); }; $('mTran').onclick = function(){ setMType('transit'); };
+  $('eAll').onchange = function(e){ $('eTRow').style.display = e.target.checked ? 'none' : 'grid'; updateModalLivePrev(); };
+  ['eTtl','eCal','eS','eE','eLoc','eTc','eMemo','eImp','eStOv','eBdSt','eRad','eDOvTm','eDOvDur','eDOvTc','eDOvLoc','eDOvMemo'].forEach(function(id){
+    if($(id)){ $(id).addEventListener('input',updateModalLivePrev); $(id).addEventListener('change',updateModalLivePrev); }
+  });
+  if($('eDOvClr')) $('eDOvClr').onclick = function(){
+    ['eDOvTm','eDOvDur','eDOvTc','eDOvLoc','eDOvMemo'].forEach(function(id){ if($(id)) $(id).value=''; });
+    updateModalLivePrev();
+  };
+  $('eCol').oninput = function(){ $('eColUse').value='1'; updateModalLivePrev(); };
+  $('eColClr').onclick = function(){ $('eColUse').value=''; updateModalLivePrev(); };
+  $('eTxCol').oninput = function(){ $('eTxUse').value='1'; updateModalLivePrev(); };
+  $('eTxClr').onclick = function(){ $('eTxUse').value=''; updateModalLivePrev(); };
+  $('eParseBtn').onclick = function(){
+    var tr = WP.parseTransit($('eRawTr').value, WP.S.lineDict); if(!tr) return;
+    $('eDate').value=tr.date; $('eS').value=tr.s; $('eE').value=tr.e; $('eTtl').value=tr.title; $('eDur').value=tr.dur; $('eFare').value=tr.fare;
+    mSts = tr.stations; mLgs = tr.legs; mFares = tr.fareBreakdown || [];
+    renderModalSts();
+    WP.toast('経路を解析しました（'+mSts.length+'駅 / 区間運賃'+mFares.length+'件）');
+  };
+  $('eAddSt').onclick = function(){ mSts.push({name:'経由駅',arr:'',dep:'',arrP:'',depP:'',exit:''}); mLgs.push({ln:'路線名',col:'#0284c7',c:'',s:'line-only',w:false,fare:0}); renderModalSts(); };
+  $('eStList').oninput = function(e){
+    if(e.target.dataset.ms!==undefined) mSts[+e.target.dataset.ms][e.target.dataset.f] = e.target.value;
+    if(e.target.dataset.ml!==undefined){
+      var idx=+e.target.dataset.ml, f=e.target.dataset.f;
+      mLgs[idx][f] = (f==='fare') ? (parseInt(e.target.value,10)||0) : e.target.value;
+      if(f==='ln'){ var p=WP.matchLine(e.target.value, WP.S.lineDict); mLgs[idx].col=p.col; mLgs[idx].c=p.c; mLgs[idx].s=p.s; mLgs[idx].w=p.w; }
+      if(f==='fare'){
+        var sumF = mLgs.reduce(function(acc,x){ return acc + (Number(x.fare)||0); }, 0);
+        if(sumF > 0) $('eFare').value = sumF;
+      }
+    }
+  };
+  $('eSav').onclick = function(){
+    var id = $('eId').value, t = $('eTtl').value.trim(); if(!t){ WP.toast('タイトルを入力してください',true); return; }
+    var syncedFares = [];
+    mLgs.forEach(function(lg, idx){
+      if(Number(lg.fare)>0 && mSts[idx] && mSts[idx+1]){
+        syncedFares.push({from:mSts[idx].name, to:mSts[idx+1].name, fare:Number(lg.fare)});
+      }
+    });
+    var o = {
+      id:id||WP.uid('e'),type:mType,cal:$('eCal').value,title:t,date:$('eDate').value,all:$('eAll').checked,
+      s:$('eS').value||'09:00',e:$('eE').value||'10:30',loc:$('eLoc').value.trim(),tc:$('eTc').value.trim(),
+      memo:$('eMemo').value,imp:$('eImp').value,stOv:$('eStOv').value,bdSt:$('eBdSt').value,
+      col:$('eColUse').value?$('eCol').value:'',txCol:$('eTxUse').value?$('eTxCol').value:'',rad:$('eRad').value,
+      dispOv:readEvDispOv(),
+      dur:+$('eDur').value||0,fare:+$('eFare').value||0,fareBreakdown:syncedFares.length?syncedFares:mFares,
+      trH:+$('eTrH').value||0,stations:mSts,legs:mLgs
+    };
+    if(id){ var i=WP.S.evs.findIndex(function(x){ return x.id===id; }); if(i>=0) WP.S.evs[i]=o; } else WP.S.evs.push(o);
+    cEv(); WP.save(); WP.renderSheet(); WP.toast('保存しました');
+  };
+  $('eDel').onclick = function(){ WP.S.evs=WP.S.evs.filter(function(x){ return x.id!==$('eId').value; }); cEv(); WP.save(); WP.renderSheet(); WP.toast('削除しました'); };
+  $('eDup').onclick = function(){ var ex=WP.S.evs.find(function(x){ return x.id===$('eId').value; }); if(ex){ var cp=JSON.parse(JSON.stringify(ex)); cp.id=WP.uid('e'); WP.S.evs.push(cp); cEv(); WP.save(); WP.renderSheet(); WP.toast('複製しました'); } };
+
+  /* Calendar Modal */
+  var cCal = function(){ $('calMbg').classList.remove('on'); };
+  $('cMX').onclick = cCal;
+  $('bCalAdd').onclick = function(){
+    $('cId').value=''; $('cNm').value='新しいカレンダー'; $('cCol').value='#7c3aed';
+    $('cHat').innerHTML = WP.HATCH_LIST.map(function(h){ return '<option value="'+h[0]+'">'+h[1]+'</option>'; }).join('');
+    $('calMbg').classList.add('on');
+  };
+  $('cSav').onclick = function(){
+    var id=$('cId').value, nm=$('cNm').value.trim()||'カレンダー', col=$('cCol').value, hat=$('cHat').value;
+    if(id){ var c=WP.S.cals.find(function(x){ return x.id===id; }); if(c){ c.name=nm; c.color=col; c.hatch=hat; } }
+    else WP.S.cals.push({id:WP.uid('c'),name:nm,color:col,hatch:hat,vis:true});
+    cCal(); WP.save(); WP.renderAll();
+  };
+  $('cDel').onclick = function(){ if(WP.S.cals.length<=1) return; WP.S.cals=WP.S.cals.filter(function(x){ return x.id!==$('cId').value; }); cCal(); WP.save(); WP.renderAll(); };
+
+  /* Term Manager Modal */
+  $('bTmMgr').onclick = function(){ WP.renderTmModal(); $('tmMbg').classList.add('on'); };
+  $('tmMX').onclick = $('tmSav').onclick = function(){ $('tmMbg').classList.remove('on'); WP.save(); WP.renderAll(); };
+  $('tmAdd').onclick = function(){ WP.S.terms.push({id:WP.uid('t'),name:'新ターム',startDate:'2026-09-01',endDate:'2026-12-31',hideSat:false,hideSun:true,hideHol:true,periods:[{l:'1限',s:'09:00',e:'10:30'}]}); WP.renderTmModal(); };
+  $('tmBody').addEventListener('input', function(e){
+    if(e.target.dataset.tm!==undefined) WP.S.terms[+e.target.dataset.tm][e.target.dataset.f] = e.target.value;
+    if(e.target.dataset.tp!==undefined){ var a=e.target.dataset.tp.split(':'); WP.S.terms[+a[0]].periods[+a[1]][e.target.dataset.f]=e.target.value; }
+  });
+  $('tmBody').addEventListener('change', function(e){
+    if(e.target.dataset.tmc!==undefined) WP.S.terms[+e.target.dataset.tmc][e.target.dataset.f] = e.target.checked;
+  });
+  $('tmBody').addEventListener('click', function(e){
+    if(e.target.dataset.tmDel!==undefined && WP.S.terms.length>1){ WP.S.terms.splice(+e.target.dataset.tmDel,1); WP.renderTmModal(); }
+    if(e.target.dataset.tpAdd!==undefined){ var ps=WP.S.terms[+e.target.dataset.tpAdd].periods; ps.push({l:(ps.length+1)+'限',s:'16:30',e:'18:00'}); WP.renderTmModal(); }
+    if(e.target.dataset.tpDel!==undefined){ var a=e.target.dataset.tpDel.split(':'); WP.S.terms[+a[0]].periods.splice(+a[1],1); WP.renderTmModal(); }
+  });
+
+  /* ICS & JSON */
+  var dics = $('icsD'), fics = $('icsF');
+  dics.onclick = function(){ fics.click(); };
+  dics.ondragover = function(e){ e.preventDefault(); dics.classList.add('over'); };
+  dics.ondragleave = function(){ dics.classList.remove('over'); };
+  dics.ondrop = function(e){ e.preventDefault(); dics.classList.remove('over'); var f=e.dataTransfer.files[0]; if(f) f.text().then(function(t){ WP.impIcs(t,f.name); }); };
+  fics.onchange = function(){ var f=fics.files[0]; if(f) f.text().then(function(t){ WP.impIcs(t,f.name); }); fics.value=''; };
+  $('bIcsEx').onclick = WP.expIcs;
+  $('bJEx').onclick = function(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(WP.S,null,2)],{type:'application/json'})); a.download='weekly_planner_v39.json'; a.click(); };
+  $('bJIm').onclick = function(){ $('jF').click(); };
+  $('jF').onchange = function(e){ var f=e.target.files[0]; if(f) f.text().then(function(t){ try{ WP.S=WP.dMerge(WP.defState(),JSON.parse(t)); ensureDefaults(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('復元しました'); }catch(x){ WP.toast('読込エラー',true); } }); e.target.value=''; };
+  $('bReset').onclick = function(){ WP.S=WP.defState(); ensureDefaults(); WP.save(); WP.syncUI(); WP.renderAll(); WP.toast('初期化しました'); };
+
+  /* Zoom */
+  $('zIn').onclick = function(){ WP.mZoom = Math.min(2,(WP.mZoom==null?1:WP.mZoom)+0.15); WP.updZoom(); };
+  $('zOut').onclick = function(){ WP.mZoom = Math.max(0.3,(WP.mZoom==null?1:WP.mZoom)-0.15); WP.updZoom(); };
+  $('zFit').onclick = function(){ WP.mZoom = null; WP.updZoom(); };
+  if(window.ResizeObserver) new ResizeObserver(WP.updZoom).observe($('stage'));
+  window.addEventListener('resize', WP.updZoom);
+
+  WP.save(); WP.syncUI(); WP.renderAll();
+  WP.syncGas();
+};
+
+document.addEventListener('DOMContentLoaded', WP.init);
+})();
+</script>

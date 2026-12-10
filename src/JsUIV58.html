@@ -8,6 +8,57 @@ function getEl(id){
   return document.getElementById(id);
 }
 
+/* Self-Contained Fallback Defaults so UI Never Throws Even Before/Without JsRenderV58 */
+var FALLBACK_V58_DEFAULTS = {
+  shMode: 'smart',
+  shThresh: 45,
+  shDetectOvf: true,
+  shTimeMode: 'start-only',
+  shOneLine: true,
+  shOneLineSub: 'loc',
+  shEllipsis: true,
+  shFontScale: 92,
+  shAutoShrink: true,
+  shMinFontScale: 68,
+  shPadY: 1,
+  shPadX: 3,
+  shLineH: 1.05,
+  shMinH: 20,
+  shAutoExpand: true,
+  shMaxExpandH: 72,
+  shExpandFloat: true,
+  clipShowTime: 'badge',
+  clipForceTime: true,
+  clipEdgeStyle: 'dashed',
+  oorMode: 'lane',
+  oorTimeFmt: 'arrow-range',
+  oorLaneStyle: 'tinted',
+  oorShowOverMin: false
+};
+
+if(!WP.V58_DEFAULTS){
+  WP.V58_DEFAULTS = Object.assign({}, FALLBACK_V58_DEFAULTS);
+}
+
+function ensureDefaultsSafe(){
+  if(typeof WP.ensureV58Defaults === 'function'){
+    WP.ensureV58Defaults();
+    return;
+  }
+  if(!WP.S) return;
+  if(!WP.S.v) WP.S.v = {};
+  var v = WP.S.v, def = WP.V58_DEFAULTS || FALLBACK_V58_DEFAULTS;
+  var keys = Object.keys(def);
+  for(var i = 0; i < keys.length; i++){
+    var k = keys[i];
+    if(v[k] === undefined) v[k] = def[k];
+  }
+}
+
+if(typeof WP.ensureV58Defaults !== 'function'){
+  WP.ensureV58Defaults = ensureDefaultsSafe;
+}
+
 var lastSelectedEvId = '';
 
 function v58Sw(lbl, key){
@@ -27,11 +78,11 @@ function v58Rng(lbl, key, mn, mx, st, unit, ty){
 /* ===== Live Previews Inside Sidebar ===== */
 function renderV58Previews(){
   if(!WP.S || !WP.S.v || typeof WP.applyV58ShortAndOor !== 'function') return;
-  WP.ensureV58Defaults();
+  ensureDefaultsSafe();
   var calCol = (WP.S.cals && WP.S.cals[0] && WP.S.cals[0].color) || '#2563eb';
   var calId = (WP.S.cals && WP.S.cals[0] && WP.S.cals[0].id) || 'c1';
 
-  /* 1. Short Event Preview (30-min event in a compact slot) */
+  /* 1. Short Event Preview (20-min event in a compact slot) */
   var shPrev = getEl('v58ShortPrev');
   if(shPrev){
     var shMockState = {
@@ -59,7 +110,7 @@ function renderV58Previews(){
           '</div>' +
         '</div>' +
       '</div>';
-    WP.applyV58ShortAndOor(shPrev, shMockState, false);
+    try { WP.applyV58ShortAndOor(shPrev, shMockState, false); } catch(e){}
   }
 
   /* 2. Clipped & Out-of-Range Preview */
@@ -89,31 +140,35 @@ function renderV58Previews(){
           '</div>' +
         '</div>' +
       '</div>';
-    WP.applyV58ShortAndOor(clPrev, clMockState, false);
+    try { WP.applyV58ShortAndOor(clPrev, clMockState, false); } catch(e){}
   }
 }
 
 function syncV58Controls(){
   if(!WP.S || !WP.S.v) return;
-  WP.ensureV58Defaults();
+  ensureDefaultsSafe();
   var v = WP.S.v;
 
-  document.querySelectorAll('[data-v58]').forEach(function(el){
+  var inputs = document.querySelectorAll('[data-v58]');
+  for(var i = 0; i < inputs.length; i++){
+    var el = inputs[i];
     var k = el.dataset.v58;
     var val = v[k];
     if(el.type === 'checkbox') el.checked = !!val;
     else if(val !== undefined) el.value = String(val);
-  });
+  }
 
-  document.querySelectorAll('[data-v58-val]').forEach(function(el){
-    var k = el.dataset.v58Val;
-    var val = v[k];
-    if(val === undefined) return;
-    var s = (typeof val === 'number' && !Number.isInteger(val))
-      ? val.toFixed(2).replace(/0$/, '').replace(/\.0$/, '')
-      : String(val);
-    el.textContent = s + (el.dataset.u || '');
-  });
+  var readouts = document.querySelectorAll('[data-v58-val]');
+  for(var j = 0; j < readouts.length; j++){
+    var rEl = readouts[j];
+    var rk = rEl.dataset.v58Val;
+    var rVal = v[rk];
+    if(rVal === undefined) continue;
+    var s = (typeof rVal === 'number' && !Number.isInteger(rVal))
+      ? rVal.toFixed(2).replace(/0$/, '').replace(/\.0$/, '')
+      : String(rVal);
+    rEl.textContent = s + (rEl.dataset.u || '');
+  }
 
   var show = function(id, on){ var e = getEl(id); if(e) e.style.display = on ? '' : 'none'; };
   show('v58OneLineOpts', !!v.shOneLine);
@@ -129,7 +184,7 @@ function syncV58Controls(){
 function injectV58SidebarPanels(){
   var pDisp = getEl('p-disp');
   if(!pDisp) return;
-  WP.ensureV58Defaults();
+  ensureDefaultsSafe();
 
   /* Section 1: Short Event Optimization */
   if(!getEl('v58ShortSec')){
@@ -348,9 +403,8 @@ function refreshFloatingBarV58State(evId){
 
 function applyV58Change(key, value){
   if(!WP.S) return;
-  WP.ensureV58Defaults();
+  ensureDefaultsSafe();
   WP.S.v[key] = value;
-  /* Keep legacy S.v.ot roughly aligned when toggling oorMode */
   if(key === 'oorMode'){
     WP.S.v.ot = (value === 'lane') ? 'auto' : 'off';
   }
@@ -363,7 +417,7 @@ function applyV58Change(key, value){
 var origBuildSidebarV58 = WP.buildSidebar;
 if(typeof origBuildSidebarV58 === 'function'){
   WP.buildSidebar = function(){
-    WP.ensureV58Defaults();
+    ensureDefaultsSafe();
     var r = origBuildSidebarV58.apply(this, arguments);
     injectV58SidebarPanels();
     syncV58Controls();
@@ -374,7 +428,7 @@ if(typeof origBuildSidebarV58 === 'function'){
 var origSyncUIV58 = WP.syncUI;
 if(typeof origSyncUIV58 === 'function'){
   WP.syncUI = function(){
-    WP.ensureV58Defaults();
+    ensureDefaultsSafe();
     var r = origSyncUIV58.apply(this, arguments);
     syncV58Controls();
     return r;
@@ -460,9 +514,10 @@ document.addEventListener('click', function(e){
 
   /* Reset & Clear Buttons */
   if(t.id === 'bV58ShRst'){
-    WP.ensureV58Defaults();
-    Object.keys(WP.V58_DEFAULTS).forEach(function(k){
-      if(k.indexOf('sh') === 0) WP.S.v[k] = WP.V58_DEFAULTS[k];
+    ensureDefaultsSafe();
+    var def1 = WP.V58_DEFAULTS || FALLBACK_V58_DEFAULTS;
+    Object.keys(def1).forEach(function(k){
+      if(k.indexOf('sh') === 0) WP.S.v[k] = def1[k];
     });
     syncV58Controls();
     if(typeof WP.save === 'function') WP.save();
@@ -480,9 +535,10 @@ document.addEventListener('click', function(e){
     return;
   }
   if(t.id === 'bV58OorRst'){
-    WP.ensureV58Defaults();
+    ensureDefaultsSafe();
+    var def2 = WP.V58_DEFAULTS || FALLBACK_V58_DEFAULTS;
     ['clipShowTime', 'clipForceTime', 'clipEdgeStyle', 'oorMode', 'oorTimeFmt', 'oorLaneStyle', 'oorShowOverMin'].forEach(function(k){
-      WP.S.v[k] = WP.V58_DEFAULTS[k];
+      WP.S.v[k] = def2[k];
     });
     WP.S.v.ot = 'auto';
     syncV58Controls();
@@ -501,7 +557,7 @@ document.addEventListener('click', function(e){
 });
 
 document.addEventListener('DOMContentLoaded', function(){
-  WP.ensureV58Defaults();
+  ensureDefaultsSafe();
   injectV58SidebarPanels();
   injectV58ModalControls();
   injectV58FloatingBarButtons();

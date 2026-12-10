@@ -1,0 +1,544 @@
+<script>
+window.__wpStart = 'JsUIV55';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(id){
+  return document.getElementById(id);
+}
+
+function v55Sw(lbl, key){
+  return '<label class="sw-r"><span>' + lbl + '</span><span class="sw"><input type="checkbox" data-v55="' + key + '"><i></i></span></label>';
+}
+
+function v55Sel(lbl, key, opts){
+  var oHtml = opts.map(function(o){
+    return '<option value="' + o[0] + '">' + o[1] + '</option>';
+  }).join('');
+  return '<div><label class="lbl">' + lbl + '</label><select class="sel" data-v55="' + key + '">' + oHtml + '</select></div>';
+}
+
+function v55Rng(lbl, key, mn, mx, st, unit, ty){
+  return '<div><div class="rng-h"><span>' + lbl + '</span><span class="rng-v" data-v55-val="' + key + '" data-u="' + (unit || '') + '"></span></div>' +
+    '<input type="range" min="' + mn + '" max="' + mx + '" step="' + st + '" data-v55="' + key + '" data-ty="' + (ty || 'f') + '"></div>';
+}
+
+function buildMiniSwatchHtml(key, accHex){
+  var CU = WP.v55ColorUtil;
+  var bg = '#ffffff', bd = '1px solid ' + CU.rgba(accHex, 0.5), extra = '', fg = '#0f172a', chipBg = '#f1f5f9', chipFg = '#0f172a';
+  if(key === 'default'){
+    extra = 'border-left:3px solid ' + accHex + ';border-radius:3px;';
+  } else if(key === 'left-bar'){
+    extra = 'border-left:4px solid ' + accHex + ';border-radius:4px;';
+  } else if(key === 'top-bar'){
+    extra = 'border-top:3.5px solid ' + accHex + ';border-radius:4px;';
+  } else if(key === 'solid'){
+    bg = accHex; bd = '1px solid ' + accHex; fg = '#ffffff'; chipBg = 'rgba(255,255,255,.88)'; chipFg = '#0f172a'; extra = 'border-radius:4px;';
+  } else if(key === 'pastel'){
+    bg = CU.rgba(accHex, 0.16); extra = 'border-radius:4px;';
+  } else if(key === 'grad'){
+    bg = 'linear-gradient(135deg,' + accHex + ',' + CU.shift(accHex, -42) + ')'; bd = '1px solid ' + accHex; fg = '#ffffff'; chipBg = 'rgba(255,255,255,.88)'; chipFg = '#0f172a'; extra = 'border-radius:4px;';
+  } else if(key === 'soft-grad'){
+    bg = 'linear-gradient(135deg,' + CU.rgba(accHex, 0.22) + ',#ffffff)'; extra = 'border-left:3.5px solid ' + accHex + ';border-radius:4px;';
+  } else if(key === 'header-bar'){
+    bg = 'linear-gradient(180deg,' + accHex + ' 0%,' + accHex + ' 34%,#ffffff 34%,#ffffff 100%)'; extra = 'border-radius:4px;';
+  } else if(key === 'glass'){
+    bg = 'rgba(255,255,255,.65)'; extra = 'border-left:3px solid ' + accHex + ';border-radius:5px;';
+  } else if(key === 'ticket'){
+    bd = '1.2px dashed ' + accHex; extra = 'border-left:4px solid ' + accHex + ';border-radius:3px;';
+  } else if(key === 'double'){
+    bd = '3px double ' + accHex; extra = 'border-radius:4px;';
+  } else if(key === 'outline'){
+    bg = 'transparent'; bd = '1.4px solid ' + accHex; extra = 'border-radius:4px;';
+  } else if(key === 'pill'){
+    bd = '1.2px solid ' + accHex; extra = 'border-radius:99px;';
+  } else if(key === 'brutal'){
+    bd = '1.6px solid #0f172a'; extra = 'border-left:4px solid ' + accHex + ';border-radius:2px;box-shadow:2px 2px 0 #0f172a;';
+  } else if(key === 'stripe'){
+    bg = 'repeating-linear-gradient(-45deg,#fff,#fff 4px,' + CU.rgba(accHex, 0.14) + ' 4px,' + CU.rgba(accHex, 0.14) + ' 7px)';
+    extra = 'border-left:3.5px solid ' + accHex + ';border-radius:4px;';
+  } else if(key === 'minimal'){
+    bg = 'transparent'; bd = 'none'; extra = 'border-left:3px solid ' + accHex + ';border-radius:0;';
+  }
+  return '<div class="v55-gal-mini" style="background:' + bg + ';border:' + bd + ';color:' + fg + ';' + extra + '">' +
+    '<span class="v55-gal-mini-chip" style="background:' + chipBg + ';color:' + chipFg + ';">梅田</span>' +
+    '<span style="opacity:.85;">→</span>' +
+    '<span class="v55-gal-mini-chip" style="background:' + chipBg + ';color:' + chipFg + ';">石橋</span>' +
+  '</div>';
+}
+
+function renderV55LivePreviews(){
+  if(!WP.S || !WP.S.d) return;
+  WP.ensureV55Defaults();
+  var d = WP.S.d;
+  var calCol = (WP.S.cals && WP.S.cals[0] && WP.S.cals[0].color) || '#2563eb';
+
+  /* 1. Event Block Independent Band & Background Preview */
+  var evPrev = getEl('v55EvPrev');
+  if(evPrev){
+    var accW = Number(d.accW) || 3.5;
+    var rad = (d.rad != null) ? Number(d.rad) : 4;
+    evPrev.innerHTML =
+      '<div class="ev v55-prev-ev" data-v55-acc="' + calCol + '" style="border:1px solid ' + WP.v55ColorUtil.rgba(calCol, 0.35) + ';border-left:' + accW + 'px solid ' + calCol + ';background:' + WP.v55ColorUtil.rgba(calCol, 0.14) + ';border-radius:' + rad + 'px;color:#0f172a;">' +
+        '<div class="ev-t" style="font-size:11px;font-weight:800;">09:00–10:30 公大医進数学</div>' +
+        '<div class="ev-m" style="font-size:9.5px;">302教室 / 川口 理志</div>' +
+      '</div>';
+    var cardEl = evPrev.querySelector('.ev');
+    if(cardEl){
+      WP.applyV55ToEventEl(cardEl, { cal: WP.S.cals && WP.S.cals[0] ? WP.S.cals[0].id : '', col: calCol }, WP.S, false);
+    }
+  }
+
+  /* 2. Transit Block + Station Card Preview */
+  var trPrev = getEl('v55TrPrev');
+  if(trPrev && typeof WP.renderTransitCard === 'function'){
+    var sample = {
+      id: 'tr_v55_prev',
+      type: 'transit',
+      cal: (WP.S.cals && WP.S.cals[0]) ? WP.S.cals[0].id : 'c1',
+      s: '09:18',
+      e: '09:42',
+      dur: 24,
+      fare: 430,
+      stations: [
+        { name: '中津', arr: '', dep: '09:18', arrP: '', depP: '1番線', exit: '' },
+        { name: '大阪梅田', arr: '09:20', dep: '09:25', arrP: '1番線', depP: '4番線', exit: '' },
+        { name: '石橋阪大前', arr: '09:42', dep: '', arrP: '1番線', depP: '', exit: '西口' }
+      ],
+      legs: [
+        { ln: 'OsakaMetro御堂筋線 天王寺行', col: '#E5171F', c: 'M', s: 'circle-fill', w: false, fare: 190 },
+        { ln: '阪急宝塚本線急行 宝塚行', col: '#0068B7', c: 'HK', s: 'hankyu', w: false, fare: 240 }
+      ]
+    };
+    trPrev.innerHTML = '<div style="pointer-events:none;">' + WP.renderTransitCard(sample, '') + '</div>';
+    if(typeof WP.applySplitFonts === 'function') WP.applySplitFonts(trPrev);
+    if(typeof WP.fitCondensedText === 'function') WP.fitCondensedText(trPrev);
+  }
+
+  /* 3. Sync Gallery Active State & Swatch Accent Color */
+  var gal = getEl('v55TrStyleGal');
+  if(gal){
+    var accPrev = (d.trAccMode === 'custom') ? (d.trAccCol || '#0284c7') : calCol;
+    gal.querySelectorAll('.v55-gal-btn').forEach(function(btn){
+      var k = btn.dataset.trSt;
+      btn.classList.toggle('on', (d.trV55Style || 'default') === k);
+      var mini = btn.querySelector('.v55-gal-mini');
+      if(mini){
+        var wrap = document.createElement('div');
+        wrap.innerHTML = buildMiniSwatchHtml(k, accPrev);
+        if(wrap.firstElementChild) btn.replaceChild(wrap.firstElementChild, mini);
+      }
+    });
+  }
+}
+
+function syncV55Controls(){
+  if(!WP.S || !WP.S.d) return;
+  WP.ensureV55Defaults();
+  var d = WP.S.d;
+
+  document.querySelectorAll('[data-v55]').forEach(function(el){
+    var k = el.dataset.v55;
+    var val = d[k];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  });
+
+  document.querySelectorAll('[data-v55-val]').forEach(function(el){
+    var k = el.dataset.v55Val;
+    var val = d[k];
+    if(val === undefined) return;
+    var numStr = (typeof val === 'number' && !Number.isInteger(val))
+      ? val.toFixed(1).replace(/\.0$/, '')
+      : String(val);
+    el.textContent = numStr + (el.dataset.u || '');
+  });
+
+  /* Toggle Custom Color Rows for Clean UX */
+  var show = function(id, on){ var e = getEl(id); if(e) e.style.display = on ? '' : 'none'; };
+  show('v55EvBgColRow', d.evBgMode === 'custom');
+  show('v55EvBgOpRow',  d.evBgMode !== 'default' && d.evBgMode !== 'transparent');
+  show('v55TrAccColRow', d.trAccMode === 'custom');
+  show('v55TrBgColRow',  d.trBgMode === 'custom');
+  show('v55TrBgOpRow',   d.trBgMode !== 'transparent');
+  show('v55TrTxColRow',  d.trTxMode === 'custom');
+  show('v55TrStBgColRow', d.trStBgMode === 'custom');
+  show('v55TrStTxColRow', d.trStTxMode === 'custom');
+
+  renderV55LivePreviews();
+}
+
+function injectV55SidebarPanels(){
+  var pLook = getEl('p-look');
+  if(!pLook) return;
+  WP.ensureV55Defaults();
+
+  /* ===== Panel A: Event Block Independent Band & Background ===== */
+  if(!getEl('v55EvBgSec')){
+    var secEv = document.createElement('details');
+    secEv.id = 'v55EvBgSec';
+    secEv.className = 'sec';
+    secEv.innerHTML =
+      '<summary><span class="sum-lbl">' +
+        (typeof WP.uiIco === 'function' ? WP.uiIco('palette', 'sm') : '') +
+        '<span>予定ブロック：帯と別の背景色・不透明度（v55）</span>' +
+      '</span></summary>' +
+      '<div class="sec-in">' +
+        '<div class="v55-prev-stage" id="v55EvPrev"></div>' +
+        v55Sel('本体背景色モード（帯の色とは独立）', 'evBgMode', [
+          ['default',     '既存カードスタイルに任せる（標準）'],
+          ['white',       '白背景（帯だけカレンダー色）'],
+          ['cal',         'カレンダー色ベース（濃さを独立調整）'],
+          ['theme',       'テーマ背景色ベース'],
+          ['custom',      '自由カスタム背景色を指定'],
+          ['transparent', '透明背景（帯・枠と文字のみ）']
+        ]) +
+        '<div id="v55EvBgColRow">' +
+          '<label class="lbl">予定ブロック カスタム背景色</label>' +
+          '<div class="v55-col-row">' +
+            '<input type="color" data-v55="evBgCol">' +
+            '<span class="v55-note">帯はカレンダー色を保ったまま本体背景だけ変更できます</span>' +
+          '</div>' +
+        '</div>' +
+        '<div id="v55EvBgOpRow">' +
+          v55Rng('予定ブロック 背景不透明度', 'evBgOp', 0, 100, 1, '%', 'i') +
+        '</div>' +
+        v55Rng('予定ブロック 帯（アクセント）不透明度', 'evAccOp', 10, 100, 5, '%', 'i') +
+        v55Sw('背景の明暗に合わせて文字色を自動調整', 'evTxAuto') +
+        v55Sw('印刷・PDFにも独立背景色・不透明度を反映', 'evBgPrint') +
+        '<button type="button" id="bV55EvRst" class="btn btn-xs">予定ブロック背景設定を標準に戻す</button>' +
+      '</div>';
+
+    /* Insert near Event Block Design section or top of #p-look */
+    var firstSec = pLook.querySelector('details.sec');
+    if(firstSec && firstSec.nextSibling){
+      pLook.insertBefore(secEv, firstSec.nextSibling);
+    } else {
+      pLook.appendChild(secEv);
+    }
+  }
+
+  /* ===== Panel B: Transit Block Rich Design + Independent Background + Station Card Controls ===== */
+  if(!getEl('v55TrDesignSec')){
+    var calCol = (WP.S && WP.S.cals && WP.S.cals[0] && WP.S.cals[0].color) || '#0284c7';
+    var galHtml = WP.TR_V55_STYLES.map(function(st){
+      return '<button type="button" class="v55-gal-btn" data-tr-st="' + st[0] + '">' +
+        buildMiniSwatchHtml(st[0], calCol) +
+        '<div class="v55-gal-nm">' + st[1] + '</div>' +
+      '</button>';
+    }).join('');
+
+    var secTr = document.createElement('details');
+    secTr.id = 'v55TrDesignSec';
+    secTr.className = 'sec';
+    secTr.innerHTML =
+      '<summary><span class="sum-lbl">' +
+        (typeof WP.uiIco === 'function' ? WP.uiIco('train', 'sm') : '') +
+        '<span>移動ブロック＆駅カード詳細デザイン（v55）</span>' +
+      '</span></summary>' +
+      '<div class="sec-in">' +
+        '<div class="v55-prev-stage" id="v55TrPrev"></div>' +
+
+        '<div class="subbox">' +
+          '<div class="ctitle"><span>移動ブロック スタイル（16種・ベタ塗り等）</span></div>' +
+          '<div id="v55TrStyleGal" class="v55-gal">' + galHtml + '</div>' +
+        '</div>' +
+
+        '<div class="subbox">' +
+          '<div class="ctitle"><span>移動ブロック：帯と別の背景色・不透明度・枠</span></div>' +
+          '<div class="g2">' +
+            v55Sel('帯・アクセント色', 'trAccMode', [
+              ['cal',        'カレンダー色'],
+              ['first-line', '最初の路線カラー連動'],
+              ['theme',      'テーマカラー'],
+              ['custom',     'カスタム色']
+            ]) +
+            v55Sel('本体背景色（帯と独立）', 'trBgMode', [
+              ['default',     'スタイル標準'],
+              ['white',       '白背景'],
+              ['accent',      '帯カラーベース'],
+              ['custom',      '自由カスタム色'],
+              ['transparent', '透明背景']
+            ]) +
+          '</div>' +
+          '<div id="v55TrAccColRow"><label class="lbl">帯 カスタム色</label><input type="color" data-v55="trAccCol"></div>' +
+          '<div id="v55TrBgColRow"><label class="lbl">移動ブロック カスタム背景色</label><input type="color" data-v55="trBgCol"></div>' +
+          '<div id="v55TrBgOpRow">' + v55Rng('移動ブロック 背景不透明度', 'trBgOp', 0, 100, 1, '%', 'i') + '</div>' +
+          v55Rng('移動ブロック 帯の不透明度', 'trAccOp', 10, 100, 5, '%', 'i') +
+          '<div class="g2">' +
+            v55Rng('帯の太さ', 'trAccW', 0, 8, 0.5, 'px', 'f') +
+            v55Rng('外枠の角丸', 'trRad', 0, 16, 1, 'px', 'i') +
+          '</div>' +
+          '<div class="g2">' +
+            v55Rng('外枠の太さ', 'trBdW', 0, 3, 0.5, 'px', 'f') +
+            v55Sel('外枠の線種', 'trBdStyle', [
+              ['solid',  '実線'],
+              ['dashed', '破線'],
+              ['dotted', '点線'],
+              ['double', '二重線']
+            ]) +
+          '</div>' +
+          '<div class="g2">' +
+            v55Sel('影プリセット', 'trShMode', [
+              ['none',   'なし'],
+              ['soft',   'ふんわり'],
+              ['std',    '標準'],
+              ['crisp',  'くっきり'],
+              ['brutal', 'ネオブルータル']
+            ]) +
+            v55Sel('文字色', 'trTxMode', [
+              ['auto',   '背景に合わせ自動'],
+              ['dark',   '濃い文字（黒系）'],
+              ['light',  '白文字'],
+              ['custom', 'カスタム文字色']
+            ]) +
+          '</div>' +
+          '<div id="v55TrTxColRow"><label class="lbl">移動ブロック カスタム文字色</label><input type="color" data-v55="trTxCol"></div>' +
+        '</div>' +
+
+        '<div class="subbox">' +
+          '<div class="ctitle"><span>駅カード（駅チップ）の角丸・不透明度・見た目</span></div>' +
+          '<div class="g2">' +
+            v55Sel('駅カードスタイル', 'trStStyle', WP.TR_ST_V55_STYLES) +
+            v55Sel('駅カード背景色', 'trStBgMode', [
+              ['default', '標準（自動）'],
+              ['white',   '白ベース'],
+              ['accent',  '帯カラー連動'],
+              ['custom',  'カスタム色']
+            ]) +
+          '</div>' +
+          '<div id="v55TrStBgColRow"><label class="lbl">駅カード カスタム背景色</label><input type="color" data-v55="trStBgCol"></div>' +
+          '<div class="g2">' +
+            v55Rng('駅カードの角丸', 'trStRad', 0, 14, 1, 'px', 'i') +
+            v55Rng('駅カード背景不透明度', 'trStBgOp', 0, 100, 1, '%', 'i') +
+          '</div>' +
+          '<div class="g2">' +
+            v55Rng('駅カード枠の太さ', 'trStBdW', 0, 2.5, 0.5, 'px', 'f') +
+            v55Rng('駅カード枠の不透明度', 'trStBdOp', 0, 100, 5, '%', 'i') +
+          '</div>' +
+          v55Sel('駅カード文字色', 'trStTxMode', [
+            ['auto',   '背景に合わせ自動'],
+            ['dark',   '濃い文字（黒系）'],
+            ['light',  '白文字'],
+            ['custom', 'カスタム文字色']
+          ]) +
+          '<div id="v55TrStTxColRow"><label class="lbl">駅カード カスタム文字色</label><input type="color" data-v55="trStTxCol"></div>' +
+          v55Sw('出発・到着駅（始発・終着）を強調表示', 'trStTermHi') +
+          v55Sw('駅カードに軽い影をつける', 'trStShadow') +
+        '</div>' +
+
+        '<button type="button" id="bV55TrRst" class="btn btn-xs">移動・駅カードデザインを標準に戻す</button>' +
+      '</div>';
+
+    var evSec = getEl('v55EvBgSec');
+    if(evSec && evSec.nextSibling){
+      pLook.insertBefore(secTr, evSec.nextSibling);
+    } else {
+      pLook.appendChild(secTr);
+    }
+  }
+}
+
+/* ===== Inject Per-Event & Per-Transit Overrides into Edit Modal (#evMbg) ===== */
+function injectV55ModalControls(){
+  var evMbg = getEl('evMbg');
+  if(!evMbg || getEl('v55ModalBox')) return;
+  var secIn = evMbg.querySelector('details.sec .sec-in');
+  if(!secIn) return;
+
+  var box = document.createElement('div');
+  box.id = 'v55ModalBox';
+  box.className = 'subbox';
+  box.style.marginTop = '6px';
+  box.innerHTML =
+    '<div class="ctitle"><span>帯とは別の個別背景色・不透明度／移動スタイル（v55）</span></div>' +
+    '<div id="v55ModTrRow" style="display:none;margin-bottom:5px;">' +
+      '<label class="lbl">この移動だけのスタイル（ベタ塗り等）</label>' +
+      '<select id="eV55TrSt" class="sel">' +
+        '<option value="">（全体設定を継承）</option>' +
+        WP.TR_V55_STYLES.map(function(s){ return '<option value="' + s[0] + '">' + s[1] + '</option>'; }).join('') +
+      '</select>' +
+    '</div>' +
+    '<div class="g3">' +
+      '<div><label class="lbl">個別背景モード</label>' +
+        '<select id="eV55BgMode" class="sel">' +
+          '<option value="">全体継承</option>' +
+          '<option value="white">白背景</option>' +
+          '<option value="cal">カレンダー/帯色</option>' +
+          '<option value="custom">カスタム色</option>' +
+          '<option value="transparent">透明</option>' +
+        '</select>' +
+      '</div>' +
+      '<div><label class="lbl">個別背景色</label><input type="color" id="eV55BgCol" value="#ffffff"></div>' +
+      '<div><label class="lbl">背景不透明度(%)</label><input type="number" id="eV55BgOp" class="inp" min="0" max="100" step="5" placeholder="継承"></div>' +
+    '</div>';
+  secIn.appendChild(box);
+}
+
+function updateModalV55Visibility(){
+  var trBox = getEl('eTranBox');
+  var row = getEl('v55ModTrRow');
+  if(trBox && row){
+    row.style.display = (trBox.style.display !== 'none') ? '' : 'none';
+  }
+}
+
+function applyV55Change(key, value){
+  if(!WP.S) return;
+  WP.ensureV55Defaults();
+  WP.S.d[key] = value;
+  syncV55Controls();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+  if(typeof WP.renderPreviews === 'function') WP.renderPreviews();
+}
+
+/* ===== Hook Lifecycle Methods ===== */
+var origBuildSidebarV55 = WP.buildSidebar;
+if(typeof origBuildSidebarV55 === 'function'){
+  WP.buildSidebar = function(){
+    WP.ensureV55Defaults();
+    var r = origBuildSidebarV55.apply(this, arguments);
+    injectV55SidebarPanels();
+    syncV55Controls();
+    return r;
+  };
+}
+
+var origSyncUIV55 = WP.syncUI;
+if(typeof origSyncUIV55 === 'function'){
+  WP.syncUI = function(){
+    WP.ensureV55Defaults();
+    var r = origSyncUIV55.apply(this, arguments);
+    syncV55Controls();
+    return r;
+  };
+}
+
+var origRenderPreviewsV55 = WP.renderPreviews;
+if(typeof origRenderPreviewsV55 === 'function'){
+  WP.renderPreviews = function(){
+    var r = origRenderPreviewsV55.apply(this, arguments);
+    renderV55LivePreviews();
+    return r;
+  };
+}
+
+var origOpenEvMV55 = WP.openEvM;
+if(typeof origOpenEvMV55 === 'function'){
+  WP.openEvM = function(ev){
+    var r = origOpenEvMV55.apply(this, arguments);
+    injectV55ModalControls();
+    var isTr = !!(ev && ev.type === 'transit');
+    var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+    if(getEl('eV55TrSt'))   getEl('eV55TrSt').value   = ov.v55Style || '';
+    if(getEl('eV55BgMode')) getEl('eV55BgMode').value = isTr ? (ov.v55BgMode || '') : ((ev && ev.v55BgMode) || '');
+    if(getEl('eV55BgCol'))  getEl('eV55BgCol').value  = (isTr ? ov.v55BgCol : (ev && ev.v55BgCol)) || '#ffffff';
+    if(getEl('eV55BgOp')){
+      var opVal = isTr ? ov.v55BgOp : (ev && ev.v55BgOp);
+      getEl('eV55BgOp').value = (opVal != null && opVal !== '') ? String(opVal) : '';
+    }
+    updateModalV55Visibility();
+    return r;
+  };
+}
+
+/* ===== Event Listeners (Delegated, Safe, Zero Conflict) ===== */
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v55) return;
+  if(el.type === 'checkbox' || el.tagName === 'SELECT') return;
+  var ty = el.dataset.ty;
+  var val = (ty === 'i') ? parseInt(el.value, 10) : (ty === 'f' ? parseFloat(el.value) : el.value);
+  applyV55Change(el.dataset.v55, val);
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v55) return;
+  var val = (el.type === 'checkbox') ? !!el.checked : el.value;
+  applyV55Change(el.dataset.v55, val);
+});
+
+document.addEventListener('click', function(e){
+  var galBtn = e.target && e.target.closest ? e.target.closest('#v55TrStyleGal .v55-gal-btn') : null;
+  if(galBtn){
+    applyV55Change('trV55Style', galBtn.dataset.trSt || 'default');
+    return;
+  }
+  if(e.target && e.target.id === 'bV55EvRst'){
+    WP.ensureV55Defaults();
+    ['evBgMode', 'evBgCol', 'evBgOp', 'evAccOp', 'evTxAuto', 'evBgPrint'].forEach(function(k){
+      WP.S.d[k] = WP.V55_DEFAULTS[k];
+    });
+    syncV55Controls();
+    if(typeof WP.save === 'function') WP.save();
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    if(typeof WP.toast === 'function') WP.toast('予定ブロックの独立背景設定を標準に戻しました');
+    return;
+  }
+  if(e.target && e.target.id === 'bV55TrRst'){
+    WP.ensureV55Defaults();
+    Object.keys(WP.V55_DEFAULTS).forEach(function(k){
+      if(k.indexOf('tr') === 0) WP.S.d[k] = WP.V55_DEFAULTS[k];
+    });
+    syncV55Controls();
+    if(typeof WP.save === 'function') WP.save();
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    if(typeof WP.toast === 'function') WP.toast('移動ブロック・駅カード設定を標準に戻しました');
+    return;
+  }
+  if(e.target && (e.target.closest('#mNorm') || e.target.closest('#mTran'))){
+    setTimeout(updateModalV55Visibility, 20);
+  }
+});
+
+/* Bind Modal Save (#eSav) Safely After DOMContentLoaded */
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV55Defaults();
+  injectV55SidebarPanels();
+  injectV55ModalControls();
+  syncV55Controls();
+
+  var savBtn = getEl('eSav');
+  if(savBtn && !savBtn._v55Bound){
+    savBtn._v55Bound = true;
+    var origSav = savBtn.onclick;
+    savBtn.onclick = function(e){
+      var prevLen = (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.length : 0;
+      var targetId = getEl('eId') ? getEl('eId').value : '';
+      var trSt   = getEl('eV55TrSt')   ? getEl('eV55TrSt').value   : '';
+      var bgMode = getEl('eV55BgMode') ? getEl('eV55BgMode').value : '';
+      var bgCol  = getEl('eV55BgCol')  ? getEl('eV55BgCol').value  : '#ffffff';
+      var bgOpR  = getEl('eV55BgOp')   ? getEl('eV55BgOp').value.trim() : '';
+      var bgOp   = (bgOpR !== '' && !isNaN(Number(bgOpR))) ? Math.max(0, Math.min(100, Number(bgOpR))) : '';
+
+      if(typeof origSav === 'function') origSav.call(this, e);
+
+      if(!WP.S || !Array.isArray(WP.S.evs)) return;
+      var savedEv = targetId
+        ? WP.S.evs.find(function(x){ return x.id === targetId; })
+        : (WP.S.evs.length > prevLen ? WP.S.evs[WP.S.evs.length - 1] : null);
+      if(!savedEv) return;
+
+      if(savedEv.type === 'transit'){
+        savedEv.trOv = Object.assign({}, savedEv.trOv || {});
+        if(trSt) savedEv.trOv.v55Style = trSt; else delete savedEv.trOv.v55Style;
+        var mappedMode = (bgMode === 'cal') ? 'accent' : bgMode;
+        if(mappedMode) savedEv.trOv.v55BgMode = mappedMode; else delete savedEv.trOv.v55BgMode;
+        if(mappedMode === 'custom') savedEv.trOv.v55BgCol = bgCol; else delete savedEv.trOv.v55BgCol;
+        if(bgOp !== '') savedEv.trOv.v55BgOp = bgOp; else delete savedEv.trOv.v55BgOp;
+      } else {
+        if(bgMode) savedEv.v55BgMode = bgMode; else delete savedEv.v55BgMode;
+        if(bgMode === 'custom') savedEv.v55BgCol = bgCol; else delete savedEv.v55BgCol;
+        if(bgOp !== '') savedEv.v55BgOp = bgOp; else delete savedEv.v55BgOp;
+      }
+      if(typeof WP.save === 'function') WP.save(true);
+      if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    };
+  }
+});
+})();
+window.__wpDone = 'JsUIV55';
+</script>

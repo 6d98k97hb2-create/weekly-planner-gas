@@ -8,7 +8,6 @@ function getEl(id){
   return document.getElementById(id);
 }
 
-/* Self-Contained Fallback Defaults so UI Never Throws Even Before/Without JsRenderV58 */
 var FALLBACK_V58_DEFAULTS = {
   shMode: 'smart',
   shThresh: 45,
@@ -40,14 +39,12 @@ if(!WP.V58_DEFAULTS){
   WP.V58_DEFAULTS = Object.assign({}, FALLBACK_V58_DEFAULTS);
 }
 
+/* Non-recursive defaults initializer */
 function ensureDefaultsSafe(){
-  if(typeof WP.ensureV58Defaults === 'function'){
-    WP.ensureV58Defaults();
-    return;
-  }
   if(!WP.S) return;
   if(!WP.S.v) WP.S.v = {};
-  var v = WP.S.v, def = WP.V58_DEFAULTS || FALLBACK_V58_DEFAULTS;
+  var v = WP.S.v;
+  var def = WP.V58_DEFAULTS || FALLBACK_V58_DEFAULTS;
   var keys = Object.keys(def);
   for(var i = 0; i < keys.length; i++){
     var k = keys[i];
@@ -57,6 +54,522 @@ function ensureDefaultsSafe(){
 
 if(typeof WP.ensureV58Defaults !== 'function'){
   WP.ensureV58Defaults = ensureDefaultsSafe;
+}
+
+/* Fallback Render Engine (Activates automatically if JsRenderV58 was not loaded beforehand) */
+if(typeof WP.v58Util !== 'object' || !WP.v58Util){
+  WP.v58Util = {
+    esc: function(s){
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    },
+    pTm: function(t){
+      if(window.WP && typeof window.WP.pTm === 'function'){
+        try { return window.WP.pTm(t); } catch(e){}
+      }
+      var m = String(t || '').match(/(\d{1,2}):(\d{2})/);
+      return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : 540;
+    },
+    fTm: function(min){
+      if(window.WP && typeof window.WP.fTm === 'function'){
+        try { return window.WP.fTm(min); } catch(e){}
+      }
+      var n = Math.max(0, Math.round(Number(min) || 0));
+      var h = Math.floor(n / 60), mm = n % 60;
+      return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm;
+    },
+    evColor: function(ev, state){
+      if(ev && ev.col) return ev.col;
+      var cals = (state && Array.isArray(state.cals)) ? state.cals : [];
+      for(var i = 0; i < cals.length; i++){
+        if(cals[i] && cals[i].id === (ev && ev.cal) && cals[i].color) return cals[i].color;
+      }
+      return (state && state.d && state.d.ac) || '#2563eb';
+    },
+    fmtOorTime: function(rs, re, fmt, isEarly){
+      var arrow = isEarly ? '▲' : '▼';
+      var sStr = this.fTm(rs), eStr = this.fTm(re);
+      if(fmt === 'start') return arrow + sStr + '〜';
+      if(fmt === 'range') return sStr + '–' + eStr;
+      return arrow + sStr + '–' + eStr;
+    },
+    directChildrenByClass: function(parent, cls){
+      var out = [];
+      if(!parent || !parent.children) return out;
+      for(var i = 0; i < parent.children.length; i++){
+        var ch = parent.children[i];
+        if(ch && ch.classList && ch.classList.contains(cls)) out.push(ch);
+      }
+      return out;
+    }
+  };
+}
+
+if(typeof WP.applyV58ShortAndOor !== 'function'){
+  WP.applyV58ShortAndOor = function(root, state, isPrint){
+    var elRoot = root || document.getElementById('a4');
+    if(!elRoot) return;
+    var S = state || (window.WP && window.WP.S) || {};
+    var v = Object.assign({}, WP.V58_DEFAULTS, (S.v || {}));
+    var U = WP.v58Util;
+    var NL = String.fromCharCode(10);
+
+    var dcList = elRoot.querySelectorAll('.dc[data-dt]');
+    if(!dcList || !dcList.length) return;
+
+    var visCal = {};
+    var hasCalList = Array.isArray(S.cals) && S.cals.length > 0;
+    if(hasCalList){
+      for(var ci = 0; ci < S.cals.length; ci++){
+        if(S.cals[ci]) visCal[S.cals[ci].id] = (S.cals[ci].vis !== false);
+      }
+    }
+    var evMap = {};
+    var byDate = {};
+    if(Array.isArray(S.evs)){
+      for(var ei = 0; ei < S.evs.length; ei++){
+        var eItem = S.evs[ei];
+        if(!eItem || !eItem.id) continue;
+        evMap[eItem.id] = eItem;
+        if(hasCalList && eItem.cal && visCal[eItem.cal] === false) continue;
+        if(eItem.date){
+          if(!byDate[eItem.date]) byDate[eItem.date] = [];
+          byDate[eItem.date].push(eItem);
+        }
+      }
+    }
+
+    var firstDc = dcList[0];
+    var sMin = parseFloat(firstDc.dataset.sm);
+    var totMin = parseFloat(firstDc.dataset.tm);
+    if(isNaN(sMin)) sMin = (Number(v.sh) || 7) * 60;
+    if(isNaN(totMin) || totMin <= 0) totMin = Math.max(60, ((Number(v.eh) || 21) * 60) - sMin);
+    var eMin = sMin + totMin;
+
+    /* PART 1: Completely Out-of-Range (Early / Late) Events */
+    var cg = firstDc.closest ? firstDc.closest('.cg') : null;
+    var earlyByDate = {}, lateByDate = {};
+    var hasEarly = false, hasLate = false;
+
+    for(var dIdx = 0; dIdx < dcList.length; dIdx++){
+      var dtKey = dcList[dIdx].dataset.dt;
+      var dayEvs = byDate[dtKey] || [];
+      earlyByDate[dtKey] = [];
+      lateByDate[dtKey] = [];
+      for(var k = 0; k < dayEvs.length; k++){
+        var ev0 = dayEvs[k];
+        if(ev0.all || ev0.type === 'transit') continue;
+        var rs0 = U.pTm(ev0.s);
+        var re0 = Math.max(rs0 + 15, U.pTm(ev0.e));
+        if(re0 <= sMin){
+          earlyByDate[dtKey].push({ ev: ev0, rs: rs0, re: re0 });
+          hasEarly = true;
+        } else if(rs0 >= eMin){
+          lateByDate[dtKey].push({ ev: ev0, rs: rs0, re: re0 });
+          hasLate = true;
+        }
+      }
+      earlyByDate[dtKey].sort(function(a, b){ return a.rs - b.rs; });
+      lateByDate[dtKey].sort(function(a, b){ return a.rs - b.rs; });
+    }
+
+    var existEarlyRow = null, existLateRow = null, tlRow = null;
+    if(cg){
+      var grRows = U.directChildrenByClass(cg, 'gr');
+      for(var gi = 0; gi < grRows.length; gi++){
+        var gr = grRows[gi];
+        if(gr.classList.contains('tl')){ tlRow = gr; continue; }
+        var ccs = U.directChildrenByClass(gr, 'cc');
+        if(!ccs.length) continue;
+        var cTxt = (ccs[0].textContent || '').trim();
+        if(/^〜\s*\d/.test(cTxt) || /早朝/.test(cTxt)) existEarlyRow = gr;
+        else if(/\d.*〜$/.test(cTxt) || /深夜|以降/.test(cTxt)) existLateRow = gr;
+      }
+    }
+
+    function enhanceLaneRow(rowEl, isEarly){
+      if(!rowEl) return;
+      rowEl.classList.remove('v58-oor-hidden', 'v58-oor-lane-tinted', 'v58-oor-lane-clean', 'v58-oor-lane-compact');
+      rowEl.classList.add('v58-oor-lane-' + (v.oorLaneStyle || 'tinted'));
+      var chips = rowEl.querySelectorAll('.lch[data-eid]');
+      for(var ci2 = 0; ci2 < chips.length; ci2++){
+        var ch = chips[ci2];
+        var evObj = evMap[ch.dataset.eid];
+        if(!evObj) continue;
+        var rs = U.pTm(evObj.s), re = Math.max(rs + 15, U.pTm(evObj.e));
+        var tmText = U.fmtOorTime(rs, re, v.oorTimeFmt, isEarly);
+        var ovHtml = '';
+        if(v.oorShowOverMin){
+          var diff = isEarly ? (sMin - rs) : (re - eMin);
+          if(diff > 0) ovHtml = '<span class="v58-lane-ov">(' + (isEarly ? '-' : '+') + diff + 'm)</span>';
+        }
+        ch.innerHTML = '<span class="v58-lane-tm">' + U.esc(tmText) + '</span>' + U.esc(evObj.title || '') + ovHtml;
+        ch.title = U.fTm(rs) + '–' + U.fTm(re) + ' ' + (evObj.title || '');
+      }
+    }
+
+    function buildFallbackLaneRow(isEarly, mapByDate){
+      if(!cg || !tlRow) return null;
+      var row = document.createElement('div');
+      row.className = 'gr v58-gen-oor-row v58-oor-lane-' + (v.oorLaneStyle || 'tinted');
+      if(!isEarly) row.style.borderTop = '1px solid var(--s-gr, #cbd5e1)';
+      var tlChildren = tlRow.children;
+      for(var ti = 0; ti < tlChildren.length; ti++){
+        var ch = tlChildren[ti];
+        if(ch.classList && ch.classList.contains('dc')){
+          var dt = ch.dataset.dt;
+          var items = mapByDate[dt] || [];
+          var cell = document.createElement('div');
+          cell.className = 'lc';
+          var html = '';
+          for(var ii = 0; ii < items.length; ii++){
+            var it = items[ii];
+            var col = U.evColor(it.ev, S);
+            var tmText = U.fmtOorTime(it.rs, it.re, v.oorTimeFmt, isEarly);
+            var ovHtml = '';
+            if(v.oorShowOverMin){
+              var diff = isEarly ? (sMin - it.rs) : (it.re - eMin);
+              if(diff > 0) ovHtml = '<span class="v58-lane-ov">(' + (isEarly ? '-' : '+') + diff + 'm)</span>';
+            }
+            html += '<div class="lch" data-eid="' + U.esc(it.ev.id) + '" style="border-left:3px solid ' + col + ';background:rgba(255,255,255,.92);border-top:1px solid #cbd5e1;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;">' +
+              '<span class="v58-lane-tm">' + U.esc(tmText) + '</span>' + U.esc(it.ev.title || '') + ovHtml +
+            '</div>';
+          }
+          cell.innerHTML = html;
+          row.appendChild(cell);
+        } else {
+          var cc = document.createElement('div');
+          cc.className = 'cc';
+          if(ti === 0){
+            cc.textContent = isEarly ? ('〜' + U.fTm(sMin)) : (U.fTm(eMin) + '〜');
+          }
+          row.appendChild(cc);
+        }
+      }
+      return row;
+    }
+
+    var oldGen = elRoot.querySelectorAll('.v58-gen-oor-row, .v58-oor-dock');
+    for(var oi = 0; oi < oldGen.length; oi++){
+      if(oldGen[oi] && oldGen[oi].parentNode) oldGen[oi].parentNode.removeChild(oldGen[oi]);
+    }
+
+    var oorMode = v.oorMode || 'lane';
+    if(oorMode === 'hide'){
+      if(existEarlyRow) existEarlyRow.classList.add('v58-oor-hidden');
+      if(existLateRow)  existLateRow.classList.add('v58-oor-hidden');
+    } else if(oorMode === 'lane'){
+      if(existEarlyRow){
+        enhanceLaneRow(existEarlyRow, true);
+      } else if(hasEarly && cg && tlRow){
+        var newEarly = buildFallbackLaneRow(true, earlyByDate);
+        if(newEarly) cg.insertBefore(newEarly, tlRow);
+      }
+      if(existLateRow){
+        enhanceLaneRow(existLateRow, false);
+      } else if(hasLate && cg && tlRow){
+        var newLate = buildFallbackLaneRow(false, lateByDate);
+        if(newLate) cg.appendChild(newLate);
+      }
+    } else if(oorMode === 'pin-edge' || oorMode === 'badge-only'){
+      if(existEarlyRow) existEarlyRow.classList.add('v58-oor-hidden');
+      if(existLateRow)  existLateRow.classList.add('v58-oor-hidden');
+      for(var pi = 0; pi < dcList.length; pi++){
+        var dcP = dcList[pi];
+        var dtP = dcP.dataset.dt;
+        var renderDock = function(arr, isEarly){
+          if(!arr.length) return;
+          var dock = document.createElement('div');
+          dock.className = 'v58-oor-dock ' + (isEarly ? 'is-top' : 'is-bot');
+          if(oorMode === 'badge-only'){
+            var firstIt = isEarly ? arr[0] : arr[arr.length - 1];
+            var sumBtn = document.createElement('div');
+            sumBtn.className = 'v58-oor-sum';
+            sumBtn.dataset.eid = firstIt.ev.id;
+            sumBtn.textContent = (isEarly ? '▲ 早朝 ' : '▼ 深夜 ') + arr.length + '件 (' + U.fTm(arr[0].rs) + '〜)';
+            sumBtn.title = arr.map(function(x){
+              return U.fTm(x.rs) + '–' + U.fTm(x.re) + ' ' + (x.ev.title || '');
+            }).join(NL);
+            dock.appendChild(sumBtn);
+          } else {
+            for(var ai = 0; ai < arr.length; ai++){
+              var it = arr[ai];
+              var col = U.evColor(it.ev, S);
+              var chip = document.createElement('div');
+              chip.className = 'v58-oor-chip';
+              chip.dataset.eid = it.ev.id;
+              chip.style.setProperty('--oor-ac', col);
+              var tmTxt = U.fmtOorTime(it.rs, it.re, v.oorTimeFmt, isEarly);
+              var ovStr = '';
+              if(v.oorShowOverMin){
+                var diff = isEarly ? (sMin - it.rs) : (it.re - eMin);
+                if(diff > 0) ovStr = '<span class="v58-oor-ov">' + (isEarly ? '-' : '+') + diff + 'm</span>';
+              }
+              chip.innerHTML =
+                '<span class="v58-oor-tm">' + U.esc(tmTxt) + '</span>' +
+                '<span class="v58-oor-ttl">' + U.esc(it.ev.title || '') + '</span>' +
+                ovStr;
+              chip.title = U.fTm(it.rs) + '–' + U.fTm(it.re) + ' ' + (it.ev.title || '');
+              dock.appendChild(chip);
+            }
+          }
+          dcP.appendChild(dock);
+        };
+        renderDock(earlyByDate[dtP] || [], true);
+        renderDock(lateByDate[dtP] || [], false);
+      }
+    }
+
+    /* PART 2: Clipped Events & Short Events */
+    var shMode = v.shMode || 'smart';
+    var shThresh = Math.max(10, Number(v.shThresh) || 45);
+    var clipShow = v.clipShowTime || 'badge';
+    var clipEdge = v.clipEdgeStyle || 'dashed';
+
+    for(var dci = 0; dci < dcList.length; dci++){
+      var dc = dcList[dci];
+      var colH = dc.clientHeight || 400;
+      var evEls = U.directChildrenByClass(dc, 'ev');
+
+      for(var j = 0; j < evEls.length; j++){
+        var el = evEls[j];
+        if(!el.dataset || !el.dataset.eid) continue;
+        var ev = evMap[el.dataset.eid];
+        if(!ev || ev.type === 'transit') continue;
+
+        var oldBadges = el.querySelectorAll('.ev-v58-clip-badge');
+        for(var bi = 0; bi < oldBadges.length; bi++){
+          if(oldBadges[bi] && oldBadges[bi].parentNode) oldBadges[bi].parentNode.removeChild(oldBadges[bi]);
+        }
+        el.classList.remove(
+          'ev-v58-short', 'ev-v58-oneline', 'v58-ellip',
+          'v58-sub-hide', 'v58-sub-loc', 'v58-sub-loctc',
+          'ev-v58-expanded', 'v58-float', 'v58-tm-hide',
+          'ev-v58-clip-top', 'ev-v58-clip-bot',
+          'clip-dashed', 'clip-saw', 'clip-bar'
+        );
+
+        var rs = U.pTm(ev.s);
+        var re = Math.max(rs + 15, U.pTm(ev.e));
+        var dur = re - rs;
+        var visStart = Math.max(rs, sMin);
+        var visEnd   = Math.min(re, eMin);
+        var visDur   = Math.max(0, visEnd - visStart);
+
+        var clippedTop = (rs < sMin && re > sMin);
+        var clippedBot = (re > eMin && rs < eMin);
+
+        var tmEl = el.querySelector('.ev-tm');
+        var evIns = U.directChildrenByClass(el, 'ev-in');
+        var container = evIns.length ? evIns[0] : el;
+
+        if(clippedTop || clippedBot){
+          if(clippedTop) el.classList.add('ev-v58-clip-top');
+          if(clippedBot) el.classList.add('ev-v58-clip-bot');
+          if(clipEdge && clipEdge !== 'none') el.classList.add('clip-' + clipEdge);
+
+          var startStr = U.fTm(rs);
+          var endStr   = U.fTm(re);
+
+          if(clipShow === 'inline' || clipShow === 'both'){
+            var inlineStr = (clippedTop ? ('▲' + startStr) : startStr) + '–' + (clippedBot ? (endStr + '▼') : endStr);
+            if(tmEl){
+              tmEl.textContent = inlineStr;
+              tmEl.style.display = '';
+            } else if(v.clipForceTime !== false){
+              var forcedTm = document.createElement('div');
+              forcedTm.className = 'ev-tm';
+              forcedTm.textContent = inlineStr;
+              container.insertBefore(forcedTm, container.firstChild);
+              tmEl = forcedTm;
+            }
+          }
+
+          if(clipShow === 'badge' || clipShow === 'both' || (clipShow !== 'off' && !tmEl && v.clipForceTime !== false)){
+            if(clippedTop){
+              var topBadge = document.createElement('div');
+              topBadge.className = 'ev-v58-clip-badge is-top';
+              topBadge.textContent = '▲ ' + startStr + '〜';
+              topBadge.title = '実際の開始時刻: ' + startStr;
+              container.insertBefore(topBadge, container.firstChild);
+            }
+            if(clippedBot){
+              var botBadge = document.createElement('div');
+              botBadge.className = 'ev-v58-clip-badge is-bot';
+              botBadge.textContent = '〜' + endStr + ' ▼';
+              botBadge.title = '実際の終了時刻: ' + endStr;
+              container.appendChild(botBadge);
+            }
+          }
+        }
+
+        var ov = (ev.shOv && typeof ev.shOv === 'object') ? ev.shOv : {};
+        var hasManualOv = !!(
+          (ov.h && Number(ov.h) > 0) ||
+          (ov.fs && Number(ov.fs) > 0) ||
+          (ov.oneLine && ov.oneLine !== '') ||
+          (ov.tm && ov.tm !== '')
+        );
+
+        var origH = el.offsetHeight || ((visDur / totMin) * colH);
+        var isTimeShort = (visDur <= shThresh || dur <= shThresh);
+        var isVisOverflow = !!(v.shDetectOvf && el.scrollHeight > el.clientHeight + 2 && origH < 52);
+
+        var applyShort = false;
+        if(shMode === 'manual') applyShort = hasManualOv;
+        else if(shMode !== 'off') applyShort = isTimeShort || isVisOverflow || hasManualOv;
+
+        if(!applyShort) continue;
+
+        el.classList.add('ev-v58-short');
+
+        var py = (v.shPadY != null) ? Number(v.shPadY) : 1;
+        var px = (v.shPadX != null) ? Number(v.shPadX) : 3;
+        var lh = (v.shLineH != null) ? Number(v.shLineH) : 1.05;
+        el.style.setProperty('--v58-py', py + 'px');
+        el.style.setProperty('--v58-px', px + 'px');
+        el.style.setProperty('--v58-lh', String(lh));
+
+        var effTmMode = ov.tm || v.shTimeMode || 'start-only';
+        if(!(clippedTop || clippedBot) || clipShow === 'off'){
+          if(effTmMode === 'hide'){
+            el.classList.add('v58-tm-hide');
+          } else if(tmEl){
+            if(effTmMode === 'start-only') tmEl.textContent = U.fTm(rs);
+            else if(effTmMode === 'start-dur') tmEl.textContent = U.fTm(rs) + ' (' + dur + 'm)';
+          }
+        }
+
+        var effOneLine = (ov.oneLine === 'on') ? true
+          : (ov.oneLine === 'off') ? false
+          : (shMode === 'expand' ? false : !!v.shOneLine);
+
+        if(effOneLine){
+          el.classList.add('ev-v58-oneline');
+          if(v.shEllipsis !== false) el.classList.add('v58-ellip');
+          var subMode = v.shOneLineSub || 'loc';
+          if(subMode === 'hide') el.classList.add('v58-sub-hide');
+          else if(subMode === 'loc') el.classList.add('v58-sub-loc');
+          else if(subMode === 'loctc') el.classList.add('v58-sub-loctc');
+        }
+
+        var baseFsPct = (ov.fs && Number(ov.fs) > 0) ? Number(ov.fs) : (Number(v.shFontScale) || 92);
+        var baseFontPx = parseFloat(el.dataset.v58BaseFs || '') || parseFloat(window.getComputedStyle ? window.getComputedStyle(el).fontSize : '10') || 10;
+        el.dataset.v58BaseFs = String(baseFontPx);
+        if(baseFsPct !== 100){
+          el.style.fontSize = (baseFontPx * (baseFsPct / 100)).toFixed(2) + 'px';
+        }
+
+        var curH = el.offsetHeight || origH;
+        var targetH = curH;
+        var didExpand = false;
+        if(ov.h && Number(ov.h) > 0){
+          targetH = Number(ov.h);
+          didExpand = targetH > curH + 1;
+        } else if(v.shMinH && Number(v.shMinH) > 0 && shMode !== 'compact'){
+          if(curH < Number(v.shMinH)){
+            targetH = Number(v.shMinH);
+            didExpand = true;
+          }
+        }
+        if(didExpand){
+          el.style.height = Math.round(targetH) + 'px';
+          el.classList.add('ev-v58-expanded');
+          if(v.shExpandFloat !== false) el.classList.add('v58-float');
+        }
+
+        var allowShrink = !!v.shAutoShrink && !(ov.fs && Number(ov.fs) > 0) && shMode !== 'expand';
+        var minPct = Math.max(50, Math.min(100, Number(v.shMinFontScale) || 68));
+        if(allowShrink && el.scrollHeight > el.clientHeight + 1){
+          var curPct = baseFsPct;
+          while(curPct > minPct && el.scrollHeight > el.clientHeight + 1){
+            curPct = Math.max(minPct, curPct - 6);
+            el.style.fontSize = (baseFontPx * (curPct / 100)).toFixed(2) + 'px';
+          }
+        }
+
+        var allowAutoExp = (shMode === 'expand' || (shMode === 'smart' && v.shAutoExpand !== false)) && !(ov.h && Number(ov.h) > 0);
+        if(allowAutoExp && el.scrollHeight > el.clientHeight + 1){
+          var maxH = Math.max(24, Number(v.shMaxExpandH) || 72);
+          var neededH = Math.min(maxH, Math.ceil(el.scrollHeight + 2));
+          if(neededH > el.clientHeight){
+            el.style.height = neededH + 'px';
+            el.classList.add('ev-v58-expanded');
+            if(v.shExpandFloat !== false) el.classList.add('v58-float');
+          }
+        }
+
+        if(el.classList.contains('ev-v58-expanded') && colH > 40){
+          var curTop = el.offsetTop;
+          var finalH = el.offsetHeight;
+          if(curTop + finalH > colH - 1){
+            el.style.top = Math.round(Math.max(1, colH - finalH - 1)) + 'px';
+          }
+        }
+      }
+    }
+  };
+
+  /* Hook renderSheet & buildPrintDocument only when JsRenderV58 didn't already define applyV58ShortAndOor */
+  var origRenderSheetFb = WP.renderSheet;
+  if(typeof origRenderSheetFb === 'function'){
+    WP.renderSheet = function(){
+      ensureDefaultsSafe();
+      var res = origRenderSheetFb.apply(this, arguments);
+      var a4 = getEl('a4');
+      if(a4){
+        try { WP.applyV58ShortAndOor(a4, WP.S, false); } catch(err){}
+        if(typeof WP.applySplitFonts === 'function'){ try { WP.applySplitFonts(a4); } catch(e){} }
+        if(typeof WP.positionAttachedTransits === 'function'){ try { WP.positionAttachedTransits(a4); } catch(e){} }
+      }
+      return res;
+    };
+  }
+
+  var origBuildPrintDocFb = WP.buildPrintDocument;
+  if(typeof origBuildPrintDocFb === 'function'){
+    WP.buildPrintDocument = function(mode, startStr, endStr){
+      ensureDefaultsSafe();
+      var out = origBuildPrintDocFb.apply(this, arguments);
+      if(!out || !out.doc) return out;
+      var cssEl = getEl('wp-v58-style');
+      var v58Css = cssEl ? cssEl.textContent : '';
+      var printState = {
+        v: WP.S ? WP.S.v : {},
+        d: WP.S ? { ac: WP.S.d && WP.S.d.ac } : {},
+        cals: WP.S ? WP.S.cals : [],
+        evs: (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.map(function(e){
+          return { id: e.id, type: e.type, cal: e.cal, col: e.col, title: e.title, date: e.date, s: e.s, e: e.e, all: !!e.all, shOv: e.shOv || null };
+        }) : []
+      };
+      var scrOpen = '<scr' + 'ipt>';
+      var scrClose = '</scr' + 'ipt>';
+      var v58PrintJs = scrOpen + '(function(){' +
+        'var WP=window.WP=window.WP||{};' +
+        'WP.V58_DEFAULTS=' + JSON.stringify(WP.V58_DEFAULTS) + ';' +
+        'WP.v58Util={' +
+          'esc:' + WP.v58Util.esc.toString() + ',' +
+          'pTm:' + WP.v58Util.pTm.toString() + ',' +
+          'fTm:' + WP.v58Util.fTm.toString() + ',' +
+          'evColor:' + WP.v58Util.evColor.toString() + ',' +
+          'fmtOorTime:' + WP.v58Util.fmtOorTime.toString() + ',' +
+          'directChildrenByClass:' + WP.v58Util.directChildrenByClass.toString() +
+        '};' +
+        'WP.applyV58ShortAndOor=' + WP.applyV58ShortAndOor.toString() + ';' +
+        'var ST=' + JSON.stringify(printState) + ';' +
+        'window.addEventListener("load",function(){' +
+          'var pgs=document.querySelectorAll(".pr-page");' +
+          'for(var i=0;i<pgs.length;i++){try{WP.applyV58ShortAndOor(pgs[i],ST,true);}catch(e){}}' +
+        '});' +
+      '})();' + scrClose;
+      if(v58Css) out.doc = out.doc.replace('</head>', '<style>' + v58Css + '</style></head>');
+      out.doc = out.doc.replace('</body>', v58PrintJs + '</body>');
+      return out;
+    };
+  }
 }
 
 var lastSelectedEvId = '';
@@ -82,7 +595,6 @@ function renderV58Previews(){
   var calCol = (WP.S.cals && WP.S.cals[0] && WP.S.cals[0].color) || '#2563eb';
   var calId = (WP.S.cals && WP.S.cals[0] && WP.S.cals[0].id) || 'c1';
 
-  /* 1. Short Event Preview (20-min event in a compact slot) */
   var shPrev = getEl('v58ShortPrev');
   if(shPrev){
     var shMockState = {
@@ -113,7 +625,6 @@ function renderV58Previews(){
     try { WP.applyV58ShortAndOor(shPrev, shMockState, false); } catch(e){}
   }
 
-  /* 2. Clipped & Out-of-Range Preview */
   var clPrev = getEl('v58ClipPrev');
   if(clPrev){
     var clMockState = {
@@ -186,7 +697,6 @@ function injectV58SidebarPanels(){
   if(!pDisp) return;
   ensureDefaultsSafe();
 
-  /* Section 1: Short Event Optimization */
   if(!getEl('v58ShortSec')){
     var sec1 = document.createElement('details');
     sec1.id = 'v58ShortSec';
@@ -263,7 +773,6 @@ function injectV58SidebarPanels(){
     pDisp.appendChild(sec1);
   }
 
-  /* Section 2: Out-of-Range & Clipped Event Options */
   if(!getEl('v58OorSec')){
     var sec2 = document.createElement('details');
     sec2.id = 'v58OorSec';
@@ -324,7 +833,7 @@ function injectV58SidebarPanels(){
   }
 }
 
-/* ===== Inject Per-Event Short/Height Override Controls into Modal (#evMbg) ===== */
+/* ===== Inject Per-Event Override Controls into Modal (#evMbg) ===== */
 function injectV58ModalControls(){
   var normBox = getEl('eNormBox');
   if(!normBox || getEl('v58EvOvBox')) return;
@@ -470,14 +979,12 @@ document.addEventListener('click', function(e){
   var t = e.target;
   if(!t) return;
 
-  /* Track Clicked Event for Floating Bar Quick Controls */
   var evEl = t.closest ? t.closest('#a4 [data-eid]') : null;
   if(evEl && evEl.dataset && evEl.dataset.eid){
     lastSelectedEvId = evEl.dataset.eid;
     setTimeout(function(){ refreshFloatingBarV58State(lastSelectedEvId); }, 10);
   }
 
-  /* Floating Bar v58 Quick Actions */
   var fbBtn = t.closest ? t.closest('[data-fb-v58]') : null;
   if(fbBtn){
     e.preventDefault();
@@ -512,7 +1019,6 @@ document.addEventListener('click', function(e){
     return;
   }
 
-  /* Reset & Clear Buttons */
   if(t.id === 'bV58ShRst'){
     ensureDefaultsSafe();
     var def1 = WP.V58_DEFAULTS || FALLBACK_V58_DEFAULTS;

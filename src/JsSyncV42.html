@@ -1,0 +1,230 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $= WP.$;
+
+/* Resolve Target Google Calendar ID */
+function getGasCals(){
+  return (WP.S && Array.isArray(WP.S.cals)) ? WP.S.cals.filter(function(c){ return !!c.isGas; }) : [];
+}
+
+WP.pickWriteCalId = function(preferredCalId){
+  var gCals = getGasCals();
+  if(!gCals.length) return '';
+  if(preferredCalId && gCals.some(function(c){ return c.id === preferredCalId; })) return preferredCalId;
+  var defId = WP.S.gas && WP.S.gas.writeCalId;
+  if(defId && gCals.some(function(c){ return c.id === defId; })) return defId;
+  return gCals[0].id;
+};
+
+/* Build Payload Compatible with Existing Code.gs apiSaveEvent */
+function toGasEventPayload(ev, prevCalId){
+  var targetCalId = WP.pickWriteCalId(ev.cal || ev.calendarId);
+  return {
+    gcalId: ev.gcalId || '',
+    calendarId: targetCalId,
+    prevCalendarId: prevCalId || '',
+    type: ev.type || 'normal',
+    title: ev.title || '(無題)',
+    date: ev.date,
+    startTime: ev.s || '09:00',
+    endTime: ev.e || '10:00',
+    isAllDay: !!ev.all,
+    location: ev.loc || '',
+    note: ev.memo || '',
+    teacher: ev.tc || '',
+    importance: ev.imp || '',
+    styleOverride: ev.stOv || '',
+    colorOverride: ev.col || '',
+    duration: Number(ev.dur) || 0,
+    fare: Number(ev.fare) || 0,
+    stations: Array.isArray(ev.stations) ? ev.stations : [],
+    legs: Array.isArray(ev.legs) ? ev.legs : []
+  };
+}
+
+function getPendingEvents(){
+  return (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.filter(function(e){ return !e.gcalId || !!e._pendingSync; }) : [];
+}
+
+function updateSyncStatusUI(){
+  var pending = getPendingEvents();
+  var btn = $('bPushPending');
+  if(btn){
+    btn.textContent = pending.length ? ('未送信をGoogleカレンダーへ送信 (' + pending.length + '件)') : '未送信の予定はありません';
+    btn.disabled = !pending.length || !WP.canSync() || !!(WP.S && WP.S.gas && WP.S.gas.readOnly);
+  }
+  var selW = $('gasWriteCalSel');
+  if(selW){
+    var gCals = getGasCals();
+    if(gCals.length){
+      selW.innerHTML = gCals.map(function(c){ return '<option value="'+WP.esc(c.id)+'">'+WP.esc(c.name)+'</option>'; }).join('');
+      selW.value = WP.pickWriteCalId(WP.S.gas && WP.S.gas.writeCalId);
+      selW.disabled = false;
+    } else {
+      selW.innerHTML = '<option value="">（同期後に選択可能）</option>';
+      selW.disabled = true;
+    }
+  }
+  var mHint = $('eGcalHint');
+  if(mHint){
+    if(!WP.canSync()){
+      mHint.textContent = '端末内のみ保存（GAS未接続）';
+      mHint.style.color = '#64748b';
+    } else if(WP.S && WP.S.gas && WP.S.gas.readOnly){
+      mHint.textContent = '読込専用ON：端末内のみ保存（Googleカレンダーには未反映）';
+      mHint.style.color = '#b45309';
+    } else {
+      mHint.textContent = '「保存」でGoogleカレンダーへ即時反映';
+      mHint.style.color = '#047857';
+    }
+  }
+}
+
+/* Push Single Event (Create or Update) to Google Calendar */
+WP.pushEventToGas = function(ev, prevCalId, silent){
+  if(!ev) return Promise.resolve({ ok:false });
+  if(!WP.canSync()){
+    ev._pendingSync = true;
+    WP.save(true);
+    updateSyncStatusUI();
+    return Promise.resolve({ ok:false, skipped:'offline' });
+  }
+  if(WP.S.gas && WP.S.gas.readOnly){
+    ev._pendingSync = true;
+    WP.save(true);
+    updateSyncStatusUI();
+    if(!silent) WP.toast('読込専用ONのため端末のみ保存しました（解除するとGoogleカレンダーへ反映）');
+    return Promise.resolve({ ok:false, skipped:'readonly' });
+  }
+
+  var targetCalId = WP.pickWriteCalId(ev.cal || ev.calendarId);
+  if(targetCalId){
+    ev.cal = targetCalId;
+    ev.calendarId = targetCalId;
+  }
+  WP.setSyncPill('busy', '書込中...', 'refresh');
+
+  return WP.callGas('apiSaveEvent', toGasEventPayload(ev, prevCalId)).then(function(res){
+    if(res && res.ok){
+      ev.gcalId = res.gcalId || ev.gcalId;
+      ev.calendarId = res.calendarId || targetCalId;
+      if(ev.calendarId) ev.cal = ev.calendarId;
+      ev._pendingSync = false;
+      WP.save(true);
+      WP.renderSheet();
+      updateSyncStatusUI();
+      WP.setSyncPill('', '同期済 ' + (res.syncedAt || ''), 'cloud');
+      if(!silent) WP.toast('Googleカレンダーへ保存しました');
+      return { ok:true, res:res };
+    }
+    throw new Error('保存レスポンスが不正です');
+  }).catch(function(err){
+    ev._pendingSync = true;
+    WP.save(true);
+    updateSyncStatusUI();
+    WP.setSyncPill('ro', '書込エラー', 'alert');
+    if(!silent) WP.toast('Googleカレンダーへの保存に失敗（端末には保持）: ' + (err && err.message ? err.message : err), true);
+    return { ok:false, error:err };
+  });
+};
+
+/* Delete Single Event from Google Calendar */
+WP.deleteEventFromGas = function(ev, silent){
+  if(!ev || !ev.gcalId || !WP.canSync()) return Promise.resolve({ ok:false });
+  if(WP.S.gas && WP.S.gas.readOnly){
+    if(!silent) WP.toast('読込専用ONのためGoogleカレンダーからは削除していません');
+    return Promise.resolve({ ok:false, skipped:'readonly' });
+  }
+  WP.setSyncPill('busy', '削除中...', 'refresh');
+  return WP.callGas('apiDeleteEvent', ev.calendarId || ev.cal, ev.gcalId).then(function(res){
+    WP.setSyncPill('', '同期済 ' + ((res && res.syncedAt) || ''), 'cloud');
+    if(!silent) WP.toast('Googleカレンダーからも削除しました');
+    return { ok:true };
+  }).catch(function(err){
+    WP.setSyncPill('ro', '削除エラー', 'alert');
+    if(!silent) WP.toast('Googleカレンダー削除エラー: ' + (err && err.message ? err.message : err), true);
+    return { ok:false, error:err };
+  });
+};
+
+/* Push All Pending Local Events to Google Calendar */
+WP.pushAllPendingToGas = function(){
+  if(!WP.canSync()){ WP.toast('GAS APIへ接続してください', true); return; }
+  if(WP.S.gas && WP.S.gas.readOnly){ WP.toast('「読込専用（安全モード）」をOFFにしてから実行してください', true); return; }
+  var list = getPendingEvents();
+  if(!list.length){ WP.toast('未送信の予定はありません'); return; }
+
+  var okCnt = 0, failCnt = 0;
+  var chain = Promise.resolve();
+  list.forEach(function(ev){
+    chain = chain.then(function(){
+      return WP.pushEventToGas(ev, '', true).then(function(r){
+        if(r && r.ok) okCnt++; else failCnt++;
+      });
+    });
+  });
+  chain.then(function(){
+    updateSyncStatusUI();
+    WP.renderSheet();
+    if(failCnt) WP.toast(okCnt + '件送信完了 / ' + failCnt + '件失敗', true);
+    else WP.toast(okCnt + '件の予定をGoogleカレンダーへ保存しました');
+  });
+};
+
+/* Override syncGas so Unsynced Local Events are NEVER Wiped Out */
+WP.syncGas = function(optStart, optEnd){
+  var S = WP.S;
+  if(!WP.canSync()){
+    WP.setSyncPill('local', 'ローカル', 'monitor');
+    if($('gasInfo'))$('gasInfo').textContent = '未接続です。下の「GitHub Pages ⇔ GAS 接続設定」に GAS の URL と API トークンを入力して保存すると同期できます。';
+    updateSyncStatusUI();
+    return;
+  }
+  WP.setSyncPill('busy', '同期中...', 'refresh');
+  var sIso = optStart || WP.ymd(WP.addD(WP.pYmd(S.anchor), -21));
+  var eIso = optEnd || WP.ymd(WP.addD(WP.pYmd(S.anchor), 42));
+
+  /* Snapshot unsynced local events before fetching remote events */
+  var pendingLocal = getPendingEvents().map(function(e){ return Object.assign({}, e); });
+
+  WP.callGas('apiGetCalendars').then(function(cals){
+    var gCals = Array.isArray(cals) ? cals : [];
+    S.gas.calendars = gCals;
+    if(gCals.length){
+      var prevMap = {};
+      (S.cals || []).forEach(function(c){ prevMap[c.id] = c; });
+      var merged = gCals.map(function(gc, idx){
+        var prev = prevMap[gc.id];
+        return {
+          id:gc.id, name:gc.name||gc.summary||gc.id,
+          color:(prev&&prev.color)?prev.color:(gc.color||'#2563eb'),
+          hatch:(prev&&prev.hatch)?prev.hatch:WP.HATCH_LIST[idx%WP.HATCH_LIST.length][0],
+          vis:(prev&&typeof prev.vis==='boolean')?prev.vis:true, isGas:true
+        };
+      });
+      var dummyIds = {c1:1,c2:1,c3:1,c4:1};
+      (S.cals || []).forEach(function(c){
+        if(!c.isGas && !dummyIds[c.id] && !merged.some(function(m){ return m.id===c.id; })) merged.push(c);
+      });
+      S.cals = merged;
+      S.gas.selectedCalIds = gCals.map(function(c){ return c.id; });
+      if(!S.gas.writeCalId || !gCals.some(function(c){ return c.id === S.gas.writeCalId; })){
+        var pr = gCals.find(function(c){ return c.isPrimary; }) || gCals[0];
+        S.gas.writeCalId = pr ? pr.id : '';
+      }
+    }
+    return WP.callGas('apiGetEvents', sIso, eIso, S.gas.selectedCalIds);
+  }).then(function(res){
+    if(res && res.ok){
+      var prevEvMap = {};
+      (S.evs || []).forEach(function(e){ if(e.gcalId) prevEvMap[e.gcalId]=e; prevEvMap[e.id]=e; });
+      var validCalIds = new Set(S.cals.map(function(c){ return c.id; }));
+      var fallbackCal = WP.pickWriteCalId('') || (S.cals[0] ? S.cals[0].id : 'c1');
+
+      var remoteEvs = (res.events || []).map(function(e){
+        var prev = prevEvMap[e.gcalId] || prevEvMap[e.id] || {};
+        var calId = (e.calendarId && validCalIds.has(e.calendarId)) ? e.calendarId : fallbackCal;
+        return {
+          id:e.id, gcalId:e.gcalId,

@@ -1,0 +1,671 @@
+<script>
+window.__wpStart = 'JsRenderV55';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(id){
+  return document.getElementById(id);
+}
+
+/* ===== 16 Rich Transit Block Styles ===== */
+WP.TR_V55_STYLES = [
+  ['default',    '標準（既存維持）'],
+  ['left-bar',   '左アクセント帯'],
+  ['top-bar',    '上部カラーバー'],
+  ['solid',      'ベタ塗り'],
+  ['pastel',     'パステル淡色'],
+  ['grad',       'グラデ塗り'],
+  ['soft-grad',  '淡グラデ'],
+  ['header-bar', 'ヘッダ帯強調'],
+  ['glass',      'すりガラス風'],
+  ['ticket',     '切符・チケット'],
+  ['double',     '二重枠クラシック'],
+  ['outline',    '枠線のみ'],
+  ['pill',       '丸角カプセル'],
+  ['brutal',     'ネオブルータル'],
+  ['stripe',     '斜めストライプ'],
+  ['minimal',    'ミニマル（左線）']
+];
+
+WP.TR_ST_V55_STYLES = [
+  ['default', '標準チップ'],
+  ['solid',   'ベタ塗りチップ'],
+  ['tint',    '淡色ティント'],
+  ['outline', '枠線のみ'],
+  ['pill',    'カプセル丸型'],
+  ['flat',    '枠なしフラット'],
+  ['glass',   '半透明ガラス']
+];
+
+WP.V55_DEFAULTS = {
+  /* Event Block Independent Band vs Background */
+  evBgMode: 'default',   /* default | cal | white | theme | custom | transparent */
+  evBgCol: '#ffffff',
+  evBgOp: 88,            /* 0..100 */
+  evAccOp: 100,          /* 10..100 */
+  evTxAuto: true,        /* auto contrast when custom bg is active */
+  evBgPrint: true,
+
+  /* Transit Block Rich Style & Independent Band vs Background */
+  trV55Style: 'default', /* 16 styles above */
+  trAccMode: 'cal',      /* cal | first-line | theme | custom */
+  trAccCol: '#0284c7',
+  trAccOp: 100,          /* 10..100 */
+  trAccW: 3.5,           /* 0..8 px */
+  trBgMode: 'default',   /* default | accent | white | custom | transparent */
+  trBgCol: '#ffffff',
+  trBgOp: 95,            /* 0..100 */
+  trRad: 4,              /* 0..16 px (used when trV55Style !== 'default' or custom override) */
+  trBdW: 1,              /* 0..3 px */
+  trBdStyle: 'solid',    /* solid | dashed | dotted | double */
+  trShMode: 'soft',      /* none | soft | std | crisp | brutal */
+  trTxMode: 'auto',      /* auto | dark | light | custom */
+  trTxCol: '#0f172a',
+
+  /* Station Card (.tr-node / .tr-st) Style, Radius, Opacity */
+  trStStyle: 'default',  /* default | solid | tint | outline | pill | flat | glass */
+  trStRad: 3,            /* 0..14 px */
+  trStBgMode: 'default', /* default | white | accent | custom */
+  trStBgCol: '#f8fafc',
+  trStBgOp: 95,          /* 0..100 */
+  trStBdW: 1,            /* 0..2.5 px */
+  trStBdOp: 65,          /* 0..100 */
+  trStTxMode: 'auto',    /* auto | dark | light | custom */
+  trStTxCol: '#0f172a',
+  trStTermHi: true,      /* highlight departure/arrival terminal stations */
+  trStShadow: false
+};
+
+WP.ensureV55Defaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.d) WP.S.d = {};
+  var d = WP.S.d, def = WP.V55_DEFAULTS;
+  Object.keys(def).forEach(function(k){
+    if(d[k] === undefined) d[k] = def[k];
+  });
+};
+
+/* ===== Color Utilities (Self-Contained for Screen & Print) ===== */
+WP.v55ColorUtil = {
+  parseColor: function(col, fallback){
+    var s = String(col || '').trim();
+    var mRgb = s.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if(mRgb) return [parseInt(mRgb[1], 10), parseInt(mRgb[2], 10), parseInt(mRgb[3], 10)];
+    var h = s.replace('#', '');
+    if(/^[0-9a-f]{3}$/i.test(h)) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    if(/^[0-9a-f]{6}$/i.test(h)){
+      var n = parseInt(h, 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    if(fallback && fallback !== col) return this.parseColor(fallback, '#2563eb');
+    return [37, 99, 235];
+  },
+  rgba: function(col, alpha){
+    var rgb = this.parseColor(col, '#2563eb');
+    var a = Math.max(0, Math.min(1, Number(alpha)));
+    if(!isFinite(a)) a = 1;
+    return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a.toFixed(3).replace(/\.?0+$/, '') + ')';
+  },
+  shift: function(col, delta){
+    var rgb = this.parseColor(col, '#2563eb');
+    var cl = function(v){ return Math.max(0, Math.min(255, Math.round(v))); };
+    return 'rgb(' + cl(rgb[0] + delta) + ',' + cl(rgb[1] + delta) + ',' + cl(rgb[2] + delta) + ')';
+  },
+  isDarkOverWhite: function(col, alpha){
+    var rgb = this.parseColor(col, '#ffffff');
+    var a = Math.max(0, Math.min(1, Number(alpha)));
+    if(!isFinite(a)) a = 1;
+    var r = rgb[0] * a + 255 * (1 - a);
+    var g = rgb[1] * a + 255 * (1 - a);
+    var b = rgb[2] * a + 255 * (1 - a);
+    var yiq = (r * 299 + g * 587 + b * 114) / 1000;
+    return yiq < 155;
+  }
+};
+
+function getEventAccentColor(ev, el, state){
+  var S = state || WP.S || {};
+  if(ev){
+    if(ev.col) return ev.col;
+    if(Array.isArray(S.cals)){
+      var cal = S.cals.find(function(c){ return c.id === ev.cal; });
+      if(cal && cal.color) return cal.color;
+    }
+  }
+  if(el && el.dataset && el.dataset.v55Acc) return el.dataset.v55Acc;
+  if(el && window.getComputedStyle){
+    var cs = window.getComputedStyle(el);
+    var bl = cs.borderLeftColor;
+    if(bl && bl !== 'rgba(0, 0, 0, 0)' && bl !== 'transparent') return bl;
+    var bt = cs.borderTopColor;
+    if(bt && bt !== 'rgba(0, 0, 0, 0)' && bt !== 'transparent') return bt;
+  }
+  return (S.d && S.d.ac) || '#2563eb';
+}
+
+function getTransitAccentColor(ev, el, d, state){
+  var S = state || WP.S || {};
+  var mode = d.trAccMode || 'cal';
+  if(ev && ev.col) return ev.col;
+  if(mode === 'custom' && d.trAccCol) return d.trAccCol;
+  if(mode === 'theme') return (S.d && S.d.ac) || '#2563eb';
+  if(mode === 'first-line' && ev && Array.isArray(ev.legs)){
+    for(var i = 0; i < ev.legs.length; i++){
+      if(ev.legs[i] && !ev.legs[i].w && ev.legs[i].col) return ev.legs[i].col;
+    }
+  }
+  if(ev && Array.isArray(S.cals)){
+    var c = S.cals.find(function(x){ return x.id === ev.cal; });
+    if(c && c.color) return c.color;
+  }
+  return d.trAccCol || (S.d && S.d.ac) || '#0284c7';
+}
+
+/* ===== Apply v55 Independent Band/Background to a Single Event Element ===== */
+WP.applyV55ToEventEl = function(el, ev, state, isPrint){
+  if(!el) return;
+  var S = state || WP.S || {};
+  var d = Object.assign({}, WP.V55_DEFAULTS, (S.d || {}));
+  var CU = WP.v55ColorUtil;
+
+  /* Skip overriding background if grayscale/hatch eco-print is active and print-bg is off */
+  if(isPrint && S.p && S.p.hatch) return;
+  if(isPrint && !d.evBgPrint) return;
+
+  var evBgMode = (ev && ev.v55BgMode) ? ev.v55BgMode : (d.evBgMode || 'default');
+  var evBgCol  = (ev && ev.v55BgCol)  ? ev.v55BgCol  : (d.evBgCol || '#ffffff');
+  var evBgOp   = (ev && ev.v55BgOp != null && ev.v55BgOp !== '') ? Number(ev.v55BgOp) : Number(d.evBgOp);
+  var evAccOp  = Number(d.evAccOp);
+  if(!isFinite(evBgOp)) evBgOp = 88;
+  if(!isFinite(evAccOp)) evAccOp = 100;
+
+  var accHex = getEventAccentColor(ev, el, S);
+
+  /* 1. Independent Band (Accent Border) Opacity */
+  if(evAccOp < 99.5){
+    var accRgba = CU.rgba(accHex, evAccOp / 100);
+    var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    if(cs){
+      if(parseFloat(cs.borderLeftWidth) >= 2) el.style.borderLeftColor = accRgba;
+      if(parseFloat(cs.borderTopWidth) >= 2) el.style.borderTopColor = accRgba;
+    } else {
+      el.style.borderLeftColor = accRgba;
+    }
+  }
+
+  /* 2. Independent Background Color & Opacity (Separate from Band) */
+  el.classList.remove('ev-v55-dark', 'ev-v55-light');
+  if(evBgMode === 'default') return;
+
+  var bgBase = '#ffffff';
+  var alpha = Math.max(0, Math.min(1, evBgOp / 100));
+  if(evBgMode === 'transparent'){
+    alpha = 0;
+  } else if(evBgMode === 'white'){
+    bgBase = '#ffffff';
+  } else if(evBgMode === 'cal'){
+    bgBase = accHex;
+  } else if(evBgMode === 'theme'){
+    bgBase = (S.d && S.d.bg) || '#f8fafc';
+  } else if(evBgMode === 'custom'){
+    bgBase = evBgCol || '#ffffff';
+  }
+
+  /* Preserve Band: Ensure at least a visible left accent band exists if style was solid/borderless */
+  var cs2 = window.getComputedStyle ? window.getComputedStyle(el) : null;
+  var hasLeftBand = cs2 ? parseFloat(cs2.borderLeftWidth) >= 2 : false;
+  var hasTopBand  = cs2 ? parseFloat(cs2.borderTopWidth) >= 2 : false;
+  if(!hasLeftBand && !hasTopBand){
+    var bandW = (S.d && S.d.accW) ? Number(S.d.accW) : 3.5;
+    if(!isFinite(bandW) || bandW < 1) bandW = 3.5;
+    el.style.borderLeft = bandW + 'px solid ' + CU.rgba(accHex, evAccOp / 100);
+  }
+
+  if(alpha <= 0.001){
+    el.style.background = 'transparent';
+    el.style.backgroundColor = 'transparent';
+  } else {
+    el.style.backgroundImage = 'none';
+    el.style.backgroundColor = CU.rgba(bgBase, alpha);
+  }
+
+  /* Auto Text Contrast if Event Doesn't Have Explicit Text Color Override */
+  if(d.evTxAuto !== false && !(ev && ev.txCol)){
+    var isDark = (alpha > 0.05) && CU.isDarkOverWhite(bgBase, alpha);
+    el.classList.add(isDark ? 'ev-v55-dark' : 'ev-v55-light');
+  }
+};
+
+/* ===== Apply v55 Rich Style, Independent Background & Station Card Options to Transit Card ===== */
+WP.applyV55ToTransitEl = function(card, ev, state, isPrint){
+  if(!card) return;
+  var S = state || WP.S || {};
+  var d = Object.assign({}, WP.V55_DEFAULTS, (S.d || {}));
+  var CU = WP.v55ColorUtil;
+  var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+
+  var styleKey = ov.v55Style || d.trV55Style || 'default';
+  var bgMode   = ov.v55BgMode || d.trBgMode || 'default';
+  var bgCol    = ov.v55BgCol || d.trBgCol || '#ffffff';
+  var bgOp     = (ov.v55BgOp != null && ov.v55BgOp !== '') ? Number(ov.v55BgOp) : Number(d.trBgOp);
+  var accOp    = Number(d.trAccOp);
+  var accW     = Number(d.trAccW);
+  var rad      = Number(d.trRad);
+  var bdW      = Number(d.trBdW);
+  var bdSt     = d.trBdStyle || 'solid';
+
+  if(!isFinite(bgOp)) bgOp = 95;
+  if(!isFinite(accOp)) accOp = 100;
+  if(!isFinite(accW)) accW = 3.5;
+  if(!isFinite(rad)) rad = 4;
+  if(!isFinite(bdW)) bdW = 1;
+
+  var accHex = getTransitAccentColor(ev, card, d, S);
+  var accRgba = CU.rgba(accHex, accOp / 100);
+  var cardDark = false;
+
+  card.classList.remove('tr-v55-dark', 'tr-v55-hdrbar', 'tr-v55-glass');
+
+  /* Determine Effective Card Background & Borders */
+  var hasCardCustom = (styleKey !== 'default' || bgMode !== 'default' || accOp < 99.5 || d.trAccMode !== 'cal');
+
+  if(hasCardCustom){
+    var effBgColor = null;
+    var effBgImage = 'none';
+    var effAlpha = Math.max(0, Math.min(1, bgOp / 100));
+    var effRad = rad;
+    var effBdColor = CU.rgba(accHex, Math.min(1, (accOp / 100) * 0.55));
+
+    /* Base Card Styling by Selected Rich Preset */
+    if(styleKey === 'solid'){
+      effBgColor = accHex;
+      if(bgMode === 'default') effAlpha = Math.max(0.1, bgOp / 100);
+      card.style.border = bdW + 'px ' + bdSt + ' ' + CU.rgba(accHex, accOp / 100);
+    } else if(styleKey === 'grad'){
+      effBgColor = accHex;
+      var c1 = CU.rgba(accHex, effAlpha);
+      var c2 = CU.rgba(CU.shift(accHex, -42), effAlpha);
+      effBgImage = 'linear-gradient(135deg, ' + c1 + ' 0%, ' + c2 + ' 100%)';
+      card.style.border = bdW + 'px ' + bdSt + ' ' + CU.rgba(accHex, accOp / 100);
+    } else if(styleKey === 'soft-grad'){
+      effBgColor = accHex;
+      var s1 = CU.rgba(accHex, Math.min(0.45, effAlpha * 0.24));
+      var s2 = CU.rgba('#ffffff', Math.min(1, effAlpha));
+      effBgImage = 'linear-gradient(135deg, ' + s1 + ' 0%, ' + s2 + ' 100%)';
+      card.style.border = bdW + 'px ' + bdSt + ' ' + effBdColor;
+      card.style.borderLeft = accW + 'px solid ' + accRgba;
+    } else if(styleKey === 'pastel'){
+      effBgColor = accHex;
+      if(bgMode === 'default') effAlpha = Math.min(0.32, Math.max(0.08, (bgOp / 100) * 0.22));
+      card.style.border = bdW + 'px ' + bdSt + ' ' + effBdColor;
+    } else if(styleKey === 'left-bar'){
+      effBgColor = '#ffffff';
+      card.style.border = bdW + 'px ' + bdSt + ' ' + effBdColor;
+      card.style.borderLeft = accW + 'px solid ' + accRgba;
+    } else if(styleKey === 'top-bar'){
+      effBgColor = '#ffffff';
+      card.style.border = bdW + 'px ' + bdSt + ' ' + effBdColor;
+      card.style.borderTop = accW + 'px solid ' + accRgba;
+    } else if(styleKey === 'header-bar'){
+      effBgColor = '#ffffff';
+      card.style.border = bdW + 'px ' + bdSt + ' ' + effBdColor;
+      card.style.setProperty('--tr-v55-acc-bg', accRgba);
+      card.style.setProperty('--tr-v55-acc-fg', CU.isDarkOverWhite(accHex, accOp / 100) ? '#ffffff' : '#0f172a');
+      card.classList.add('tr-v55-hdrbar');
+    } else if(styleKey === 'glass'){
+      effBgColor = '#ffffff';
+      if(bgMode === 'default') effAlpha = Math.min(0.75, Math.max(0.25, (bgOp / 100) * 0.65));
+      card.style.border = '1px solid ' + CU.rgba(accHex, 0.35);
+      card.style.borderLeft = accW + 'px solid ' + accRgba;
+      card.classList.add('tr-v55-glass');
+    } else if(styleKey === 'ticket'){
+      effBgColor = '#ffffff';
+      card.style.border = Math.max(1, bdW) + 'px dashed ' + accRgba;
+      card.style.borderLeft = Math.max(3, accW) + 'px solid ' + accRgba;
+    } else if(styleKey === 'double'){
+      effBgColor = '#ffffff';
+      card.style.border = Math.max(2.5, bdW * 2.5) + 'px double ' + accRgba;
+    } else if(styleKey === 'outline'){
+      effBgColor = '#ffffff';
+      if(bgMode === 'default') effAlpha = 0;
+      card.style.border = Math.max(1.2, bdW) + 'px ' + bdSt + ' ' + accRgba;
+    } else if(styleKey === 'pill'){
+      effBgColor = '#ffffff';
+      effRad = Math.max(12, rad);
+      card.style.border = Math.max(1, bdW) + 'px ' + bdSt + ' ' + accRgba;
+    } else if(styleKey === 'brutal'){
+      effBgColor = '#ffffff';
+      effRad = Math.min(4, rad);
+      card.style.border = '1.8px solid #0f172a';
+      card.style.borderLeft = Math.max(4, accW) + 'px solid ' + accRgba;
+    } else if(styleKey === 'stripe'){
+      effBgColor = '#ffffff';
+      var stCol = CU.rgba(accHex, 0.11);
+      effBgImage = 'repeating-linear-gradient(-45deg, transparent, transparent 5px, ' + stCol + ' 5px, ' + stCol + ' 9px)';
+      card.style.border = bdW + 'px ' + bdSt + ' ' + effBdColor;
+      card.style.borderLeft = accW + 'px solid ' + accRgba;
+    } else if(styleKey === 'minimal'){
+      effBgColor = '#ffffff';
+      if(bgMode === 'default') effAlpha = 0;
+      effRad = 0;
+      card.style.border = 'none';
+      card.style.borderLeft = Math.max(2, accW) + 'px solid ' + accRgba;
+    } else {
+      /* styleKey === 'default' but custom bg/band mode changed */
+      effBgColor = '#ffffff';
+      card.style.borderLeftColor = accRgba;
+    }
+
+    /* Independent Background Color & Opacity Override (Separate from Band) */
+    if(bgMode === 'transparent'){
+      effBgImage = 'none';
+      effBgColor = '#ffffff';
+      effAlpha = 0;
+    } else if(bgMode === 'white'){
+      effBgColor = '#ffffff';
+      effAlpha = Math.max(0, Math.min(1, bgOp / 100));
+      if(styleKey !== 'stripe') effBgImage = 'none';
+    } else if(bgMode === 'accent'){
+      effBgColor = accHex;
+      effAlpha = Math.max(0, Math.min(1, bgOp / 100));
+      if(styleKey === 'grad'){
+        effBgImage = 'linear-gradient(135deg, ' + CU.rgba(accHex, effAlpha) + ' 0%, ' + CU.rgba(CU.shift(accHex, -42), effAlpha) + ' 100%)';
+      } else if(styleKey !== 'stripe'){
+        effBgImage = 'none';
+      }
+    } else if(bgMode === 'custom'){
+      effBgColor = bgCol || '#ffffff';
+      effAlpha = Math.max(0, Math.min(1, bgOp / 100));
+      if(styleKey === 'grad'){
+        effBgImage = 'linear-gradient(135deg, ' + CU.rgba(effBgColor, effAlpha) + ' 0%, ' + CU.rgba(CU.shift(effBgColor, -36), effAlpha) + ' 100%)';
+      } else if(styleKey !== 'stripe'){
+        effBgImage = 'none';
+      }
+    }
+
+    if(effAlpha <= 0.001){
+      card.style.backgroundColor = 'transparent';
+      card.style.backgroundImage = (styleKey === 'stripe') ? effBgImage : 'none';
+    } else {
+      card.style.backgroundColor = CU.rgba(effBgColor || '#ffffff', effAlpha);
+      card.style.backgroundImage = effBgImage;
+    }
+
+    if(styleKey !== 'default'){
+      card.style.borderRadius = effRad + 'px';
+      /* Shadow Preset (suppressed on print if p.noSh) */
+      var sh = d.trShMode || 'soft';
+      if(isPrint && S.p && S.p.noSh){
+        card.style.boxShadow = 'none';
+      } else if(styleKey === 'brutal' || sh === 'brutal'){
+        card.style.boxShadow = '2.5px 2.5px 0 #0f172a';
+      } else if(sh === 'none'){
+        card.style.boxShadow = 'none';
+      } else if(sh === 'soft'){
+        card.style.boxShadow = '0 1px 3px rgba(15,23,42,.08)';
+      } else if(sh === 'std'){
+        card.style.boxShadow = '0 2px 6px rgba(15,23,42,.14)';
+      } else if(sh === 'crisp'){
+        card.style.boxShadow = '0 3px 10px rgba(15,23,42,.22)';
+      }
+    }
+
+    /* Text Contrast Handling */
+    var txMode = d.trTxMode || 'auto';
+    if(txMode === 'light'){
+      cardDark = true;
+    } else if(txMode === 'dark'){
+      cardDark = false;
+    } else if(txMode === 'custom' && d.trTxCol){
+      card.style.color = d.trTxCol;
+      cardDark = false;
+    } else {
+      cardDark = (effAlpha > 0.15) && CU.isDarkOverWhite(effBgColor || '#ffffff', effAlpha);
+    }
+    if(cardDark){
+      card.classList.add('tr-v55-dark');
+    } else if(txMode === 'dark'){
+      card.style.color = '#0f172a';
+    }
+  }
+
+  /* ===== Station Cards (.tr-node / .tr-st / .tr-chip) Customization ===== */
+  var stStyle  = d.trStStyle || 'default';
+  var stRad    = Number(d.trStRad);
+  var stBgMode = d.trStBgMode || 'default';
+  var stBgCol  = d.trStBgCol || '#f8fafc';
+  var stBgOp   = Number(d.trStBgOp);
+  var stBdW    = Number(d.trStBdW);
+  var stBdOp   = Number(d.trStBdOp);
+  var stTxMode = d.trStTxMode || 'auto';
+  var stTermHi = (d.trStTermHi !== false);
+
+  if(!isFinite(stRad)) stRad = 3;
+  if(!isFinite(stBgOp)) stBgOp = 95;
+  if(!isFinite(stBdW)) stBdW = 1;
+  if(!isFinite(stBdOp)) stBdOp = 65;
+
+  var hasStationCustom = (
+    stStyle !== 'default' ||
+    stBgMode !== 'default' ||
+    stRad !== 3 ||
+    stBgOp !== 95 ||
+    stBdW !== 1 ||
+    stBdOp !== 65 ||
+    stTxMode !== 'auto' ||
+    !stTermHi ||
+    !!d.trStShadow ||
+    cardDark
+  );
+
+  if(hasStationCustom){
+    var nodes = card.querySelectorAll('.tr-node, .tr-st, .tr-chip');
+    for(var n = 0; n < nodes.length; n++){
+      var nd = nodes[n];
+      var isTerm = nd.classList.contains('is-terminal') || nd.classList.contains('term');
+      nd.classList.remove('tr-st-v55-dark', 'tr-st-v55-light');
+
+      var sAlpha = Math.max(0, Math.min(1, stBgOp / 100));
+      var bAlpha = Math.max(0, Math.min(1, stBdOp / 100));
+      var sBgHex = '#f8fafc';
+      var sBdHex = '#94a3b8';
+      var sRad = stRad;
+      var sBdW = stBdW;
+
+      if(stBgMode === 'white'){
+        sBgHex = '#ffffff';
+      } else if(stBgMode === 'accent'){
+        sBgHex = accHex;
+        sBdHex = accHex;
+      } else if(stBgMode === 'custom'){
+        sBgHex = stBgCol || '#f8fafc';
+        sBdHex = CU.shift(sBgHex, -45);
+      } else {
+        /* default */
+        if(cardDark){
+          sBgHex = '#ffffff';
+          sBdHex = '#ffffff';
+          if(stBgOp === 95) sAlpha = 0.9;
+        } else if(isTerm && stTermHi){
+          sBgHex = '#eff6ff';
+          sBdHex = '#60a5fa';
+        } else {
+          sBgHex = '#f8fafc';
+          sBdHex = '#cbd5e1';
+        }
+      }
+
+      if(stStyle === 'solid'){
+        if(stBgMode === 'default') sBgHex = accHex;
+        sBdHex = sBgHex;
+      } else if(stStyle === 'tint'){
+        if(stBgMode === 'default') sBgHex = accHex;
+        sAlpha = Math.min(sAlpha, isTerm && stTermHi ? 0.24 : 0.14);
+        sBdHex = accHex;
+      } else if(stStyle === 'outline'){
+        sAlpha = 0;
+        sBdHex = (stBgMode === 'custom') ? stBgCol : (cardDark ? '#ffffff' : accHex);
+        sBdW = Math.max(1, stBdW);
+      } else if(stStyle === 'pill'){
+        sRad = Math.max(99, stRad);
+      } else if(stStyle === 'flat'){
+        sBdW = 0;
+        if(stBgMode === 'default' && stBgOp === 95) sAlpha = 0;
+      } else if(stStyle === 'glass'){
+        if(stBgMode === 'default') sBgHex = '#ffffff';
+        sAlpha = Math.min(sAlpha, 0.55);
+        sBdHex = cardDark ? '#ffffff' : accHex;
+      }
+
+      if(isTerm && stTermHi && stStyle !== 'flat'){
+        if(stBgMode === 'accent' || stStyle === 'solid'){
+          sBdHex = accHex;
+        } else if(stBgMode !== 'default'){
+          sBdW = Math.max(sBdW, 1.2);
+          bAlpha = Math.min(1, bAlpha + 0.2);
+        }
+      }
+
+      nd.style.borderRadius = sRad + 'px';
+      nd.style.backgroundColor = (sAlpha <= 0.001) ? 'transparent' : CU.rgba(sBgHex, sAlpha);
+      nd.style.borderWidth = sBdW + 'px';
+      nd.style.borderStyle = (sBdW <= 0) ? 'none' : 'solid';
+      nd.style.borderColor = (sBdW <= 0) ? 'transparent' : CU.rgba(sBdHex, bAlpha);
+      nd.style.boxShadow = (d.trStShadow && !(isPrint && S.p && S.p.noSh))
+        ? '0 1px 2px rgba(15,23,42,.12)'
+        : 'none';
+
+      /* Station Text Color */
+      if(stTxMode === 'light'){
+        nd.classList.add('tr-st-v55-dark');
+      } else if(stTxMode === 'dark'){
+        nd.classList.add('tr-st-v55-light');
+      } else if(stTxMode === 'custom' && d.trStTxCol){
+        nd.style.color = d.trStTxCol;
+      } else {
+        /* auto: if station card is nearly transparent, inherit parent card darkness; otherwise judge station card bg */
+        var stDark = (sAlpha < 0.25) ? cardDark : CU.isDarkOverWhite(sBgHex, sAlpha);
+        nd.classList.add(stDark ? 'tr-st-v55-dark' : 'tr-st-v55-light');
+      }
+    }
+  }
+};
+
+/* ===== Apply v55 Across an Entire Sheet / Container ===== */
+WP.applyV55SheetDesign = function(root, state, isPrint){
+  var elRoot = root || getEl('a4');
+  if(!elRoot) return;
+  var S = state || WP.S || {};
+  var evMap = {};
+  if(Array.isArray(S.evs)){
+    for(var i = 0; i < S.evs.length; i++){
+      if(S.evs[i] && S.evs[i].id) evMap[S.evs[i].id] = S.evs[i];
+    }
+  }
+
+  /* 1. Normal Events (.ev, .lch, .mce) */
+  var evEls = elRoot.querySelectorAll('.ev[data-eid], .lch[data-eid], .mce[data-eid]');
+  for(var j = 0; j < evEls.length; j++){
+    var el = evEls[j];
+    var ev = evMap[el.dataset.eid] || null;
+    if(ev && ev.type === 'transit') continue;
+    WP.applyV55ToEventEl(el, ev, S, isPrint);
+  }
+
+  /* 2. Transit Cards (.tr-card) */
+  var trEls = elRoot.querySelectorAll('.tr-card');
+  for(var k = 0; k < trEls.length; k++){
+    var card = trEls[k];
+    var tev = (card.dataset && card.dataset.eid) ? (evMap[card.dataset.eid] || null) : null;
+    WP.applyV55ToTransitEl(card, tev, S, isPrint);
+  }
+};
+
+/* ===== Hook renderTransitCard (for Live Previews & Sheet) ===== */
+var origRenderTransitV55 = WP.renderTransitCard;
+if(typeof origRenderTransitV55 === 'function'){
+  WP.renderTransitCard = function(ev, inGridStyle){
+    WP.ensureV55Defaults();
+    var html = origRenderTransitV55.apply(this, arguments);
+    if(!html) return html;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    var card = tmp.firstElementChild;
+    if(card && card.classList && card.classList.contains('tr-card')){
+      WP.applyV55ToTransitEl(card, ev, WP.S, false);
+    }
+    return tmp.innerHTML;
+  };
+}
+
+/* ===== Hook renderSheet ===== */
+var origRenderSheetV55 = WP.renderSheet;
+if(typeof origRenderSheetV55 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV55Defaults();
+    var res = origRenderSheetV55.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4){
+      WP.applyV55SheetDesign(a4, WP.S, false);
+      if(typeof WP.positionAttachedTransits === 'function'){
+        try { WP.positionAttachedTransits(a4); } catch(e){}
+      }
+    }
+    return res;
+  };
+}
+
+/* ===== Hook buildPrintDocument so Standalone Print / PDF Matches 100% ===== */
+var origBuildPrintDocV55 = WP.buildPrintDocument;
+if(typeof origBuildPrintDocV55 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV55Defaults();
+    var out = origBuildPrintDocV55.apply(this, arguments);
+    if(!out || !out.doc) return out;
+
+    var cssEl = getEl('wp-v55-style');
+    var v55Css = cssEl ? cssEl.textContent : '';
+
+    var printState = {
+      d: WP.S ? WP.S.d : {},
+      p: WP.S ? WP.S.p : {},
+      cals: WP.S ? WP.S.cals : [],
+      evs: (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.map(function(e){
+        return {
+          id: e.id, type: e.type, cal: e.cal, col: e.col, txCol: e.txCol,
+          legs: e.legs ? e.legs.map(function(l){ return { w: !!l.w, col: l.col || '' }; }) : [],
+          trOv: e.trOv || null,
+          v55BgMode: e.v55BgMode || '', v55BgCol: e.v55BgCol || '', v55BgOp: e.v55BgOp
+        };
+      }) : []
+    };
+
+    var v55PrintJs = '<script>(function(){' +
+      'var WP=window.WP=window.WP||{};' +
+      'WP.V55_DEFAULTS=' + JSON.stringify(WP.V55_DEFAULTS) + ';' +
+      'WP.v55ColorUtil={' +
+        'parseColor:' + WP.v55ColorUtil.parseColor.toString() + ',' +
+        'rgba:' + WP.v55ColorUtil.rgba.toString() + ',' +
+        'shift:' + WP.v55ColorUtil.shift.toString() + ',' +
+        'isDarkOverWhite:' + WP.v55ColorUtil.isDarkOverWhite.toString() +
+      '};' +
+      'var getEventAccentColor=' + getEventAccentColor.toString() + ';' +
+      'var getTransitAccentColor=' + getTransitAccentColor.toString() + ';' +
+      'WP.applyV55ToEventEl=' + WP.applyV55ToEventEl.toString() + ';' +
+      'WP.applyV55ToTransitEl=' + WP.applyV55ToTransitEl.toString() + ';' +
+      'WP.applyV55SheetDesign=' + WP.applyV55SheetDesign.toString() + ';' +
+      'var ST=' + JSON.stringify(printState) + ';' +
+      'window.addEventListener("DOMContentLoaded",function(){' +
+        'document.querySelectorAll(".pr-page").forEach(function(pg){ WP.applyV55SheetDesign(pg, ST, true); });' +
+      '});' +
+    '})();<\/script>';
+
+    if(v55Css) out.doc = out.doc.replace('</head>', '<style>' + v55Css + '</style></head>');
+    out.doc = out.doc.replace('</body>', v55PrintJs + '</body>');
+    return out;
+  };
+}
+})();
+window.__wpDone = 'JsRenderV55';
+</script>

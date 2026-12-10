@@ -1,0 +1,69 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+WP._loadedMod = 'JsRenderV49';
+
+/* Resolve Column Width Ratio for Each Day of Week (0=Sun .. 6=Sat) */
+WP.getDayColWeight = function(dow){
+  var v = (WP.S && WP.S.v) || {};
+  if(v.wkSplit){
+    if(dow === 6) return Math.max(0.3, Number(v.satC) || 1);
+    if(dow === 0) return Math.max(0.3, Number(v.sunC) || 1);
+    return 1;
+  }
+  if(dow === 0 || dow === 6){
+    return Math.max(0.3, Number(v.wkC) || 1);
+  }
+  return 1;
+};
+
+/* 1. TimeGrid & Hybrid View: Apply Weekend / Sat-Sun Width Weights */
+var origRTimeGrid = WP.rTimeGrid;
+WP.rTimeGrid = function(ds, evs, term){
+  var html = origRTimeGrid(ds, evs, term);
+  var v = (WP.S && WP.S.v) || {};
+  var weekTerms = WP.getTermsInDates ? WP.getTermsInDates(ds) : [];
+  var primaryTerm = weekTerms[0] || term;
+  var hasAxL = (v.axPos === 'left' || v.axPos === 'both');
+  var hasAxR = (v.axPos === 'right' || v.axPos === 'both');
+  var hasLane = (v.tt === 'overlay' && v.hybLane && primaryTerm && primaryTerm.periods && primaryTerm.periods.length);
+  var laneL = hasLane && v.hybLanePos === 'left';
+  var laneR = hasLane && v.hybLanePos === 'right';
+  var lw = (Number(v.hybLaneW) || 54) + 'px';
+
+  var cols = [];
+  if(hasAxL) cols.push('42px');
+  if(laneL) cols.push(lw);
+  ds.forEach(function(d){ cols.push(WP.getDayColWeight(d.getDay()) + 'fr'); });
+  if(laneR) cols.push(lw);
+  if(hasAxR) cols.push('42px');
+
+  return html.replace(/(<div class="cg" style="--cols:)[^;"]+(;")/, '$1' + cols.join(' ') + '$2');
+};
+
+/* 2. Month View: Apply Weekend / Sat-Sun Width Weights */
+var origRMonth = WP.rMonth;
+WP.rMonth = function(evs){
+  var html = origRMonth(evs);
+  var ws = +(WP.S && WP.S.v && WP.S.v.ws) || 0;
+  var cf = Array.from({length:7}, function(_, i){
+    return WP.getDayColWeight((ws + i) % 7) + 'fr';
+  });
+  return html.replace(/(<div class="mg" style="grid-template-columns:)[^;"]+(;")/, '$1' + cf.join(' ') + '$2');
+};
+
+/* 3. Period Timetable Grid (コマ表): Proportional Day Widths */
+var origRTTGrid = WP.rTTGrid;
+WP.rTTGrid = function(ds, evs, term){
+  var html = origRTTGrid(ds, evs, term);
+  if(!Array.isArray(ds) || !ds.length) return html;
+  var weights = ds.map(function(d){ return WP.getDayColWeight(d.getDay()); });
+  var totalW = weights.reduce(function(acc, w){ return acc + w; }, 0) || ds.length;
+  var colgroup = '<colgroup><col style="width:68px;">' + weights.map(function(w){
+    return '<col style="width:calc((100% - 68px) * ' + (w / totalW).toFixed(6) + ');">';
+  }).join('') + '</colgroup>';
+  return html.replace(/(<table class="ttt"[^>]*>)/, '$1' + colgroup);
+};
+})();
+</script>

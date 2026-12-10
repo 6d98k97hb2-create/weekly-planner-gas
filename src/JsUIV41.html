@@ -1,0 +1,418 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $ = WP.$;
+
+function sw(lbl, path){
+  return '<label class="sw-r"><span>'+lbl+'</span><span class="sw"><input type="checkbox" data-b="'+path+'"><i></i></span></label>';
+}
+function sel(lbl, path, opts){
+  return '<div><label class="lbl">'+lbl+'</label><select class="sel" data-b="'+path+'">'+
+    opts.map(function(o){ return '<option value="'+o[0]+'">'+o[1]+'</option>'; }).join('')+
+    '</select></div>';
+}
+function rng(lbl, path, mn, mx, st, u, ty){
+  return '<div><div class="rng-h"><span>'+lbl+'</span><span class="rng-v" data-val="'+path+'" data-u="'+(u||'')+'"></span></div><input type="range" min="'+mn+'" max="'+mx+'" step="'+st+'" data-b="'+path+'" data-ty="'+(ty||'f')+'"></div>';
+}
+
+var HANKYU_PLAT_PRESETS = [
+  {nm:'神戸(青)', bg:'#0068B7', fg:'#ffffff'},
+  {nm:'宝塚(橙)', bg:'#F39800', fg:'#ffffff'},
+  {nm:'京都(緑)', bg:'#009944', fg:'#ffffff'},
+  {nm:'マルーン', bg:'#800020', fg:'#ffffff'},
+  {nm:'黒地白', bg:'#0f172a', fg:'#ffffff'}
+];
+
+function ensureV41Defaults(){
+  if(!WP.S) return;
+  var v = WP.S.v;
+  if(v.trLayout === undefined) v.trLayout = 'horizontal';
+  if(v.trMergeSame === undefined) v.trMergeSame = false;
+  if(v.trMergeAuto === undefined) v.trMergeAuto = true;
+  if(v.trPlatOmitDir === undefined) v.trPlatOmitDir = true;
+  if(v.trPlatStyle === undefined) v.trPlatStyle = v.trPlatCircled ? 'circled' : 'label';
+  if(v.trPlatLabel === undefined) v.trPlatLabel = 'のりば';
+  if(v.trPlatPos === undefined) v.trPlatPos = 'pre';
+  if(v.trPlatColorMode === undefined) v.trPlatColorMode = 'leg';
+  if(v.trPlatBg === undefined) v.trPlatBg = '#0f172a';
+  if(v.trPlatFg === undefined) v.trPlatFg = '#ffffff';
+  if(v.trWalkDurMode === undefined) v.trWalkDurMode = 'min';
+  if(v.trStScaleX === undefined) v.trStScaleX = 100;
+  if(v.trStripParen === undefined) v.trStripParen = 'keep';
+  if(v.trSameHrOmit === undefined) v.trSameHrOmit = false;
+  if(v.trNodeInline === undefined) v.trNodeInline = false;
+  if(v.trFontScale === undefined) v.trFontScale = 100;
+
+  if(!Array.isArray(WP.S.trSameGroups)){
+    WP.S.trSameGroups = [
+      {id:'sg1', stations:'大阪梅田/北新地/梅田/大阪'},
+      {id:'sg2', stations:'大阪難波/難波/なんば'}
+    ];
+  }
+  if(!Array.isArray(WP.S.trSubRules)){
+    WP.S.trSubRules = [
+      {id:'sr1', station:'大阪梅田', part:'大阪', size:78, scaleX:72},
+      {id:'sr2', station:'天神橋筋六丁目', part:'神橋筋', size:76, scaleX:68},
+      {id:'sr3', station:'天神橋筋六丁目', part:'丁目', size:76, scaleX:70}
+    ];
+  }
+}
+
+function renderV41Lists(){
+  var S = WP.S, esc = WP.esc;
+  var sgBox = $('trSgList');
+  if(sgBox){
+    var sgs = S.trSameGroups || [];
+    sgBox.innerHTML = sgs.length ? sgs.map(function(g, i){
+      return '<div style="display:grid;grid-template-columns:1fr 22px;gap:3px;align-items:center;">'+
+        '<input class="inp" data-trsg="'+i+'" value="'+esc(g.stations)+'" placeholder="例: 大阪梅田/北新地/梅田">'+
+        '<button type="button" class="btn btn-xs btn-d" data-trsg-del="'+i+'" aria-label="削除">×</button></div>';
+    }).join('') : '<div style="font-size:9.5px;color:#64748b;">手動グループなし（/ 区切りで登録）</div>';
+  }
+
+  var srBox = $('trSrList');
+  if(srBox){
+    var srs = S.trSubRules || [];
+    srBox.innerHTML = srs.length ? srs.map(function(r, i){
+      return '<div style="display:grid;grid-template-columns:1fr 1fr 44px 44px 22px;gap:3px;align-items:center;">'+
+        '<input class="inp" data-trsr="'+i+'" data-f="station" value="'+esc(r.station||'')+'" placeholder="対象駅(空=全)">'+
+        '<input class="inp" data-trsr="'+i+'" data-f="part" value="'+esc(r.part||'')+'" placeholder="部分文字">'+
+        '<input type="number" class="inp" data-trsr="'+i+'" data-f="size" value="'+(r.size||78)+'" min="45" max="100" title="サイズ%" style="padding:3px 2px;">'+
+        '<input type="number" class="inp" data-trsr="'+i+'" data-f="scaleX" value="'+(r.scaleX||72)+'" min="40" max="100" title="横幅%" style="padding:3px 2px;">'+
+        '<button type="button" class="btn btn-xs btn-d" data-trsr-del="'+i+'" aria-label="削除">×</button></div>';
+    }).join('') : '<div style="font-size:9.5px;color:#64748b;">ルールなし</div>';
+  }
+}
+
+function injectV41Controls(){
+  /* 1. Add Ultra-Compact Option to trDense */
+  var densSel = document.querySelector('#p-disp [data-b="v.trDense"]');
+  if(densSel && !densSel.querySelector('option[value="ultra"]')){
+    var op = document.createElement('option');
+    op.value = 'ultra'; op.textContent = '極小（ウルトラ）';
+    densSel.appendChild(op);
+  }
+
+  /* 2. Inject v41 Advanced Transit Controls into #v40TrBox */
+  var v40Box = $('v40TrBox');
+  if(v40Box && !$('v41TrBox')){
+    /* Hide old single circled checkbox since v41 trPlatStyle supersedes it cleanly */
+    var oldCirc = v40Box.querySelector('[data-b="v.trPlatCircled"]');
+    if(oldCirc && oldCirc.closest('label.sw-r')) oldCirc.closest('label.sw-r').style.display = 'none';
+
+    var wrap = document.createElement('div');
+    wrap.id = 'v41TrBox';
+    wrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:4px;padding-top:6px;border-top:1px dashed #cbd5e1;';
+    wrap.innerHTML =
+      '<div class="ctitle"><span>レイアウト・同一駅統合・のりば・長体（v41）</span></div>'+
+      sel('表示レイアウト（縦並び・テキストSVG対応）','v.trLayout',[
+        ['horizontal','横並びカード（標準）'],
+        ['vertical','縦並びタイムライン（狭い列向け）'],
+        ['text-h','完全テキスト＋同サイズSVG（横流し）'],
+        ['text-v','完全テキスト＋同サイズSVG（縦リスト）']
+      ])+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>同一駅統合（大阪梅田/北新地 等）</span></div>'+
+        sw('同一駅扱いで統合し間の徒歩を省略','v.trMergeSame')+
+        sw('乗換駅データベースで自動判定','v.trMergeAuto')+
+        '<div id="trSgList" style="display:flex;flex-direction:column;gap:3px;"></div>'+
+        '<button type="button" id="bTrSgAdd" class="btn btn-xs">＋ 手動グループ追加（/区切り）</button>'+
+      '</div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>のりば表記・丸囲み・色設定</span></div>'+
+        sw('のりばの「発」「着」文字を取り除く','v.trPlatOmitDir')+
+        sel('のりば表示スタイル','v.trPlatStyle',[
+          ['label','呼称付き（例: のりば6 / 7号線）'],
+          ['circled','テキスト丸数字（① ② …）'],
+          ['badge-circle','色付き丸囲み（阪急カラー対応）'],
+          ['badge-pill','色付き角丸囲み'],
+          ['badge-outline','枠線丸囲み']
+        ])+
+        '<div id="v41PlatLblRow" class="g2">'+
+          sel('既定の呼称','v.trPlatLabel',[['のりば','のりば'],['番線','番線'],['号線','号線'],['番ホーム','番ホーム'],['番','番'],['__none__','呼称なし（数字のみ）']])+
+          sel('呼称の位置','v.trPlatPos',[['pre','前置（のりば6）'],['post','後置（6番線・7号線）']])+
+        '</div>'+
+        '<div id="v41PlatColRow" style="display:flex;flex-direction:column;gap:5px;">'+
+          sel('丸囲みの配色','v.trPlatColorMode',[['leg','乗車路線の色を自動連動（阪急等）'],['custom','指定の地色・文字色を使用']])+
+          '<div class="g2">'+
+            '<div><label class="lbl">丸囲み 地の色</label><input type="color" id="trPlatBgPk" value="#0f172a"></div>'+
+            '<div><label class="lbl">丸囲み 文字色</label><input type="color" id="trPlatFgPk" value="#ffffff"></div>'+
+          '</div>'+
+          '<div id="v41PlatPre" style="display:flex;gap:3px;flex-wrap:wrap;"></div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>徒歩時間・駅名長体・省スペース工夫</span></div>'+
+        '<div class="g2">'+
+          sel('徒歩アイコン下の時間','v.trWalkDurMode',[['min','18分（単位付）'],['num','18（数字のみ）'],['off','非表示']])+
+          sel('駅名の括弧書き','v.trStripParen',[['keep','そのまま'],['small','極小表示'],['hide','省略（中津等）']])+
+        '</div>'+
+        rng('駅名の長体（横幅圧縮）','v.trStScaleX',55,100,5,'%','i')+
+        rng('移動全体の文字サイズ','v.trFontScale',70,115,5,'%','i')+
+        sw('同時間台の「時」を省略（07:51/53）','v.trSameHrOmit')+
+        sw('駅チップ内を1行に横圧縮','v.trNodeInline')+
+      '</div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>駅名の一部を小さく・幅狭にする手動ルール</span><button type="button" id="bTrSrPre" class="btn btn-xs">関西例追加</button></div>'+
+        '<div style="display:grid;grid-template-columns:1fr 1fr 44px 44px 22px;gap:3px;font-size:9px;color:#64748b;font-weight:700;"><span>対象駅</span><span>部分文字</span><span>字%</span><span>幅%</span><span></span></div>'+
+        '<div id="trSrList" style="display:flex;flex-direction:column;gap:3px;"></div>'+
+        '<button type="button" id="bTrSrAdd" class="btn btn-xs">＋ 部分圧縮ルール追加</button>'+
+      '</div>';
+
+    v40Box.appendChild(wrap);
+
+    var preBox = $('v41PlatPre');
+    if(preBox){
+      preBox.innerHTML = HANKYU_PLAT_PRESETS.map(function(p){
+        return '<button type="button" class="btn btn-xs" data-pp-bg="'+p.bg+'" data-pp-fg="'+p.fg+'" style="border-color:'+p.bg+';"><span style="width:8px;height:8px;border-radius:50%;background:'+p.bg+';display:inline-block;"></span>'+p.nm+'</button>';
+      }).join('');
+    }
+  }
+
+  /* 3. Inject Per-Transit Layout Override into Modal #eTrDesignSec */
+  var trSec = $('eTrDesignSec');
+  if(trSec && !$('eTrLayoutOv')){
+    var firstG2 = trSec.querySelector('.sec-in .g2');
+    if(firstG2){
+      var row = document.createElement('div');
+      row.innerHTML = '<label class="lbl">個別レイアウト（この移動だけ縦並び・テキスト等に変更）</label>'+
+        '<select id="eTrLayoutOv" class="sel"><option value="">(全体レイアウトを継承)</option><option value="horizontal">横並びカード</option><option value="vertical">縦並びタイムライン</option><option value="text-h">完全テキスト＋同サイズSVG（横）</option><option value="text-v">完全テキスト＋同サイズSVG（縦）</option></select>';
+      firstG2.parentNode.insertBefore(row, firstG2);
+    }
+  }
+}
+
+/* Enhance Each Station Box inside Modal #eStList with Per-Station Platform Label/Pos/Colors & Merge Toggle */
+var modalStMeta = [];
+var stListBusy = false;
+
+function enhanceModalStationBoxes(){
+  var listEl = $('eStList');
+  if(!listEl || stListBusy) return;
+  stListBusy = true;
+  try {
+    var boxes = listEl.querySelectorAll(':scope > .subbox');
+    boxes.forEach(function(box, i){
+      if(box.querySelector('.v41-st-ext')) return;
+      var m = modalStMeta[i] || {};
+      var isLast = (i === boxes.length - 1);
+      var ext = document.createElement('div');
+      ext.className = 'v41-st-ext';
+      ext.style.cssText = 'margin-top:4px;padding-top:4px;border-top:1px dotted #cbd5e1;display:flex;flex-direction:column;gap:4px;';
+      ext.innerHTML =
+        '<div class="g4" style="align-items:center;">'+
+          '<select class="sel" data-ms41="'+i+'" data-f="platLabel" title="この駅のりば呼称" style="font-size:10px;padding:3px 2px;">'+
+            '<option value="">呼称:継承</option>'+
+            '<option value="のりば" '+(m.platLabel==='のりば'?'selected':'')+'>のりば</option>'+
+            '<option value="番線" '+(m.platLabel==='番線'?'selected':'')+'>番線</option>'+
+            '<option value="号線" '+(m.platLabel==='号線'?'selected':'')+'>号線</option>'+
+            '<option value="番ホーム" '+(m.platLabel==='番ホーム'?'selected':'')+'>番ホーム</option>'+
+            '<option value="番" '+(m.platLabel==='番'?'selected':'')+'>番</option>'+
+            '<option value="__none__" '+(m.platLabel==='__none__'?'selected':'')+'>数字のみ</option>'+
+          '</select>'+
+          '<select class="sel" data-ms41="'+i+'" data-f="platPos" title="前置/後置" style="font-size:10px;padding:3px 2px;">'+
+            '<option value="">位置:継承</option>'+
+            '<option value="pre" '+(m.platPos==='pre'?'selected':'')+'>前置(のりばn)</option>'+
+            '<option value="post" '+(m.platPos==='post'?'selected':'')+'>後置(n号線)</option>'+
+          '</select>'+
+          '<div style="display:flex;align-items:center;gap:2px;" title="丸囲み 地の色">'+
+            '<input type="color" data-ms41="'+i+'" data-f="platBg" value="'+(m.platBg||'#0068B7')+'" style="height:22px;flex:1;">'+
+            '<input type="hidden" data-ms41-use="'+i+'" value="'+(m.platBg?'1':'')+'">'+
+            '<button type="button" class="btn btn-xs" data-ms41-clr="'+i+'" title="色解除" style="padding:0 4px;">×</button>'+
+          '</div>'+
+          '<input type="color" data-ms41="'+i+'" data-f="platFg" value="'+(m.platFg||'#ffffff')+'" title="丸囲み 文字色" style="height:22px;">'+
+        '</div>'+
+        (!isLast ? ('<label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#475569;cursor:pointer;"><input type="checkbox" data-ms41="'+i+'" data-f="mergeNext" '+(m.mergeNext?'checked':'')+'>次の駅と同一駅扱いで統合（間の徒歩を省略）</label>') : '');
+      box.appendChild(ext);
+    });
+  } finally {
+    stListBusy = false;
+  }
+}
+
+function readModalStMetaFromDom(){
+  var out = [];
+  document.querySelectorAll('#eStList .v41-st-ext').forEach(function(ext, i){
+    var get = function(f){ var el = ext.querySelector('[data-f="'+f+'"]'); return el ? (el.type==='checkbox'?el.checked:el.value) : ''; };
+    var useBg = ext.querySelector('[data-ms41-use]');
+    var hasBg = !!(useBg && useBg.value);
+    out[i] = {
+      platLabel: get('platLabel'),
+      platPos: get('platPos'),
+      platBg: hasBg ? get('platBg') : '',
+      platFg: hasBg ? get('platFg') : '',
+      mergeNext: !!get('mergeNext')
+    };
+  });
+  return out;
+}
+
+/* Hook Lifecycle Methods BEFORE DOMContentLoaded fires WP.init */
+var origBuildSidebar = WP.buildSidebar;
+WP.buildSidebar = function(){
+  ensureV41Defaults();
+  origBuildSidebar();
+  injectV41Controls();
+};
+
+var origRenderDynamic = WP.renderDynamicLists;
+WP.renderDynamicLists = function(){
+  origRenderDynamic();
+  renderV41Lists();
+};
+
+var origRenderPreviews = WP.renderPreviews;
+WP.renderPreviews = function(){
+  origRenderPreviews();
+  if($('trLivePrev')) WP.fitCondensedText($('trLivePrev'));
+  if($('trDesignLiveBox')) WP.fitCondensedText($('trDesignLiveBox'));
+};
+
+var origSyncUI = WP.syncUI;
+WP.syncUI = function(){
+  origSyncUI();
+  if(!WP.S || !WP.S.v) return;
+  var v = WP.S.v;
+  if($('trPlatBgPk')) $('trPlatBgPk').value = v.trPlatBg || '#0f172a';
+  if($('trPlatFgPk')) $('trPlatFgPk').value = v.trPlatFg || '#ffffff';
+  if($('v41PlatLblRow')) $('v41PlatLblRow').style.display = (v.trPlatStyle === 'label') ? 'grid' : 'none';
+  var isBadge = (v.trPlatStyle==='badge-circle'||v.trPlatStyle==='badge-pill'||v.trPlatStyle==='badge-outline');
+  if($('v41PlatColRow')) $('v41PlatColRow').style.display = isBadge ? 'flex' : 'none';
+};
+
+var origOpenEvM = WP.openEvM;
+WP.openEvM = function(ev){
+  modalStMeta = (ev && Array.isArray(ev.stations)) ? ev.stations.map(function(s){
+    return { platLabel:s.platLabel||'', platPos:s.platPos||'', platBg:s.platBg||'', platFg:s.platFg||'', mergeNext:!!s.mergeNext };
+  }) : [];
+  origOpenEvM(ev);
+  if($('eTrLayoutOv')) $('eTrLayoutOv').value = (ev && ev.trOv && ev.trOv.layout) || '';
+  enhanceModalStationBoxes();
+};
+
+/* Post-init Bindings */
+document.addEventListener('DOMContentLoaded', function(){
+  ensureV41Defaults();
+
+  /* Observe #eStList to Auto-Inject Per-Station v41 Controls on Add/Parse */
+  var stListEl = $('eStList');
+  if(stListEl && window.MutationObserver){
+    new MutationObserver(function(){ enhanceModalStationBoxes(); }).observe(stListEl, { childList:true });
+    stListEl.addEventListener('input', function(e){
+      var idx = e.target.dataset.ms41; if(idx === undefined) return;
+      var f = e.target.dataset.f;
+      if(!modalStMeta[+idx]) modalStMeta[+idx] = {};
+      if(f === 'platBg'){
+        var u = stListEl.querySelector('[data-ms41-use="'+idx+'"]'); if(u) u.value = '1';
+      }
+      modalStMeta[+idx][f] = e.target.type==='checkbox' ? e.target.checked : e.target.value;
+    });
+    stListEl.addEventListener('change', function(e){
+      var idx = e.target.dataset.ms41; if(idx === undefined) return;
+      var f = e.target.dataset.f;
+      if(!modalStMeta[+idx]) modalStMeta[+idx] = {};
+      modalStMeta[+idx][f] = e.target.type==='checkbox' ? e.target.checked : e.target.value;
+    });
+    stListEl.addEventListener('click', function(e){
+      var idx = e.target.dataset.ms41Clr; if(idx === undefined) return;
+      var u = stListEl.querySelector('[data-ms41-use="'+idx+'"]'); if(u) u.value = '';
+      if(modalStMeta[+idx]){ modalStMeta[+idx].platBg = ''; modalStMeta[+idx].platFg = ''; }
+      WP.toast('この駅の個別色を解除しました');
+    });
+  }
+
+  /* Global Platform Color Pickers & Hankyu Presets */
+  if($('trPlatBgPk')) $('trPlatBgPk').oninput = function(e){ WP.S.v.trPlatBg = e.target.value; WP.S.v.trPlatColorMode = 'custom'; WP.syncUI(); WP.save(true); WP.renderPreviews(); WP.renderSheet(); };
+  if($('trPlatFgPk')) $('trPlatFgPk').oninput = function(e){ WP.S.v.trPlatFg = e.target.value; WP.S.v.trPlatColorMode = 'custom'; WP.syncUI(); WP.save(true); WP.renderPreviews(); WP.renderSheet(); };
+  if($('v41PlatPre')) $('v41PlatPre').onclick = function(e){
+    var b = e.target.closest('[data-pp-bg]'); if(!b) return;
+    WP.S.v.trPlatBg = b.dataset.ppBg; WP.S.v.trPlatFg = b.dataset.ppFg;
+    WP.S.v.trPlatColorMode = 'custom';
+    WP.syncUI(); WP.save(); WP.renderPreviews(); WP.renderSheet();
+  };
+
+  /* Same-Station Manual Group Events */
+  if($('bTrSgAdd')) $('bTrSgAdd').onclick = function(){ WP.S.trSameGroups.push({id:WP.uid('sg'), stations:''}); WP.save(); renderV41Lists(); };
+  if($('trSgList')){
+    $('trSgList').addEventListener('input', function(e){ var i=e.target.dataset.trsg; if(i===undefined) return; WP.S.trSameGroups[+i].stations=e.target.value; WP.save(true); WP.renderPreviews(); WP.renderSheet(); });
+    $('trSgList').addEventListener('click', function(e){ var i=e.target.dataset.trsgDel; if(i===undefined) return; WP.S.trSameGroups.splice(+i,1); WP.save(); renderV41Lists(); WP.renderPreviews(); WP.renderSheet(); });
+  }
+
+  /* Station Partial-Compression Rule Events */
+  if($('bTrSrAdd')) $('bTrSrAdd').onclick = function(){ WP.S.trSubRules.push({id:WP.uid('sr'), station:'', part:'', size:78, scaleX:70}); WP.save(); renderV41Lists(); };
+  if($('bTrSrPre')) $('bTrSrPre').onclick = function(){
+    var presets = [
+      {station:'大阪梅田', part:'大阪', size:78, scaleX:70},
+      {station:'天神橋筋六丁目', part:'神橋筋', size:75, scaleX:65},
+      {station:'天神橋筋六丁目', part:'丁目', size:75, scaleX:68},
+      {station:'石橋阪大前', part:'阪大前', size:78, scaleX:72},
+      {station:'', part:'キャンパス', size:75, scaleX:70}
+    ];
+    var added = 0;
+    presets.forEach(function(pr){
+      if(!WP.S.trSubRules.some(function(x){ return x.station===pr.station && x.part===pr.part; })){
+        WP.S.trSubRules.push(Object.assign({id:WP.uid('sr')}, pr)); added++;
+      }
+    });
+    WP.save(); renderV41Lists(); WP.renderPreviews(); WP.renderSheet();
+    WP.toast(added ? (added+'件の関西プリセットを追加しました') : 'すでに追加済みです');
+  };
+  if($('trSrList')){
+    $('trSrList').addEventListener('input', function(e){
+      var i = e.target.dataset.trsr; if(i === undefined) return;
+      var f = e.target.dataset.f;
+      WP.S.trSubRules[+i][f] = (f==='size'||f==='scaleX') ? (parseInt(e.target.value,10)||75) : e.target.value;
+      WP.save(true); WP.renderPreviews(); WP.renderSheet();
+    });
+    $('trSrList').addEventListener('click', function(e){
+      var i = e.target.dataset.trsrDel; if(i === undefined) return;
+      WP.S.trSubRules.splice(+i, 1); WP.save(); renderV41Lists(); WP.renderPreviews(); WP.renderSheet();
+    });
+  }
+
+  /* Persist Per-Station Platform Meta & Per-Transit Layout on Modal Save */
+  if($('eSav')){
+    var origSavV40 = $('eSav').onclick;
+    $('eSav').onclick = function(e){
+      var prevLen = WP.S.evs.length;
+      var targetId = $('eId').value;
+      var stMeta = readModalStMetaFromDom();
+      var layoutOv = $('eTrLayoutOv') ? $('eTrLayoutOv').value : '';
+      origSavV40.call(this, e);
+      var savedEv = targetId
+        ? WP.S.evs.find(function(x){ return x.id === targetId; })
+        : (WP.S.evs.length > prevLen ? WP.S.evs[WP.S.evs.length - 1] : null);
+      if(savedEv && savedEv.type === 'transit'){
+        (savedEv.stations || []).forEach(function(st, i){
+          var m = stMeta[i];
+          if(m){
+            st.platLabel = m.platLabel || '';
+            st.platPos = m.platPos || '';
+            st.platBg = m.platBg || '';
+            st.platFg = m.platFg || '';
+            st.mergeNext = !!m.mergeNext;
+          }
+        });
+        if(layoutOv){
+          savedEv.trOv = Object.assign({}, savedEv.trOv || {}, { layout: layoutOv });
+        } else if(savedEv.trOv && savedEv.trOv.layout){
+          delete savedEv.trOv.layout;
+        }
+        WP.save(true);
+        WP.renderSheet();
+      }
+    };
+  }
+  if($('eTrOvRst')){
+    var origRst = $('eTrOvRst').onclick;
+    $('eTrOvRst').onclick = function(){ if($('eTrLayoutOv')) $('eTrLayoutOv').value = ''; if(origRst) origRst(); };
+  }
+
+  WP.syncUI();
+  renderV41Lists();
+  WP.renderPreviews();
+  WP.renderSheet();
+});
+})();
+</script>

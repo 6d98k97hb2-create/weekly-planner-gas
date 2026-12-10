@@ -1,31 +1,115 @@
-<style id="wp-v61-style">
-/* v61 Stage Manager Blur Guard on Top of v52 Layout */
-#wpTopSentinel {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 14px;
-  background-color: #ffffff;
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
-  z-index: 900;
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $= WP.$;
+
+var savingOnce = false;
+
+function setPillLabel(mode, label){
+  var pill = $('syncPill');
+  if(!pill) return;
+  pill.classList.remove('local', 'busy', 'ro');
+  if(mode === 'busy') pill.classList.add('busy');
+  else if(mode === 'error') pill.classList.add('ro');
+  else if(mode === 'local') pill.classList.add('local');
+
+  var spans = pill.querySelectorAll('span');
+  var target = spans.length ? spans[spans.length - 1] : null;
+  if(target) target.textContent = label;
 }
 
-.topbar {
-  background-color: #ffffff !important;
-  background: #ffffff !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+function nowHHMMSS(){
+  var d = new Date();
+  var p = function(n){ return n < 10 ? '0' + n : String(n); };
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
 }
 
-@media print {
-  #wpTopSentinel {
-    display: none !important;
+function hookSyncGas(){
+  if(typeof WP.syncGas !== 'function' || WP.syncGas._v61Hooked) return;
+  var orig = WP.syncGas;
+  var wrapped = function(a, b){
+    setPillLabel('busy', '同期中...');
+    var res = orig.call(this, a, b);
+    if(res && typeof res.then === 'function'){
+      return res.then(function(out){
+        var t = (WP.S && WP.S.gas && WP.S.gas.lastSync) || nowHHMMSS();
+        var txt = '同期済 ' + t;
+        WP._v61LastPill = txt;
+        setPillLabel('synced', txt);
+        if(typeof WP.toast === 'function') WP.toast('Googleカレンダーと同期しました');
+        return out;
+      }, function(err){
+        var m = (err && err.message) ? err.message : String(err || '同期エラー');
+        WP._v61LastPill = null;
+        setPillLabel('error', '同期エラー');
+        if($('gasInfo'))$('gasInfo').textContent = '同期エラー: ' + m;
+        if(typeof WP.toast === 'function') WP.toast('同期エラー: ' + m, true);
+        return Promise.reject(err);
+      });
+    }
+    return res;
+  };
+  wrapped._v61Hooked = true;
+  WP.syncGas = wrapped;
+}
+
+var origRenderAll = WP.renderAll;
+if(typeof origRenderAll === 'function' && !origRenderAll._v61Hooked){
+  var wrappedRenderAll = function(){
+    var r = origRenderAll.apply(this, arguments);
+    if(WP._v61LastPill) setPillLabel('synced', WP._v61LastPill);
+    return r;
+  };
+  wrappedRenderAll._v61Hooked = true;
+  WP.renderAll = wrappedRenderAll;
+}
+
+function onSaveAndSync(e){
+  if(e){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+  if(savingOnce) return;
+  savingOnce = true;
+  setTimeout(function(){ savingOnce = false; }, 1000);
+
+  hookSyncGas();
+
+  var uEl = $('remUrl'), tEl =$('remTok');
+  var u = String(uEl ? uEl.value : '').replace(/[\r\n\t]/g, '').trim();
+  var t = String(tEl ? tEl.value : '').replace(/[\r\n\t]/g, '').trim();
+
+  if(!u || !/^https:\/\/script\.google\.com\//i.test(u) || /\/dev(?:$|\?)/.test(u) || !t){
+    savingOnce = false;
+    if(typeof WP.toast === 'function') WP.toast('末尾が /exec の GAS URL と APIトークンを入力してください', true);
+    return;
+  }
+
+  if(typeof WP.saveRemoteApi === 'function') WP.saveRemoteApi(u, t);
+  if(typeof WP.save === 'function') WP.save(true);
+
+  setPillLabel('busy', '同期中...');
+  if(typeof WP.toast === 'function') WP.toast('接続設定を保存しました。同期を開始します...');
+
+  if(typeof WP.syncGas === 'function'){
+    var p = WP.syncGas();
+    if(p && typeof p.finally === 'function') p.finally(function(){ savingOnce = false; });
+    else setTimeout(function(){ savingOnce = false; }, 1200);
+  } else {
+    savingOnce = false;
   }
 }
-</style>
+
+document.addEventListener('click', function(e){
+  if(e.target.closest('#bRemSav')){
+    onSaveAndSync(e);
+  }
+}, true);
+
+document.addEventListener('DOMContentLoaded', function(){
+  hookSyncGas();
+  if($('bRemSav'))$('bRemSav').onclick = onSaveAndSync;
+});
+})();
+</script>

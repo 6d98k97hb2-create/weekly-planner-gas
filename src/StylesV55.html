@@ -1,0 +1,211 @@
+<style id="wp-v55-style">
+/* v55 Rich Transit Styles, Station Card Controls & Independent Band/Background Layer */
+
+/* ===== Sidebar Visual Gallery & Swatches ===== */
+.v55-gal {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  margin: 4px 0;
+}
+.v55-gal-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 6px;
+  border: 1px solid var(--bd, #cbd5e1);
+  border-radius: 7px;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .12s ease, background .12s ease;
+}
+.v55-gal-btn:hover {
+  background: #f8fafc;
+}
+.v55-gal-btn.on {
+  border-color: var(--ac, #2563eb);
+  background: var(--ac-s, #eff6ff);
+  box-shadow: 0 0 0 1px var(--ac, #2563eb) inset;
+}
+.v55-gal-mini {
+  height: 22px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5px;
+  font-size: 8.5px;
+  font-weight: 800;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.v55-gal-mini-chip {
+  display: inline-block;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 7.5px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.v55-gal-nm {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v55-prev-stage {
+  background:
+    repeating-conic-gradient(#f1f5f9 0% 25%, #ffffff 0% 50%) 50% / 12px 12px;
+  border: 1px solid var(--bd, #cbd5e1);
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 6px;
+}
+.v55-prev-ev {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 46px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.v55-col-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.v55-col-row input[type="color"] {
+  width: 34px;
+  height: 26px;
+  flex-shrink: 0;
+  padding: 1px;
+}
+.v55-note {
+  font-size: 9.5px;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+/* ===== Transit Card v55 Rich Style Modifiers ===== */
+.tr-card.tr-v55-dark,
+.tr-card.tr-v55-dark .tr-head,
+.tr-card.tr-v55-dark .tr-head-l,
+.tr-card.tr-v55-dark .tr-badge-summary,
+.tr-card.tr-v55-dark .tr-leg-sub,
+.tr-card.tr-v55-dark .tr-walk-min,
+.tr-card.tr-v55-dark .tr-vtm,
+.tr-card.tr-v55-dark .tr-lf {
+  color: #ffffff !important;
+}
+.tr-card.tr-v55-dark .tr-head {
+  border-bottom-color: rgba(255, 255, 255, 0.32) !important;
+}
+.tr-card.tr-v55-dark .tr-fare,
+.tr-card.tr-v55-dark .tr-fare-pill {
+  background: rgba(255, 255, 255, 0.18) !important;
+  border-color: rgba(255, 255, 255, 0.38) !important;
+  color: #ffffff !important;
+}
+.tr-card.tr-v55-dark .tr-leg-bar.is-walk {
+  border-top-color: rgba(255, 255, 255, 0.72) !important;
+}
+.tr-card.tr-v55-dark svg[fill="#475569"] {
+  fill: rgba(255, 255, 255, 0.9) !important;
+}
+.tr-card.tr-v55-dark .tr-stn,
+.tr-card.tr-v55-dark .tr-tm,
+.tr-card.tr-v55-dark .tr-st-name,
+.tr-card.tr-v55-dark .tr-st-times {
+  color: #ffffff;
+}
+
+/* Header-Band Transit Style */
+.tr-card.tr-v55-hdrbar {
+  overflow: hidden;
+}
+.tr-card.tr-v55-hdrbar .tr-head {
+  background: var(--tr-v55-acc-bg, #0284c7) !important;
+  color: var(--tr-v55-acc-fg, #ffffff) !important;
+  margin: -3px -4px 3px -4px !important;
+  padding: 2px 5px !important;
+  border-bottom: none !important;
+}
+.tr-card.tr-v55-hdrbar .tr-head .tr-fare,
+.tr-card.tr-v55-hdrbar .tr-head .tr-fare-pill {
+  background: rgba(255, 255, 255, 0.22) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  color: var(--tr-v55-acc-fg, #ffffff) !important;
+}
+
+/* Glassmorphism Transit Style */
+.tr-card.tr-v55-glass {
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+/* ===== Station Card (.tr-node / .tr-st / .tr-chip) v55 Overrides ===== */
+.tr-card .tr-node.tr-st-v55-dark,
+.tr-card .tr-node.tr-st-v55-dark .tr-stn,
+.tr-card .tr-node.tr-st-v55-dark .tr-tm,
+.tr-card .tr-node.tr-st-v55-dark .tr-st-name,
+.tr-card .tr-node.tr-st-v55-dark .tr-st-times,
+.tr-card .tr-st.tr-st-v55-dark,
+.tr-card .tr-st.tr-st-v55-dark .tr-stn,
+.tr-card .tr-st.tr-st-v55-dark .tr-tm {
+  color: #ffffff !important;
+}
+.tr-card .tr-node.tr-st-v55-dark .tr-pl,
+.tr-card .tr-node.tr-st-v55-dark .tr-st-plat,
+.tr-card .tr-st.tr-st-v55-dark .tr-pl {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+}
+.tr-card .tr-node.tr-st-v55-light,
+.tr-card .tr-node.tr-st-v55-light .tr-stn,
+.tr-card .tr-node.tr-st-v55-light .tr-tm,
+.tr-card .tr-node.tr-st-v55-light .tr-st-name,
+.tr-card .tr-node.tr-st-v55-light .tr-st-times,
+.tr-card .tr-st.tr-st-v55-light,
+.tr-card .tr-st.tr-st-v55-light .tr-stn,
+.tr-card .tr-st.tr-st-v55-light .tr-tm {
+  color: #0f172a !important;
+}
+
+/* Event Block Text Contrast Helpers */
+.ev.ev-v55-dark,
+.ev.ev-v55-dark .ev-t,
+.ev.ev-v55-dark .ev-bd,
+.ev.ev-v55-dark .ev-l,
+.ev.ev-v55-dark .ev-tc,
+.ev.ev-v55-dark .ev-m,
+.ev.ev-v55-dark .ev-tm,
+.lch.ev-v55-dark,
+.mce.ev-v55-dark {
+  color: #ffffff !important;
+}
+.ev.ev-v55-light,
+.ev.ev-v55-light .ev-t,
+.ev.ev-v55-light .ev-bd,
+.ev.ev-v55-light .ev-l,
+.ev.ev-v55-light .ev-tc,
+.ev.ev-v55-light .ev-m,
+.ev.ev-v55-light .ev-tm,
+.lch.ev-v55-light,
+.mce.ev-v55-light {
+  color: #0f172a !important;
+}
+
+@media print {
+  .tr-card.tr-v55-glass {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+</style>

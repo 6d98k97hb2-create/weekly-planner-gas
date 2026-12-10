@@ -1,0 +1,546 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $ = WP.$;
+
+function ic(name, cls){ return WP.uiIco ? WP.uiIco(name, cls || 'sm') : ''; }
+function sw(lbl, path){
+  return '<label class="sw-r"><span>'+lbl+'</span><span class="sw"><input type="checkbox" data-b="'+path+'"><i></i></span></label>';
+}
+function sel(lbl, path, opts){
+  return '<div><label class="lbl">'+lbl+'</label><select class="sel" data-b="'+path+'">'+
+    opts.map(function(o){ return '<option value="'+o[0]+'">'+o[1]+'</option>'; }).join('')+
+    '</select></div>';
+}
+function rng(lbl, path, mn, mx, st, u, ty){
+  return '<div><div class="rng-h"><span>'+lbl+'</span><span class="rng-v" data-val="'+path+'" data-u="'+(u||'')+'"></span></div><input type="range" min="'+mn+'" max="'+mx+'" step="'+st+'" data-b="'+path+'" data-ty="'+(ty||'f')+'"></div>';
+}
+function sec(icName, title, body, open){
+  return '<details class="sec"'+(open?' open':'')+'><summary><span class="sum-lbl">'+ic(icName,'sm')+'<span>'+title+'</span></span></summary><div class="sec-in">'+body+'</div></details>';
+}
+
+function ensureV42Defaults(){
+  if(!WP.S) return;
+  var v = WP.S.v;
+  /* Date & Weekday Defaults */
+  if(v.dateOrder === undefined) v.dateOrder = 'ymd';
+  if(v.dateSep === undefined) v.dateSep = '/';
+  if(v.datePad === undefined) v.datePad = false;
+  if(v.dateYear === undefined) v.dateYear = '4';
+  if(v.dhDateFmt === undefined) v.dhDateFmt = 'day';
+  if(v.dowFmt === undefined) v.dowFmt = 'jp1';
+  if(v.dowCustom === undefined) v.dowCustom = '日,月,火,水,木,金,土';
+  if(v.dhLayout === undefined) v.dhLayout = 'dow-top';
+
+  /* Transit No-Card & Spacing Defaults */
+  if(v.trNoCard === undefined) v.trNoCard = false;
+  if(v.trPadY === undefined) v.trPadY = 2.5;
+  if(v.trPadX === undefined) v.trPadX = 4;
+  if(v.trGapX === undefined) v.trGapX = 1.5;
+  if(v.trGapY === undefined) v.trGapY = 2.5;
+  if(v.trLineH === undefined) v.trLineH = 1.18;
+  if(v.trNodePadY === undefined) v.trNodePadY = 1;
+  if(v.trNodePadX === undefined) v.trNodePadX = 3;
+  if(v.trNodeGap === undefined) v.trNodeGap = 0.5;
+  if(v.trLegMinW === undefined) v.trLegMinW = 20;
+  if(v.trIconSz === undefined) v.trIconSz = 14;
+  if(v.trHeadMb === undefined) v.trHeadMb = 2;
+}
+
+/* ===== v42 Google Calendar Bidirectional Save / Delete Engine ===== */
+WP.resolveGasWriteCalId = function(ev){
+  var S = WP.S;
+  var chosen = (S.cals || []).find(function(c){ return c.id === (ev && ev.cal); });
+  if(chosen && chosen.isGas) return chosen.id;
+  if(ev && ev.calendarId && (S.cals || []).some(function(c){ return c.id === ev.calendarId && c.isGas; })) return ev.calendarId;
+  if(S.gas && S.gas.writeCalId) return S.gas.writeCalId;
+  var firstGas = (S.cals || []).find(function(c){ return c.isGas; });
+  return firstGas ? firstGas.id : '';
+};
+
+WP.buildGasEventPayload = function(ev, prevCalId){
+  var targetCalId = WP.resolveGasWriteCalId(ev);
+  return {
+    gcalId: ev.gcalId || null,
+    calendarId: targetCalId || null,
+    prevCalendarId: prevCalId || ev.calendarId || null,
+    title: ev.title || '(無題)',
+    date: ev.date,
+    startTime: ev.s || '09:00',
+    endTime: ev.e || '10:00',
+    isAllDay: !!ev.all,
+    location: ev.loc || '',
+    note: ev.memo || '',
+    type: ev.type || 'normal',
+    teacher: ev.tc || '',
+    importance: ev.imp || '',
+    styleOverride: ev.stOv || '',
+    colorOverride: ev.col || '',
+    duration: Number(ev.dur) || 0,
+    fare: Number(ev.fare) || 0,
+    stations: ev.stations || [],
+    legs: ev.legs || []
+  };
+};
+
+WP.updateUnsyncedUi = function(){
+  var S = WP.S;
+  if(!S) return;
+  var unsynced = (S.evs || []).filter(function(e){ return !e.gcalId; });
+  var el = $('v42UnsyncedStat');
+  if(el){
+    el.textContent = unsynced.length
+      ? ('未送信のローカル予定: ' + unsynced.length + '件（同期しても消えません）')
+      : 'すべての予定がGoogleカレンダーと同期済みです';
+    el.style.color = unsynced.length ? '#b45309' : '#047857';
+  }
+  var selW = $('v42WriteCalSel');
+  if(selW){
+    var gCals = (S.gas && Array.isArray(S.gas.calendars) && S.gas.calendars.length)
+      ? S.gas.calendars
+      : (S.cals || []).filter(function(c){ return c.isGas; });
+    if(gCals.length){
+      selW.innerHTML = gCals.map(function(c){
+        var nm = c.name || c.summary || c.id;
+        return '<option value="'+WP.esc(c.id)+'" '+(S.gas.writeCalId===c.id?'selected':'')+'>'+WP.esc(nm)+(c.isPrimary?' (メイン)':'')+'</option>';
+      }).join('');
+    } else {
+      selW.innerHTML = '<option value="">先にカレンダー同期を実行してください</option>';
+    }
+  }
+};
+
+WP.pushEventToGas = function(ev, prevCalId, silent){
+  var S = WP.S;
+  if(!ev) return Promise.resolve(false);
+  if(!WP.canSync()){
+    WP.updateUnsyncedUi();
+    return Promise.resolve(false);
+  }
+  if(S.gas && S.gas.readOnly){
+    if(!silent) WP.toast('端末に保存しました（読込専用ONのためGoogle未送信）');
+    WP.updateUnsyncedUi();
+    return Promise.resolve(false);
+  }
+  var payload = WP.buildGasEventPayload(ev, prevCalId);
+  WP.setSyncPill('busy', '書込中...', 'refresh');
+  return WP.callGas('apiSaveEvent', payload).then(function(res){
+    if(res && res.ok){
+      ev.gcalId = res.gcalId;
+      ev.calendarId = res.calendarId;
+      if(res.calendarId && (S.cals || []).some(function(c){ return c.id === res.calendarId; })){
+        ev.cal = res.calendarId;
+      }
+      WP.save(true);
+      WP.renderSheet();
+      WP.updateUnsyncedUi();
+      WP.setSyncPill('', '同期済 ' + (res.syncedAt || ''), 'cloud');
+      if(!silent) WP.toast('Googleカレンダーへ保存しました');
+      return true;
+    }
+    throw new Error('保存レスポンスが不正です');
+  }).catch(function(err){
+    WP.setSyncPill('ro', '書込エラー', 'alert');
+    WP.updateUnsyncedUi();
+    if(!silent) WP.toast('Google保存失敗（端末には保持済）: ' + (err && err.message ? err.message : err), true);
+    return false;
+  });
+};
+
+WP.deleteEventFromGas = function(ev){
+  var S = WP.S;
+  if(!ev || !ev.gcalId || !WP.canSync() || (S.gas && S.gas.readOnly)) return Promise.resolve(false);
+  var cid = ev.calendarId || WP.resolveGasWriteCalId(ev);
+  return WP.callGas('apiDeleteEvent', cid, ev.gcalId).then(function(res){
+    if(res && res.ok){
+      WP.setSyncPill('', '同期済 ' + (res.syncedAt || ''), 'cloud');
+      WP.toast('Googleカレンダーからも削除しました');
+      return true;
+    }
+    return false;
+  }).catch(function(err){
+    WP.toast('Google側削除エラー: ' + (err && err.message ? err.message : err), true);
+    return false;
+  });
+};
+
+WP.pushAllUnsyncedToGas = function(){
+  var S = WP.S;
+  if(!WP.canSync()){ WP.toast('先にGAS APIへ接続してください', true); return; }
+  if(S.gas && S.gas.readOnly){ WP.toast('「読込専用（安全モード）」をOFFにしてから実行してください', true); return; }
+  var list = (S.evs || []).filter(function(e){ return !e.gcalId; });
+  if(!list.length){ WP.toast('未送信の予定はありません'); return; }
+  var okCnt = 0;
+  var chain = Promise.resolve();
+  list.forEach(function(ev){
+    chain = chain.then(function(){
+      return WP.pushEventToGas(ev, null, true).then(function(ok){ if(ok) okCnt++; });
+    });
+  });
+  chain.then(function(){
+    WP.updateUnsyncedUi();
+    WP.toast(okCnt + ' / ' + list.length + '件をGoogleカレンダーへ送信しました');
+  });
+};
+
+/* Override syncGas so Local Unsynced Events (!e.gcalId) NEVER Disappear on Sync */
+WP.syncGas = function(optStart, optEnd){
+  var S = WP.S;
+  if(!WP.canSync()){
+    WP.setSyncPill('local', 'ローカル', 'monitor');
+    if($('gasInfo')) $('gasInfo').textContent = '未接続です。下の「GitHub Pages ⇔ GAS 接続設定」に GAS の URL と API トークンを入力して保存すると同期できます。';
+    WP.updateUnsyncedUi();
+    return;
+  }
+  WP.setSyncPill('busy', '同期中...', 'refresh');
+  var sIso = optStart || WP.ymd(WP.addD(WP.pYmd(S.anchor), -21));
+  var eIso = optEnd || WP.ymd(WP.addD(WP.pYmd(S.anchor), 42));
+  WP.callGas('apiGetCalendars').then(function(cals){
+    var gCals = Array.isArray(cals) ? cals : [];
+    S.gas.calendars = gCals;
+    if(gCals.length){
+      var prevMap = {};
+      (S.cals || []).forEach(function(c){ prevMap[c.id] = c; });
+      var merged = gCals.map(function(gc, idx){
+        var prev = prevMap[gc.id];
+        return {
+          id:gc.id, name:gc.name||gc.summary||gc.id,
+          color:(prev&&prev.color)?prev.color:(gc.color||'#2563eb'),
+          hatch:(prev&&prev.hatch)?prev.hatch:WP.HATCH_LIST[idx%WP.HATCH_LIST.length][0],
+          vis:(prev&&typeof prev.vis==='boolean')?prev.vis:true, isGas:true
+        };
+      });
+      var dummyIds = {c1:1,c2:1,c3:1,c4:1};
+      (S.cals || []).forEach(function(c){
+        if(!c.isGas && !dummyIds[c.id] && !merged.some(function(m){ return m.id===c.id; })) merged.push(c);
+      });
+      S.cals = merged;
+      S.gas.selectedCalIds = gCals.map(function(c){ return c.id; });
+      if(!S.gas.writeCalId || !gCals.some(function(c){ return c.id===S.gas.writeCalId; })){
+        var pr = gCals.find(function(c){ return c.isPrimary; }) || gCals[0];
+        S.gas.writeCalId = pr ? pr.id : '';
+      }
+    }
+    return WP.callGas('apiGetEvents', sIso, eIso, S.gas.selectedCalIds);
+  }).then(function(res){
+    if(res && res.ok){
+      var prevEvMap = {};
+      var localUnsynced = [];
+      (S.evs || []).forEach(function(e){
+        if(e.gcalId) prevEvMap[e.gcalId] = e;
+        prevEvMap[e.id] = e;
+        if(!e.gcalId) localUnsynced.push(e);
+      });
+      var validCalIds = new Set(S.cals.map(function(c){ return c.id; }));
+      var fallbackCal = S.cals[0] ? S.cals[0].id : 'c1';
+
+      var remoteEvs = (res.events || []).map(function(e){
+        var prev = prevEvMap[e.gcalId] || prevEvMap[e.id] || {};
+        var calId = (e.calendarId && validCalIds.has(e.calendarId)) ? e.calendarId : fallbackCal;
+        return {
+          id:e.id, gcalId:e.gcalId, calendarId:e.calendarId, type:e.type||'normal', cal:calId,
+          title:e.title, date:e.date, s:e.startTime||'09:00', e:e.endTime||'10:00', all:!!e.isAllDay,
+          loc:e.location||'', tc:e.teacher||prev.tc||'', memo:e.note||'',
+          imp:e.importance||prev.imp||'', stOv:e.styleOverride||prev.stOv||'', bdSt:prev.bdSt||'',
+          col:e.colorOverride||prev.col||'', txCol:prev.txCol||'', rad:prev.rad||'',
+          dispOv:prev.dispOv||null, trOv:prev.trOv||null,
+          stations:e.stations||prev.stations, legs:e.legs||prev.legs,
+          dur:e.duration||prev.dur, fare:e.fare||prev.fare,
+          fareBreakdown:e.fareBreakdown||prev.fareBreakdown||[], trH:prev.trH||0
+        };
+      });
+
+      /* Keep unsynced local events safe */
+      localUnsynced.forEach(function(le){
+        if(!validCalIds.has(le.cal)) le.cal = S.gas.writeCalId || fallbackCal;
+      });
+      S.evs = remoteEvs.concat(localUnsynced);
+
+      WP.save(true);
+      WP.renderAll();
+      WP.updateUnsyncedUi();
+      WP.setSyncPill(S.gas.readOnly?'ro':'', S.gas.readOnly?('読専 '+res.syncedAt):('同期済 '+res.syncedAt), S.gas.readOnly?'lock':'cloud');
+      var via = WP.isGAS() ? 'GAS直接接続' : 'GitHub Pages ⇔ GAS API';
+      if($('gasInfo')) $('gasInfo').textContent = via+'（'+sIso+'〜'+eIso+' / Google '+remoteEvs.length+'件'+(localUnsynced.length?(' ＋ 未送信 '+localUnsynced.length+'件'):'')+'）';
+      if(optStart) WP.toast('指定期間（'+sIso+'〜'+eIso+'）の予定を同期しました');
+    }
+  }).catch(function(err){
+    WP.setSyncPill('ro', '同期エラー', 'alert');
+    if($('gasInfo')) $('gasInfo').textContent = '同期エラー: '+(err&&err.message?err.message:err);
+    WP.updateUnsyncedUi();
+  });
+};
+
+/* ===== v42 UI Injection ===== */
+function renderDateFmtPreview(){
+  var box = $('v42DatePrev');
+  if(!box || !WP.fmtDateV42) return;
+  var sampleD = new Date(2026, 11, 10);
+  var dows = WP.getDowList(WP.S.v);
+  box.innerHTML = '<span>'+WP.esc(WP.fmtDateV42(sampleD))+'</span><strong>'+WP.esc(dows.join(' '))+'</strong>';
+}
+
+function injectV42Controls(){
+  /* 1. Add New Transit Layouts to Sidebar #p-disp and Modal #eTrLayoutOv */
+  var extraLayouts = [
+    ['horizontal-flat','横並び・カードなし（フラット）'],
+    ['horizontal-arrow','横並び・カードなし矢印連結（→）'],
+    ['horizontal-rail','横並び・連続路線図風'],
+    ['vertical-compact','縦並び・枠なし超省スペース']
+  ];
+  [document.querySelector('#p-disp [data-b="v.trLayout"]'), $('eTrLayoutOv')].forEach(function(selEl){
+    if(!selEl) return;
+    extraLayouts.forEach(function(op){
+      if(!selEl.querySelector('option[value="'+op[0]+'"]')){
+        var el = document.createElement('option');
+        el.value = op[0]; el.textContent = op[1];
+        selEl.appendChild(el);
+      }
+    });
+  });
+
+  /* 2. Inject Date & Weekday Format Section into #p-disp */
+  var pDisp = $('p-disp');
+  if(pDisp && !$('v42DateSec')){
+    var wrap = document.createElement('div');
+    wrap.id = 'v42DateSec';
+    wrap.innerHTML = sec('calendar', '日付・曜日の表記設定（v42）',
+      '<div class="tc-prev" id="v42DatePrev"></div>'+
+      '<div class="g2">'+
+        sel('日付の並び順（世界各国）','v.dateOrder',[
+          ['ymd','Y-M-D（日本・ISO）'],
+          ['mdy','M-D-Y（米国式）'],
+          ['dmy','D-M-Y（欧州・英国式）'],
+          ['md','M-D（月/日のみ）'],
+          ['dm','D-M（日/月のみ）'],
+          ['jp','和式（2026年12月10日）'],
+          ['en-us','英語米国（Dec 10, 2026）'],
+          ['en-eu','英語欧州（10 Dec 2026）']
+        ])+
+        sel('日付の区切り文字','v.dateSep',[
+          ['/','/ （スラッシュ）'],
+          ['-','- （ハイフン）'],
+          ['.','. （ドット・欧州）'],
+          [' ','スペース'],
+          ['jp','年・月・日（漢字）']
+        ])+
+      '</div>'+
+      '<div class="g2">'+
+        sel('年の表記','v.dateYear',[['4','4桁（2026）'],['2','2桁（26）'],['none','年を省略']])+
+        sel('日列ヘッダの日付','v.dhDateFmt',[['day','日のみ（10）'],['md','月日（12/10等）'],['full','年月日フル']])+
+      '</div>'+
+      sw('月・日を2桁で0埋め（01/05）','v.datePad')+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>曜日の表記＆配置</span></div>'+
+        '<div class="g2">'+
+          sel('曜日表記スタイル','v.dowFmt',[
+            ['jp1','日 月 火 水 木 金 土'],
+            ['jp2','日曜 月曜 火曜…'],
+            ['jp3','日曜日 月曜日…'],
+            ['jpParen','(日) (月) (火)…'],
+            ['en3','Sun Mon Tue…'],
+            ['en3U','SUN MON TUE…'],
+            ['en2','Su Mo Tu…'],
+            ['en1','S M T W T F S'],
+            ['enFull','Sunday Monday…'],
+            ['custom','カスタム入力']
+          ])+
+          sel('日列ヘッダ配置','v.dhLayout',[
+            ['dow-top','曜日上・日付下'],
+            ['date-top','日付上・曜日下'],
+            ['inline','横並び1行'],
+            ['date-only','曜日を非表示']
+          ])+
+        '</div>'+
+        '<div id="v42DowCustBox" style="display:none;"><label class="lbl">カスタム曜日（日曜からカンマ区切り7つ）</label><input class="inp" data-b="v.dowCustom" placeholder="日,月,火,水,木,金,土"></div>'+
+      '</div>', true);
+    pDisp.insertBefore(wrap.firstChild, pDisp.firstChild);
+  }
+
+  /* 3. Inject Transit Spacing, Line-Height & No-Card Controls into #v40TrDesignSec (#p-look) */
+  var trDesignIn = document.querySelector('#v40TrDesignSec .sec-in');
+  if(trDesignIn && !$('v42TrSpaceBox')){
+    var sp = document.createElement('div');
+    sp.id = 'v42TrSpaceBox';
+    sp.className = 'subbox';
+    sp.innerHTML =
+      '<div class="ctitle"><span>移動ブロックの外枠・要素間マージン・行間（v42）</span></div>'+
+      sw('移動カードの外枠・背景を消す（カードなし）','v.trNoCard')+
+      '<div class="g2">'+
+        rng('内側 上下余白','v.trPadY',0,8,0.5,'px','f')+
+        rng('内側 左右余白','v.trPadX',0,10,0.5,'px','f')+
+      '</div>'+
+      '<div class="g2">'+
+        rng('要素間 横ギャップ','v.trGapX',0,10,0.5,'px','f')+
+        rng('要素間 縦ギャップ','v.trGapY',0,10,0.5,'px','f')+
+      '</div>'+
+      '<div class="g2">'+
+        rng('テキスト行間','v.trLineH',0.9,1.5,0.02,'','f')+
+        rng('ヘッダ下余白','v.trHeadMb',0,6,0.5,'px','f')+
+      '</div>'+
+      '<div class="g2">'+
+        rng('駅内 上下余白','v.trNodePadY',0,6,0.5,'px','f')+
+        rng('駅内 左右余白','v.trNodePadX',0,8,0.5,'px','f')+
+      '</div>'+
+      '<div class="g2">'+
+        rng('駅内 要素間ギャップ','v.trNodeGap',-1,5,0.5,'px','f')+
+        rng('路線バー最小幅','v.trLegMinW',10,40,2,'px','i')+
+      '</div>'+
+      rng('路線アイコンサイズ','v.trIconSz',8,18,1,'px','i');
+    trDesignIn.appendChild(sp);
+  }
+
+  /* 4. Inject Google Calendar Write-Destination & Push-Unsynced Controls into #p-prn */
+  var bGasSync = $('bGasSync');
+  if(bGasSync && !$('v42WriteBox')){
+    var gRow = bGasSync.parentElement;
+    var wBox = document.createElement('div');
+    wBox.id = 'v42WriteBox';
+    wBox.className = 'subbox';
+    wBox.innerHTML =
+      '<div class="ctitle"><span>Googleカレンダー書込設定（v42）</span></div>'+
+      '<div><label class="lbl">新規作成時の既定書込先カレンダー</label><select id="v42WriteCalSel" class="sel"></select></div>'+
+      '<div id="v42UnsyncedStat" style="font-size:10px;font-weight:700;"></div>'+
+      '<button type="button" id="bV42PushUnsynced" class="btn btn-p btn-xs">'+ic('upload','xs')+'未送信の予定をGoogleへ一括送信</button>';
+    gRow.parentNode.insertBefore(wBox, gRow);
+  }
+}
+
+/* Wrap Lifecycle Hooks BEFORE DOMContentLoaded fires WP.init */
+var origBuildSidebarV41 = WP.buildSidebar;
+WP.buildSidebar = function(){
+  ensureV42Defaults();
+  origBuildSidebarV41();
+  injectV42Controls();
+};
+
+var origRenderPreviewsV41 = WP.renderPreviews;
+WP.renderPreviews = function(){
+  origRenderPreviewsV41();
+  renderDateFmtPreview();
+};
+
+var origSyncUIV41 = WP.syncUI;
+WP.syncUI = function(){
+  origSyncUIV41();
+  if(WP.S && WP.S.v && $('v42DowCustBox')){
+    $('v42DowCustBox').style.display = (WP.S.v.dowFmt === 'custom') ? 'block' : 'none';
+  }
+  WP.updateUnsyncedUi();
+};
+
+/* Post-init Bindings (Runs After v39/v40/v41 Handlers) */
+document.addEventListener('DOMContentLoaded', function(){
+  ensureV42Defaults();
+
+  if($('v42WriteCalSel')){
+    $('v42WriteCalSel').onchange = function(e){
+      WP.S.gas.writeCalId = e.target.value;
+      WP.save(true);
+      WP.toast('新規作成時の書込先カレンダーを変更しました');
+    };
+  }
+  if($('bV42PushUnsynced')) $('bV42PushUnsynced').onclick = WP.pushAllUnsyncedToGas;
+
+  /* 1. Wrap Modal Save -> Auto-Push to Google Calendar */
+  if($('eSav')){
+    var origSavV41 = $('eSav').onclick;
+    $('eSav').onclick = function(e){
+      var prevLen = WP.S.evs.length;
+      var targetId = $('eId').value;
+      var prevEv = targetId ? WP.S.evs.find(function(x){ return x.id === targetId; }) : null;
+      var prevCalId = prevEv ? prevEv.calendarId : null;
+      origSavV41.call(this, e);
+      var savedEv = targetId
+        ? WP.S.evs.find(function(x){ return x.id === targetId; })
+        : (WP.S.evs.length > prevLen ? WP.S.evs[WP.S.evs.length - 1] : null);
+      if(savedEv) WP.pushEventToGas(savedEv, prevCalId, false);
+    };
+  }
+
+  /* 2. Wrap Modal Delete -> Auto-Delete from Google Calendar */
+  if($('eDel')){
+    var origDel = $('eDel').onclick;
+    $('eDel').onclick = function(e){
+      var target = WP.S.evs.find(function(x){ return x.id === $('eId').value; });
+      origDel.call(this, e);
+      if(target && target.gcalId) WP.deleteEventFromGas(target);
+      WP.updateUnsyncedUi();
+    };
+  }
+
+  /* 3. Wrap Modal Duplicate -> Clear gcalId on Copy & Push as New Event */
+  if($('eDup')){
+    var origDup = $('eDup').onclick;
+    $('eDup').onclick = function(e){
+      var prevLen = WP.S.evs.length;
+      origDup.call(this, e);
+      if(WP.S.evs.length > prevLen){
+        var nw = WP.S.evs[WP.S.evs.length - 1];
+        delete nw.gcalId;
+        WP.save(true);
+        WP.pushEventToGas(nw, null, false);
+      }
+    };
+  }
+
+  /* 4. Wrap Quick Transit Parse -> Auto-Push to Google Calendar */
+  if($('bParseGo')){
+    var origParseGo = $('bParseGo').onclick;
+    $('bParseGo').onclick = function(e){
+      var prevLen = WP.S.evs.length;
+      origParseGo.call(this, e);
+      if(WP.S.evs.length > prevLen){
+        var nw = WP.S.evs[WP.S.evs.length - 1];
+        if(WP.S.gas && WP.S.gas.writeCalId && WP.S.cals.some(function(c){ return c.id===WP.S.gas.writeCalId; })){
+          nw.cal = WP.S.gas.writeCalId;
+        }
+        WP.pushEventToGas(nw, null, false);
+      }
+    };
+  }
+
+  /* 5. Wrap Floating Bar Actions (del / dup / rev / star) */
+  if($('fbar')){
+    var origFbar = $('fbar').onclick;
+    $('fbar').onclick = function(e){
+      var actEl = e.target.closest('[data-fb]');
+      var act = actEl ? actEl.dataset.fb : '';
+      var target = WP.S.evs.find(function(x){ return x.id === WP.selEvId; });
+      var prevLen = WP.S.evs.length;
+      origFbar.call(this, e);
+      if(act === 'del' && target && target.gcalId){
+        WP.deleteEventFromGas(target);
+        WP.updateUnsyncedUi();
+      } else if((act === 'dup' || act === 'rev') && WP.S.evs.length > prevLen){
+        var nw = WP.S.evs[WP.S.evs.length - 1];
+        delete nw.gcalId;
+        WP.save(true);
+        WP.pushEventToGas(nw, null, false);
+      } else if(act === 'star' && target && target.gcalId){
+        WP.pushEventToGas(target, target.calendarId, true);
+      }
+    };
+  }
+
+  /* 6. Wrap Bulk Delete -> Delete Synced Events from Google Calendar */
+  if($('bmDel')){
+    var origBmDel = $('bmDel').onclick;
+    $('bmDel').onclick = function(e){
+      var toDel = WP.S.evs.filter(function(ev){ return WP.bulkSel.has(ev.id) && ev.gcalId; });
+      var prevLen = WP.S.evs.length;
+      origBmDel.call(this, e);
+      if(WP.S.evs.length < prevLen && toDel.length){
+        toDel.forEach(function(ev){ WP.deleteEventFromGas(ev); });
+      }
+      WP.updateUnsyncedUi();
+    };
+  }
+
+  WP.syncUI();
+  renderDateFmtPreview();
+  WP.renderAll();
+});
+})();
+</script>

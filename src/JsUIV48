@@ -1,0 +1,111 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $ = WP.$;
+
+function ensureV48Defaults(){
+  if(!WP.S || !WP.S.v) return;
+  var v = WP.S.v;
+  if(v.wkC === undefined || isNaN(Number(v.wkC))) v.wkC = 1;
+  if(v.wkSplit === undefined) v.wkSplit = false;
+  if(v.satC === undefined) v.satC = 1.5;
+  if(v.sunC === undefined) v.sunC = 1.5;
+}
+
+function updateWkCReadouts(){
+  if(!WP.S || !WP.S.v) return;
+  var v = WP.S.v;
+  var fmtPct = function(val){
+    var n = Number(val) || 1;
+    return Math.round(n * 100) + '% (' + n.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1') + '倍)';
+  };
+  if($('v48WkVal')) $('v48WkVal').textContent = fmtPct(v.wkC);
+  if($('v48SatVal')) $('v48SatVal').textContent = fmtPct(v.satC);
+  if($('v48SunVal')) $('v48SunVal').textContent = fmtPct(v.sunC);
+  if($('v48WkCommonBox')) $('v48WkCommonBox').style.display = v.wkSplit ? 'none' : 'block';
+  if($('v48WkSplitBox')) $('v48WkSplitBox').style.display = v.wkSplit ? 'flex' : 'none';
+  if($('v48WkSplitGrid')) $('v48WkSplitGrid').style.display = v.wkSplit ? 'grid' : 'none';
+}
+
+/* Hook buildSidebar to Upgrade Weekend Width Controls */
+var origBuildSidebarV47 = WP.buildSidebar;
+WP.buildSidebar = function(){
+  ensureV48Defaults();
+  origBuildSidebarV47();
+
+  var wkSel = document.querySelector('#p-disp select[data-b="v.wkC"]');
+  if(wkSel){
+    var colDiv = wkSel.parentElement;
+    var lbl = colDiv ? colDiv.querySelector('.lbl') : null;
+    if(lbl) lbl.textContent = '土日列幅比率（圧縮 / ワイド）';
+
+    wkSel.innerHTML = [
+      ['0.55', '55%（狭く）'],
+      ['0.75', '75%（やや狭く）'],
+      ['1', '100%（標準・均等）'],
+      ['1.25', '125%（やや広く）'],
+      ['1.5', '150%（1.5倍・広く）'],
+      ['1.75', '175%（1.75倍）'],
+      ['2', '200%（2倍・ワイド）'],
+      ['2.5', '250%（2.5倍・超ワイド）']
+    ].map(function(o){ return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('');
+
+    var g2Row = colDiv ? colDiv.parentElement : null;
+    if(g2Row && g2Row.parentNode && !$('v48WkBox')){
+      var box = document.createElement('div');
+      box.id = 'v48WkBox';
+      box.className = 'subbox';
+      box.innerHTML =
+        '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-xs" data-wk-preset="1">標準 100%</button>' +
+          '<button type="button" class="btn btn-xs" data-wk-preset="1.5">土日 1.5倍</button>' +
+          '<button type="button" class="btn btn-xs" data-wk-preset="2">土日 2倍</button>' +
+          '<button type="button" class="btn btn-xs" data-wk-preset="0.75">圧縮 75%</button>' +
+        '</div>' +
+        '<div id="v48WkCommonBox">' +
+          '<div class="rng-h"><span>土日幅の微調整</span><span class="rng-v" id="v48WkVal">100%</span></div>' +
+          '<input type="range" min="0.5" max="3" step="0.05" data-b="v.wkC" data-ty="f">' +
+        '</div>' +
+        '<label class="sw-r"><span>土曜・日曜を別々の幅にする</span><span class="sw"><input type="checkbox" data-b="v.wkSplit"><i></i></span></label>' +
+        '<div id="v48WkSplitGrid" class="g2" style="display:none;">' +
+          '<div>' +
+            '<div class="rng-h"><span>土曜幅</span><span class="rng-v" id="v48SatVal">150%</span></div>' +
+            '<input type="range" min="0.5" max="3" step="0.05" data-b="v.satC" data-ty="f">' +
+          '</div>' +
+          '<div>' +
+            '<div class="rng-h"><span>日曜幅</span><span class="rng-v" id="v48SunVal">150%</span></div>' +
+            '<input type="range" min="0.5" max="3" step="0.05" data-b="v.sunC" data-ty="f">' +
+          '</div>' +
+        '</div>';
+      g2Row.parentNode.insertBefore(box, g2Row.nextSibling);
+    }
+  }
+};
+
+var origSyncUIV46 = WP.syncUI;
+WP.syncUI = function(){
+  ensureV48Defaults();
+  origSyncUIV46();
+  updateWkCReadouts();
+};
+
+document.addEventListener('DOMContentLoaded', function(){
+  ensureV48Defaults();
+  var box = $('v48WkBox');
+  if(box){
+    box.addEventListener('click', function(e){
+      var btn = e.target.closest('[data-wk-preset]');
+      if(!btn) return;
+      var val = parseFloat(btn.dataset.wkPreset) || 1;
+      WP.S.v.wkSplit = false;
+      WP.S.v.wkC = val;
+      WP.syncUI();
+      WP.save();
+      WP.renderSheet();
+    });
+  }
+  WP.syncUI();
+});
+})();
+</script>

@@ -1,0 +1,200 @@
+<script>
+window.__wpStart = 'V50WeekendWidth';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function sanitizeNum(val, fallback){
+  var n = Number(val);
+  return (!isFinite(n) || n < 0.2 || n > 5) ? fallback : n;
+}
+
+function ensureV50Defaults(){
+  if(!WP.S || !WP.S.v) return;
+  var v = WP.S.v;
+  v.wkC = sanitizeNum(v.wkC, 1);
+  v.wkSplit = !!v.wkSplit;
+  v.satC = sanitizeNum(v.satC, 1.5);
+  v.sunC = sanitizeNum(v.sunC, 1.5);
+}
+
+/* 1. Day-of-Week Width Weight (0=Sun .. 6=Sat) */
+WP.getDayColWeight = function(dow){
+  var v = (WP.S && WP.S.v) || {};
+  if(v.wkSplit){
+    if(dow === 6) return sanitizeNum(v.satC, 1.5);
+    if(dow === 0) return sanitizeNum(v.sunC, 1.5);
+    return 1;
+  }
+  if(dow === 0 || dow === 6){
+    return sanitizeNum(v.wkC, 1);
+  }
+  return 1;
+};
+
+/* 2. TimeGrid & Hybrid View */
+var origRTimeGrid = WP.rTimeGrid;
+if(typeof origRTimeGrid === 'function'){
+  WP.rTimeGrid = function(ds, evs, term){
+    var html = origRTimeGrid(ds, evs, term);
+    var v = (WP.S && WP.S.v) || {};
+    var weekTerms = WP.getTermsInDates ? WP.getTermsInDates(ds) : [];
+    var primaryTerm = weekTerms[0] || term;
+    var hasAxL = (v.axPos === 'left' || v.axPos === 'both');
+    var hasAxR = (v.axPos === 'right' || v.axPos === 'both');
+    var hasLane = (v.tt === 'overlay' && v.hybLane && primaryTerm && primaryTerm.periods && primaryTerm.periods.length);
+    var laneL = hasLane && v.hybLanePos === 'left';
+    var laneR = hasLane && v.hybLanePos === 'right';
+    var lw = (Number(v.hybLaneW) || 54) + 'px';
+
+    var cols = [];
+    if(hasAxL) cols.push('42px');
+    if(laneL) cols.push(lw);
+    for(var i = 0; i < ds.length; i++){
+      cols.push(WP.getDayColWeight(ds[i].getDay()) + 'fr');
+    }
+    if(laneR) cols.push(lw);
+    if(hasAxR) cols.push('42px');
+
+    return html.replace(/(<div class="cg" style="--cols:)[^;"]+(;")/, '$1' + cols.join(' ') + '$2');
+  };
+}
+
+/* 3. Month View */
+var origRMonth = WP.rMonth;
+if(typeof origRMonth === 'function'){
+  WP.rMonth = function(evs){
+    var html = origRMonth(evs);
+    var ws = +(WP.S && WP.S.v && WP.S.v.ws) || 0;
+    var cf = [];
+    for(var i = 0; i < 7; i++){
+      cf.push(WP.getDayColWeight((ws + i) % 7) + 'fr');
+    }
+    return html.replace(/(<div class="mg" style="grid-template-columns:)[^;"]+(;")/, '$1' + cf.join(' ') + '$2');
+  };
+}
+
+/* 4. Period Timetable Grid (コマ表) */
+var origRTTGrid = WP.rTTGrid;
+if(typeof origRTTGrid === 'function'){
+  WP.rTTGrid = function(ds, evs, term){
+    var html = origRTTGrid(ds, evs, term);
+    if(!Array.isArray(ds) || !ds.length) return html;
+    var weights = [], totalW = 0;
+    for(var i = 0; i < ds.length; i++){
+      var w = WP.getDayColWeight(ds[i].getDay());
+      weights.push(w);
+      totalW += w;
+    }
+    if(!totalW) totalW = ds.length;
+    var colgroup = '<colgroup><col style="width:68px;">';
+    for(var j = 0; j < weights.length; j++){
+      colgroup += '<col style="width:calc((100% - 68px) * ' + (weights[j] / totalW).toFixed(6) + ');">';
+    }
+    colgroup += '</colgroup>';
+    return html.replace(/(<table class="ttt"[^>]*>)/, '$1' + colgroup);
+  };
+}
+
+/* 5. Sidebar UI Controls */
+function updateWkReadouts(){
+  if(!WP.S || !WP.S.v) return;
+  var v = WP.S.v;
+  var fmtPct = function(val){
+    var n = sanitizeNum(val, 1);
+    return Math.round(n * 100) + '% (' + n.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1') + '倍)';
+  };
+  var wVal = WP.$('v50WkVal'), sVal = WP.$('v50SatVal'), uVal = WP.$('v50SunVal');
+  var cBox = WP.$('v50WkCommonBox'), sGrid = WP.$('v50WkSplitGrid');
+  if(wVal) wVal.textContent = fmtPct(v.wkC);
+  if(sVal) sVal.textContent = fmtPct(v.satC);
+  if(uVal) uVal.textContent = fmtPct(v.sunC);
+  if(cBox) cBox.style.display = v.wkSplit ? 'none' : 'block';
+  if(sGrid) sGrid.style.display = v.wkSplit ? 'grid' : 'none';
+}
+
+var origBuildSidebar = WP.buildSidebar;
+if(typeof origBuildSidebar === 'function'){
+  WP.buildSidebar = function(){
+    ensureV50Defaults();
+    origBuildSidebar();
+
+    var wkSel = document.querySelector('#p-disp select[data-b="v.wkC"]');
+    if(wkSel){
+      var colDiv = wkSel.parentElement;
+      var lbl = colDiv ? colDiv.querySelector('.lbl') : null;
+      if(lbl) lbl.textContent = '土日列幅比率（圧縮 / ワイド）';
+
+      wkSel.innerHTML = [
+        ['0.55', '55%（狭く）'],
+        ['0.75', '75%（やや狭く）'],
+        ['1', '100%（標準・均等）'],
+        ['1.25', '125%（やや広く）'],
+        ['1.5', '150%（1.5倍・広く）'],
+        ['1.75', '175%（1.75倍）'],
+        ['2', '200%（2倍・ワイド）'],
+        ['2.5', '250%（2.5倍・超ワイド）']
+      ].map(function(o){ return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('');
+
+      var g2Row = colDiv ? colDiv.parentElement : null;
+      if(g2Row && g2Row.parentNode && !WP.$('v50WkBox')){
+        var box = document.createElement('div');
+        box.id = 'v50WkBox';
+        box.className = 'subbox';
+        box.innerHTML =
+          '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-xs" data-wk-preset="1">標準 100%</button>' +
+            '<button type="button" class="btn btn-xs" data-wk-preset="1.5">土日 1.5倍</button>' +
+            '<button type="button" class="btn btn-xs" data-wk-preset="2">土日 2倍</button>' +
+            '<button type="button" class="btn btn-xs" data-wk-preset="0.75">圧縮 75%</button>' +
+          '</div>' +
+          '<div id="v50WkCommonBox">' +
+            '<div class="rng-h"><span>土日幅の微調整</span><span class="rng-v" id="v50WkVal">100%</span></div>' +
+            '<input type="range" min="0.5" max="3" step="0.05" data-b="v.wkC" data-ty="f">' +
+          '</div>' +
+          '<label class="sw-r"><span>土曜・日曜を別々の幅にする</span><span class="sw"><input type="checkbox" data-b="v.wkSplit"><i></i></span></label>' +
+          '<div id="v50WkSplitGrid" class="g2" style="display:none;">' +
+            '<div>' +
+              '<div class="rng-h"><span>土曜幅</span><span class="rng-v" id="v50SatVal">150%</span></div>' +
+              '<input type="range" min="0.5" max="3" step="0.05" data-b="v.satC" data-ty="f">' +
+            '</div>' +
+            '<div>' +
+              '<div class="rng-h"><span>日曜幅</span><span class="rng-v" id="v50SunVal">150%</span></div>' +
+              '<input type="range" min="0.5" max="3" step="0.05" data-b="v.sunC" data-ty="f">' +
+            '</div>' +
+          '</div>';
+        g2Row.parentNode.insertBefore(box, g2Row.nextSibling);
+      }
+    }
+  };
+}
+
+var origSyncUI = WP.syncUI;
+if(typeof origSyncUI === 'function'){
+  WP.syncUI = function(){
+    ensureV50Defaults();
+    origSyncUI();
+    updateWkReadouts();
+  };
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  ensureV50Defaults();
+  var box = WP.$('v50WkBox');
+  if(box){
+    box.addEventListener('click', function(e){
+      var btn = e.target.closest('[data-wk-preset]');
+      if(!btn) return;
+      var val = parseFloat(btn.dataset.wkPreset) || 1;
+      WP.S.v.wkSplit = false;
+      WP.S.v.wkC = val;
+      WP.syncUI();
+      WP.save();
+      WP.renderSheet();
+    });
+  }
+  WP.syncUI();
+});
+})();
+window.__wpDone = 'V50WeekendWidth';
+</script>

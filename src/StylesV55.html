@@ -1,0 +1,45 @@
+<style id="wp-v55-style">
+/* v55 Responsive Sidebar Collapse (Desktop / iPad Landscape & Portrait Drawer) */
+.sb {
+  transition: width 0.2s ease, transform 0.2s ease, opacity 0.16s ease;
+  overflow: hidden;
+}
+
+@media (min-width: 901px) {
+  .sb.closed {
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    border-right: none !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .dbd {
+    display: none !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .sb {
+    position: fixed !important;
+    left: 0;
+    top: var(--tb-h, 48px) !important;
+    bottom: 0;
+    height: calc(100dvh - var(--tb-h, 48px)) !important;
+    z-index: 50;
+    transform: translateX(-105%);
+    box-shadow: 6px 0 24px rgba(15, 23, 42, 0.16);
+  }
+  .sb.open {
+    transform: translateX(0);
+  }
+  .dbd.on {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    top: var(--tb-h, 48px);
+    background: rgba(15, 23, 42, 0.35);
+    z-index: 48;
+  }
+}
+</style>

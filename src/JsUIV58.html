@@ -1,0 +1,548 @@
+<script>
+window.__wpStart = 'JsUIV58';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(id){
+  return document.getElementById(id);
+}
+
+var lastSelectedEvId = '';
+
+function v58Sw(lbl, key){
+  return '<label class="sw-r"><span>' + lbl + '</span><span class="sw"><input type="checkbox" data-v58="' + key + '"><i></i></span></label>';
+}
+function v58Sel(lbl, key, opts){
+  var oHtml = opts.map(function(o){
+    return '<option value="' + o[0] + '">' + o[1] + '</option>';
+  }).join('');
+  return '<div><label class="lbl">' + lbl + '</label><select class="sel" data-v58="' + key + '">' + oHtml + '</select></div>';
+}
+function v58Rng(lbl, key, mn, mx, st, unit, ty){
+  return '<div><div class="rng-h"><span>' + lbl + '</span><span class="rng-v" data-v58-val="' + key + '" data-u="' + (unit || '') + '"></span></div>' +
+    '<input type="range" min="' + mn + '" max="' + mx + '" step="' + st + '" data-v58="' + key + '" data-ty="' + (ty || 'f') + '"></div>';
+}
+
+/* ===== Live Previews Inside Sidebar ===== */
+function renderV58Previews(){
+  if(!WP.S || !WP.S.v || typeof WP.applyV58ShortAndOor !== 'function') return;
+  WP.ensureV58Defaults();
+  var calCol = (WP.S.cals && WP.S.cals[0] && WP.S.cals[0].color) || '#2563eb';
+  var calId = (WP.S.cals && WP.S.cals[0] && WP.S.cals[0].id) || 'c1';
+
+  /* 1. Short Event Preview (30-min event in a compact slot) */
+  var shPrev = getEl('v58ShortPrev');
+  if(shPrev){
+    var shMockState = {
+      v: WP.S.v,
+      d: WP.S.d || { ac: calCol },
+      cals: [{ id: calId, color: calCol, vis: true }],
+      evs: [
+        { id: 'v58_p1', type: 'normal', cal: calId, col: calCol, title: '朝礼・小テスト確認', date: '2026-12-10', s: '09:00', e: '09:20', loc: '302教室', tc: '川口先生' },
+        { id: 'v58_p2', type: 'normal', cal: calId, col: '#059669', title: '通常の講義（90分）', date: '2026-12-10', s: '09:30', e: '11:00', loc: '大講義室' }
+      ]
+    };
+    shPrev.innerHTML =
+      '<div class="v58-prev-lbl"><span>20分イベントの見え方プレビュー</span><span>09:00–11:00</span></div>' +
+      '<div class="v58-prev-grid">' +
+        '<div class="dc" data-dt="2026-12-10" data-sm="540" data-tm="120" style="position:relative;height:76px;width:100%;border:none;">' +
+          '<div class="ev" data-eid="v58_p1" style="position:absolute;top:2px;height:14px;left:2px;right:2px;font-size:10px;border:1px solid rgba(37,99,235,.35);border-left:3px solid ' + calCol + ';background:rgba(37,99,235,.12);border-radius:4px;overflow:hidden;pointer-events:none;">' +
+            '<div class="ev-tm">09:00–09:20</div>' +
+            '<div class="ev-t" style="font-weight:800;">朝礼・小テスト確認</div>' +
+            '<div class="ev-bd"><span class="ev-l">302教室</span><span class="ev-tc">川口先生</span></div>' +
+          '</div>' +
+          '<div class="ev" data-eid="v58_p2" style="position:absolute;top:22px;height:50px;left:2px;right:2px;font-size:10px;padding:2px 4px;border:1px solid rgba(5,150,105,.35);border-left:3px solid #059669;background:rgba(5,150,105,.12);border-radius:4px;overflow:hidden;pointer-events:none;">' +
+            '<div class="ev-tm">09:30–11:00</div>' +
+            '<div class="ev-t" style="font-weight:800;">通常の講義（90分）</div>' +
+            '<div class="ev-bd"><span class="ev-l">大講義室</span></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    WP.applyV58ShortAndOor(shPrev, shMockState, false);
+  }
+
+  /* 2. Clipped & Out-of-Range Preview */
+  var clPrev = getEl('v58ClipPrev');
+  if(clPrev){
+    var clMockState = {
+      v: WP.S.v,
+      d: WP.S.d || { ac: calCol },
+      cals: [{ id: calId, color: calCol, vis: true }],
+      evs: [
+        { id: 'v58_c0', type: 'normal', cal: calId, col: '#d97706', title: '早朝ランニング', date: '2026-12-10', s: '06:00', e: '07:00' },
+        { id: 'v58_c1', type: 'normal', cal: calId, col: calCol, title: '午前ミーティング（上端はみ出し）', date: '2026-12-10', s: '07:15', e: '09:30' },
+        { id: 'v58_c2', type: 'normal', cal: calId, col: '#7c3aed', title: '夜間ゼミ（下端はみ出し）', date: '2026-12-10', s: '19:00', e: '22:30' }
+      ]
+    };
+    clPrev.innerHTML =
+      '<div class="v58-prev-lbl"><span>時間軸 08:00〜20:00 に対するはみ出し表示</span><span>実時刻明記</span></div>' +
+      '<div class="v58-prev-grid" style="height:86px;">' +
+        '<div class="dc" data-dt="2026-12-10" data-sm="480" data-tm="720" style="position:relative;height:86px;width:100%;border:none;">' +
+          '<div class="ev" data-eid="v58_c1" style="position:absolute;top:0;height:36px;left:2px;right:2px;font-size:9.5px;padding:2px 4px;border:1px solid rgba(37,99,235,.38);border-left:3px solid ' + calCol + ';background:rgba(37,99,235,.12);border-radius:4px;overflow:hidden;pointer-events:none;">' +
+            '<div class="ev-tm">07:15–09:30</div>' +
+            '<div class="ev-t" style="font-weight:800;">午前ミーティング</div>' +
+          '</div>' +
+          '<div class="ev" data-eid="v58_c2" style="position:absolute;bottom:0;height:34px;left:2px;right:2px;font-size:9.5px;padding:2px 4px;border:1px solid rgba(124,58,237,.38);border-left:3px solid #7c3aed;background:rgba(124,58,237,.12);border-radius:4px;overflow:hidden;pointer-events:none;">' +
+            '<div class="ev-tm">19:00–22:30</div>' +
+            '<div class="ev-t" style="font-weight:800;">夜間ゼミ</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    WP.applyV58ShortAndOor(clPrev, clMockState, false);
+  }
+}
+
+function syncV58Controls(){
+  if(!WP.S || !WP.S.v) return;
+  WP.ensureV58Defaults();
+  var v = WP.S.v;
+
+  document.querySelectorAll('[data-v58]').forEach(function(el){
+    var k = el.dataset.v58;
+    var val = v[k];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  });
+
+  document.querySelectorAll('[data-v58-val]').forEach(function(el){
+    var k = el.dataset.v58Val;
+    var val = v[k];
+    if(val === undefined) return;
+    var s = (typeof val === 'number' && !Number.isInteger(val))
+      ? val.toFixed(2).replace(/0$/, '').replace(/\.0$/, '')
+      : String(val);
+    el.textContent = s + (el.dataset.u || '');
+  });
+
+  var show = function(id, on){ var e = getEl(id); if(e) e.style.display = on ? '' : 'none'; };
+  show('v58OneLineOpts', !!v.shOneLine);
+  show('v58ShrinkOpts',  !!v.shAutoShrink);
+  show('v58ExpandOpts',  v.shMode === 'smart' || v.shMode === 'expand');
+  show('v58LaneOpts',    v.oorMode === 'lane');
+  show('v58OorFmtOpts',  v.oorMode !== 'hide');
+
+  renderV58Previews();
+}
+
+/* ===== Inject Sidebar Sections into "表示・時間割" (#p-disp) ===== */
+function injectV58SidebarPanels(){
+  var pDisp = getEl('p-disp');
+  if(!pDisp) return;
+  WP.ensureV58Defaults();
+
+  /* Section 1: Short Event Optimization */
+  if(!getEl('v58ShortSec')){
+    var sec1 = document.createElement('details');
+    sec1.id = 'v58ShortSec';
+    sec1.className = 'sec';
+    sec1.innerHTML =
+      '<summary><span class="sum-lbl">' +
+        (typeof WP.uiIco === 'function' ? WP.uiIco('sliders', 'sm') : '') +
+        '<span>短時間イベントの拡張・1行詰め・余白調整（v58）</span>' +
+      '</span></summary>' +
+      '<div class="sec-in">' +
+        '<div id="v58ShortPrev" class="v58-prev-box"></div>' +
+        v58Sel('短時間イベントの最適化モード', 'shMode', [
+          ['smart',   'スマート最適化（1行/縮小＋必要時自動拡張・推奨）'],
+          ['expand',  '自動拡張優先（文字サイズ維持で高さを広げる）'],
+          ['compact', '1行詰め・文字縮小優先（高さを変えない）'],
+          ['manual',  '手動設定した予定のみ適用'],
+          ['off',     'オフ（従来どおり）']
+        ]) +
+        '<div class="g2">' +
+          v58Rng('短時間とみなす長さ', 'shThresh', 15, 90, 5, '分', 'i') +
+          v58Sel('短時間時の時刻表示', 'shTimeMode', [
+            ['start-only', '開始時刻のみ（09:00）'],
+            ['start-dur',  '開始＋所要分（09:00 (30m)）'],
+            ['keep',       '通常どおり（開始–終了）'],
+            ['hide',       '時刻を非表示（タイトル優先）']
+          ]) +
+        '</div>' +
+        v58Sw('文字が枠からはみ出す予定にも自動適用', 'shDetectOvf') +
+
+        '<div class="subbox">' +
+          '<div class="ctitle"><span>1行詰め＆詳細表示</span></div>' +
+          v58Sw('時刻・タイトルを1行に詰めて横並びにする', 'shOneLine') +
+          '<div id="v58OneLineOpts">' +
+            v58Sel('1行詰め時の場所・教員・メモ', 'shOneLineSub', [
+              ['loc',   '場所だけ横に添える'],
+              ['loctc', '場所＋教員を横に添える'],
+              ['hide',  '非表示（時刻とタイトルのみ）'],
+              ['all',   'すべて横並びに含める']
+            ]) +
+            v58Sw('1行に収まらない末尾を「…」で省略', 'shEllipsis') +
+          '</div>' +
+        '</div>' +
+
+        '<div class="subbox">' +
+          '<div class="ctitle"><span>短時間イベントの文字サイズ・余白・行間</span></div>' +
+          v58Rng('短時間イベントの文字サイズ倍率', 'shFontScale', 60, 115, 2, '%', 'i') +
+          v58Sw('はみ出し時に文字を段階的に自動縮小', 'shAutoShrink') +
+          '<div id="v58ShrinkOpts">' +
+            v58Rng('自動縮小の最小文字倍率', 'shMinFontScale', 55, 95, 2, '%', 'i') +
+          '</div>' +
+          '<div class="g2">' +
+            v58Rng('内側 上下余白', 'shPadY', 0, 5, 0.5, 'px', 'f') +
+            v58Rng('内側 左右余白', 'shPadX', 1, 8, 0.5, 'px', 'f') +
+          '</div>' +
+          v58Rng('短時間イベントの行間', 'shLineH', 0.9, 1.3, 0.02, '', 'f') +
+        '</div>' +
+
+        '<div class="subbox" id="v58ExpandOpts">' +
+          '<div class="ctitle"><span>自動・手動の高さ拡張</span></div>' +
+          '<div class="g2">' +
+            v58Rng('最小高さ（0=無効）', 'shMinH', 0, 56, 2, 'px', 'i') +
+            v58Rng('自動拡張の上限高さ', 'shMaxExpandH', 32, 140, 4, 'px', 'i') +
+          '</div>' +
+          v58Sw('収まらない場合に自動で高さを広げる', 'shAutoExpand') +
+          v58Sw('拡張時に前面フロート＆影で視認性を確保', 'shExpandFloat') +
+          '<div style="font-size:9.5px;color:#64748b;line-height:1.35;">予定をタップした際のフローティングバー（↕+ / ↕- / 1行 / 自動）や編集モーダルから、予定ごとの手動高さ・1行切替もできます。</div>' +
+        '</div>' +
+
+        '<div class="g2">' +
+          '<button type="button" id="bV58ShRst" class="btn btn-xs">設定を標準に戻す</button>' +
+          '<button type="button" id="bV58ClrOv" class="btn btn-xs">全予定の個別高さを解除</button>' +
+        '</div>' +
+      '</div>';
+    pDisp.appendChild(sec1);
+  }
+
+  /* Section 2: Out-of-Range & Clipped Event Options */
+  if(!getEl('v58OorSec')){
+    var sec2 = document.createElement('details');
+    sec2.id = 'v58OorSec';
+    sec2.className = 'sec';
+    sec2.innerHTML =
+      '<summary><span class="sum-lbl">' +
+        (typeof WP.uiIco === 'function' ? WP.uiIco('clock', 'sm') : '') +
+        '<span>時間外・上下はみ出し予定の表示オプション（v58）</span>' +
+      '</span></summary>' +
+      '<div class="sec-in">' +
+        '<div id="v58ClipPrev" class="v58-prev-box"></div>' +
+
+        '<div class="subbox">' +
+          '<div class="ctitle"><span>時間軸の上下にはみ出す予定（部分クリップ）</span></div>' +
+          v58Sel('はみ出し側の実時刻の明記方法', 'clipShowTime', [
+            ['badge',  '▲ 06:30〜 / 〜22:30 ▼ バッジを明記（推奨）'],
+            ['inline', '時刻テキスト内に矢印付きで明記（▲06:30–09:30）'],
+            ['both',   'バッジ＋時刻テキストの両方に明記'],
+            ['off',    '特別な明記をしない']
+          ]) +
+          v58Sel('はみ出し端（切断面）のデザイン', 'clipEdgeStyle', [
+            ['dashed', '破線カット＆フラット端（推奨）'],
+            ['saw',    '二重線＋内側シャドウ'],
+            ['bar',    '赤い強調ライン'],
+            ['none',   '通常枠のまま']
+          ]) +
+          v58Sw('予定の時刻表示OFF時でも、はみ出し実時刻だけは必ず明記', 'clipForceTime') +
+        '</div>' +
+
+        '<div class="subbox">' +
+          '<div class="ctitle"><span>完全に時間軸外の予定（早朝・深夜）</span></div>' +
+          v58Sel('時間外予定の表示方式', 'oorMode', [
+            ['lane',       '時間外専用レーンに表示（標準・拡張）'],
+            ['pin-edge',   '時間軸の上端・下端にコンパクトピン留め'],
+            ['badge-only', '上端・下端に件数要約バッジのみ表示'],
+            ['hide',       '時間外の予定を非表示にする']
+          ]) +
+          '<div id="v58OorFmtOpts">' +
+            v58Sel('時間外予定の時刻表記', 'oorTimeFmt', [
+              ['arrow-range', '方向矢印＋開始–終了（▲06:00–07:00）'],
+              ['range',       '開始–終了（06:00–07:00）'],
+              ['start',       '方向矢印＋開始のみ（▲06:00〜）']
+            ]) +
+            '<div id="v58LaneOpts">' +
+              v58Sel('時間外レーンのスタイル', 'oorLaneStyle', [
+                ['tinted',  '淡い強調帯（時間軸と明確に区別）'],
+                ['clean',   '白地クリーン（印刷インク節約）'],
+                ['compact', '超コンパクト（省スペース）']
+              ]) +
+            '</div>' +
+            v58Sw('時間軸からの超過分数を添える（例: -60m / +30m）', 'oorShowOverMin') +
+          '</div>' +
+        '</div>' +
+
+        '<button type="button" id="bV58OorRst" class="btn btn-xs">時間外・はみ出し設定を標準に戻す</button>' +
+      '</div>';
+    pDisp.appendChild(sec2);
+  }
+}
+
+/* ===== Inject Per-Event Short/Height Override Controls into Modal (#evMbg) ===== */
+function injectV58ModalControls(){
+  var normBox = getEl('eNormBox');
+  if(!normBox || getEl('v58EvOvBox')) return;
+  var box = document.createElement('div');
+  box.id = 'v58EvOvBox';
+  box.className = 'subbox';
+  box.innerHTML =
+    '<div class="ctitle"><span>この予定の個別高さ・短時間表示（v58）</span>' +
+      '<button type="button" id="eV58OvClr" class="btn btn-xs">自動に戻す</button>' +
+    '</div>' +
+    '<div class="g2">' +
+      '<div><label class="lbl">個別高さ(px / 0=自動)</label><input type="number" id="eV58H" class="inp" min="0" max="240" step="4" placeholder="0 (自動)"></div>' +
+      '<div><label class="lbl">個別文字倍率(% / 空=継承)</label><input type="number" id="eV58Fs" class="inp" min="50" max="140" step="5" placeholder="継承"></div>' +
+    '</div>' +
+    '<div class="g2">' +
+      '<div><label class="lbl">個別1行詰め</label>' +
+        '<select id="eV58OneLine" class="sel">' +
+          '<option value="">全体設定を継承</option>' +
+          '<option value="on">常に1行に詰める</option>' +
+          '<option value="off">1行詰めを無効にする</option>' +
+        '</select>' +
+      '</div>' +
+      '<div><label class="lbl">個別時刻表示</label>' +
+        '<select id="eV58Tm" class="sel">' +
+          '<option value="">全体設定を継承</option>' +
+          '<option value="start-only">開始時刻のみ</option>' +
+          '<option value="start-dur">開始＋所要分</option>' +
+          '<option value="keep">開始–終了</option>' +
+          '<option value="hide">時刻を非表示</option>' +
+        '</select>' +
+      '</div>' +
+    '</div>';
+  normBox.appendChild(box);
+}
+
+/* ===== Inject Normal-Event Quick Height / One-Line Buttons into Floating Bar (#fbar) ===== */
+function injectV58FloatingBarButtons(){
+  var fbar = getEl('fbar');
+  if(!fbar || getEl('fbV58Wrap')) return;
+  var dupBtn = fbar.querySelector('[data-fb="dup"]');
+
+  var wrap = document.createElement('span');
+  wrap.id = 'fbV58Wrap';
+  wrap.style.display = 'none';
+  wrap.style.alignItems = 'center';
+  wrap.style.gap = '2px';
+  wrap.innerHTML =
+    '<span class="fb-v58-sep"></span>' +
+    '<button type="button" class="fb-btn ic-only" data-fb-v58="h+" title="この予定の枠を拡大 (+8px)"><svg class="ui-ic xs" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button>' +
+    '<button type="button" class="fb-btn ic-only" data-fb-v58="h-" title="この予定の枠を縮小 (-8px)"><svg class="ui-ic xs" viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg></button>' +
+    '<button type="button" class="fb-btn" data-fb-v58="1l" title="1行詰め切替" style="font-size:9px;font-weight:800;padding:0 4px;">1行</button>' +
+    '<button type="button" class="fb-btn ic-only" data-fb-v58="rst" title="個別高さ・1行設定を自動に戻す"><svg class="ui-ic xs" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>';
+
+  if(dupBtn && dupBtn.parentNode === fbar){
+    fbar.insertBefore(wrap, dupBtn);
+  } else {
+    fbar.appendChild(wrap);
+  }
+}
+
+function refreshFloatingBarV58State(evId){
+  var wrap = getEl('fbV58Wrap');
+  if(!wrap || !WP.S || !Array.isArray(WP.S.evs)) return;
+  var ev = WP.S.evs.find(function(x){ return x.id === evId; });
+  if(!ev || ev.type === 'transit' || ev.all){
+    wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = 'inline-flex';
+  var oneBtn = wrap.querySelector('[data-fb-v58="1l"]');
+  if(oneBtn){
+    var isOn = !!(ev.shOv && ev.shOv.oneLine === 'on');
+    oneBtn.classList.toggle('v58-on', isOn);
+  }
+}
+
+function applyV58Change(key, value){
+  if(!WP.S) return;
+  WP.ensureV58Defaults();
+  WP.S.v[key] = value;
+  /* Keep legacy S.v.ot roughly aligned when toggling oorMode */
+  if(key === 'oorMode'){
+    WP.S.v.ot = (value === 'lane') ? 'auto' : 'off';
+  }
+  syncV58Controls();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+/* ===== Hook Lifecycle Methods ===== */
+var origBuildSidebarV58 = WP.buildSidebar;
+if(typeof origBuildSidebarV58 === 'function'){
+  WP.buildSidebar = function(){
+    WP.ensureV58Defaults();
+    var r = origBuildSidebarV58.apply(this, arguments);
+    injectV58SidebarPanels();
+    syncV58Controls();
+    return r;
+  };
+}
+
+var origSyncUIV58 = WP.syncUI;
+if(typeof origSyncUIV58 === 'function'){
+  WP.syncUI = function(){
+    WP.ensureV58Defaults();
+    var r = origSyncUIV58.apply(this, arguments);
+    syncV58Controls();
+    return r;
+  };
+}
+
+var origOpenEvMV58 = WP.openEvM;
+if(typeof origOpenEvMV58 === 'function'){
+  WP.openEvM = function(ev){
+    var r = origOpenEvMV58.apply(this, arguments);
+    injectV58ModalControls();
+    var ov = (ev && ev.shOv && typeof ev.shOv === 'object') ? ev.shOv : {};
+    if(getEl('eV58H'))       getEl('eV58H').value       = ov.h ? String(ov.h) : '';
+    if(getEl('eV58Fs'))      getEl('eV58Fs').value      = ov.fs ? String(ov.fs) : '';
+    if(getEl('eV58OneLine')) getEl('eV58OneLine').value = ov.oneLine || '';
+    if(getEl('eV58Tm'))      getEl('eV58Tm').value      = ov.tm || '';
+    return r;
+  };
+}
+
+/* ===== Delegated Event Listeners ===== */
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v58) return;
+  if(el.type === 'checkbox' || el.tagName === 'SELECT') return;
+  var ty = el.dataset.ty;
+  var val = (ty === 'i') ? parseInt(el.value, 10) : (ty === 'f' ? parseFloat(el.value) : el.value);
+  applyV58Change(el.dataset.v58, val);
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v58) return;
+  var val = (el.type === 'checkbox') ? !!el.checked : el.value;
+  applyV58Change(el.dataset.v58, val);
+});
+
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t) return;
+
+  /* Track Clicked Event for Floating Bar Quick Controls */
+  var evEl = t.closest ? t.closest('#a4 [data-eid]') : null;
+  if(evEl && evEl.dataset && evEl.dataset.eid){
+    lastSelectedEvId = evEl.dataset.eid;
+    setTimeout(function(){ refreshFloatingBarV58State(lastSelectedEvId); }, 10);
+  }
+
+  /* Floating Bar v58 Quick Actions */
+  var fbBtn = t.closest ? t.closest('[data-fb-v58]') : null;
+  if(fbBtn){
+    e.preventDefault();
+    e.stopPropagation();
+    var selEl = document.querySelector('#a4 .ev.sel[data-eid]');
+    var targetId = (selEl && selEl.dataset.eid) || lastSelectedEvId;
+    if(!targetId || !WP.S || !Array.isArray(WP.S.evs)) return;
+    var ev = WP.S.evs.find(function(x){ return x.id === targetId; });
+    if(!ev) return;
+
+    var act = fbBtn.dataset.fbV58;
+    ev.shOv = Object.assign({}, ev.shOv || {});
+    var domEl = document.querySelector('#a4 .ev[data-eid="' + targetId.replace(/"/g, '\\"') + '"]');
+    var curH = (ev.shOv.h && Number(ev.shOv.h) > 0) ? Number(ev.shOv.h) : (domEl ? domEl.offsetHeight : 24);
+
+    if(act === 'h+'){
+      ev.shOv.h = Math.min(240, Math.round(curH + 8));
+      if(typeof WP.toast === 'function') WP.toast('枠の高さを ' + ev.shOv.h + 'px に拡大しました');
+    } else if(act === 'h-'){
+      ev.shOv.h = Math.max(14, Math.round(curH - 8));
+      if(typeof WP.toast === 'function') WP.toast('枠の高さを ' + ev.shOv.h + 'px に縮小しました');
+    } else if(act === '1l'){
+      ev.shOv.oneLine = (ev.shOv.oneLine === 'on') ? 'off' : 'on';
+      if(typeof WP.toast === 'function') WP.toast(ev.shOv.oneLine === 'on' ? '1行詰め ON にしました' : '1行詰め OFF にしました');
+    } else if(act === 'rst'){
+      delete ev.shOv;
+      if(typeof WP.toast === 'function') WP.toast('個別高さ・1行設定を自動に戻しました');
+    }
+    if(typeof WP.save === 'function') WP.save(true);
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    refreshFloatingBarV58State(targetId);
+    return;
+  }
+
+  /* Reset & Clear Buttons */
+  if(t.id === 'bV58ShRst'){
+    WP.ensureV58Defaults();
+    Object.keys(WP.V58_DEFAULTS).forEach(function(k){
+      if(k.indexOf('sh') === 0) WP.S.v[k] = WP.V58_DEFAULTS[k];
+    });
+    syncV58Controls();
+    if(typeof WP.save === 'function') WP.save();
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    if(typeof WP.toast === 'function') WP.toast('短時間イベント設定を標準に戻しました');
+    return;
+  }
+  if(t.id === 'bV58ClrOv'){
+    if(WP.S && Array.isArray(WP.S.evs)){
+      WP.S.evs.forEach(function(ev){ if(ev && ev.shOv) delete ev.shOv; });
+      if(typeof WP.save === 'function') WP.save();
+      if(typeof WP.renderSheet === 'function') WP.renderSheet();
+      if(typeof WP.toast === 'function') WP.toast('全予定の個別高さ・短時間設定を解除しました');
+    }
+    return;
+  }
+  if(t.id === 'bV58OorRst'){
+    WP.ensureV58Defaults();
+    ['clipShowTime', 'clipForceTime', 'clipEdgeStyle', 'oorMode', 'oorTimeFmt', 'oorLaneStyle', 'oorShowOverMin'].forEach(function(k){
+      WP.S.v[k] = WP.V58_DEFAULTS[k];
+    });
+    WP.S.v.ot = 'auto';
+    syncV58Controls();
+    if(typeof WP.save === 'function') WP.save();
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    if(typeof WP.toast === 'function') WP.toast('時間外・はみ出し設定を標準に戻しました');
+    return;
+  }
+  if(t.id === 'eV58OvClr'){
+    if(getEl('eV58H'))       getEl('eV58H').value = '';
+    if(getEl('eV58Fs'))      getEl('eV58Fs').value = '';
+    if(getEl('eV58OneLine')) getEl('eV58OneLine').value = '';
+    if(getEl('eV58Tm'))      getEl('eV58Tm').value = '';
+    return;
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV58Defaults();
+  injectV58SidebarPanels();
+  injectV58ModalControls();
+  injectV58FloatingBarButtons();
+  syncV58Controls();
+
+  var savBtn = getEl('eSav');
+  if(savBtn && !savBtn._v58Bound){
+    savBtn._v58Bound = true;
+    var origSav = savBtn.onclick;
+    savBtn.onclick = function(e){
+      var prevLen = (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.length : 0;
+      var targetId = getEl('eId') ? getEl('eId').value : '';
+      var hRaw  = getEl('eV58H') ? getEl('eV58H').value.trim() : '';
+      var fsRaw = getEl('eV58Fs') ? getEl('eV58Fs').value.trim() : '';
+      var olVal = getEl('eV58OneLine') ? getEl('eV58OneLine').value : '';
+      var tmVal = getEl('eV58Tm') ? getEl('eV58Tm').value : '';
+
+      if(typeof origSav === 'function') origSav.call(this, e);
+
+      if(!WP.S || !Array.isArray(WP.S.evs)) return;
+      var savedEv = targetId
+        ? WP.S.evs.find(function(x){ return x.id === targetId; })
+        : (WP.S.evs.length > prevLen ? WP.S.evs[WP.S.evs.length - 1] : null);
+      if(!savedEv || savedEv.type === 'transit') return;
+
+      var nextOv = {};
+      var hNum = parseInt(hRaw, 10);
+      var fsNum = parseInt(fsRaw, 10);
+      if(isFinite(hNum) && hNum > 0) nextOv.h = Math.max(12, Math.min(240, hNum));
+      if(isFinite(fsNum) && fsNum >= 50) nextOv.fs = Math.max(50, Math.min(140, fsNum));
+      if(olVal) nextOv.oneLine = olVal;
+      if(tmVal) nextOv.tm = tmVal;
+
+      if(Object.keys(nextOv).length) savedEv.shOv = nextOv;
+      else delete savedEv.shOv;
+
+      if(typeof WP.save === 'function') WP.save(true);
+      if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    };
+  }
+});
+})();
+window.__wpDone = 'JsUIV58';
+</script>

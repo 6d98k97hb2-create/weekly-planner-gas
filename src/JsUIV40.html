@@ -1,0 +1,502 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $ = WP.$;
+
+var trOvCache = {};
+function cacheTrOvFromEv(ev){
+  if(!ev) return;
+  if(ev.trOv){
+    trOvCache[ev.id] = ev.trOv;
+    if(ev.gcalId) trOvCache[ev.gcalId] = ev.trOv;
+  } else {
+    delete trOvCache[ev.id];
+    if(ev.gcalId) delete trOvCache[ev.gcalId];
+  }
+}
+
+function ic(name, cls){ return WP.uiIco ? WP.uiIco(name, cls || 'sm') : ''; }
+function sw(lbl, path){
+  return '<label class="sw-r"><span>'+lbl+'</span><span class="sw"><input type="checkbox" data-b="'+path+'"><i></i></span></label>';
+}
+function sel(lbl, path, opts){
+  return '<div><label class="lbl">'+lbl+'</label><select class="sel" data-b="'+path+'">'+
+    opts.map(function(o){ return '<option value="'+o[0]+'">'+o[1]+'</option>'; }).join('')+
+    '</select></div>';
+}
+function rng(lbl, path, mn, mx, st, u, ty){
+  return '<div><div class="rng-h"><span>'+lbl+'</span><span class="rng-v" data-val="'+path+'" data-u="'+(u||'')+'"></span></div><input type="range" min="'+mn+'" max="'+mx+'" step="'+st+'" data-b="'+path+'" data-ty="'+(ty||'f')+'"></div>';
+}
+
+function ensureV40Defaults(){
+  if(!WP.S) return;
+  var v = WP.S.v, d = WP.S.d;
+  if(v.trOmitArrDep === undefined) v.trOmitArrDep = false;
+  if(v.trOmitColon === undefined) v.trOmitColon = false;
+  if(v.trTrimZero === undefined) v.trTrimZero = false;
+  if(v.trLnMode === undefined) v.trLnMode = (v.trLn === false) ? 'none' : 'line';
+  if(v.trPlatSameOmit === undefined) v.trPlatSameOmit = 'off';
+  if(v.trPlatCircled === undefined) v.trPlatCircled = false;
+  if(v.jsonIncApi === undefined) v.jsonIncApi = true;
+
+  /* Separate Transit Block Visual Design Defaults */
+  if(d.trSt === undefined) d.trSt = 'left-accent';
+  if(d.trNodeSt === undefined) d.trNodeSt = 'box';
+  if(d.trBarSt === undefined) d.trBarSt = 'bar';
+  if(d.trHeadSt === undefined) d.trHeadSt = 'dashed';
+  if(d.trFareSt === undefined) d.trFareSt = 'amber';
+  if(d.trColMode === undefined) d.trColMode = 'custom';
+  if(d.trCol === undefined) d.trCol = '#0284c7';
+  if(d.trTxCol === undefined) d.trTxCol = '#0f172a';
+  if(d.trBdSt === undefined) d.trBdSt = '';
+  if(d.trBdW === undefined) d.trBdW = 1;
+  if(d.trRad === undefined) d.trRad = 4;
+  if(d.trShOn === undefined) d.trShOn = true;
+
+  (WP.S.evs || []).forEach(function(ev){ if(ev.trOv) cacheTrOvFromEv(ev); });
+}
+
+function getSampleTransit(ov){
+  return Object.assign({
+    id:'tr_prev', type:'transit', cal:WP.S.cals[0]?WP.S.cals[0].id:'c4',
+    s:'09:18', e:'09:42', dur:24, fare:430,
+    stations:[
+      {name:'中津', arr:'', dep:'09:18', arrP:'', depP:'1番線', exit:''},
+      {name:'大阪梅田', arr:'09:20', dep:'09:25', arrP:'1番線', depP:'4・5番線', exit:''},
+      {name:'石橋阪大前', arr:'09:42', dep:'', arrP:'1番線', depP:'', exit:'西口'}
+    ],
+    legs:[
+      {ln:'OsakaMetro御堂筋線 天王寺行', col:'#E5171F', c:'M', s:'circle-fill', w:false, fare:190},
+      {ln:'阪急神戸本線急行 新開地行', col:'#0068B7', c:'HK', s:'hankyu', w:false, fare:240}
+    ],
+    fareBreakdown:[
+      {from:'中津', to:'梅田', fare:190},
+      {from:'大阪梅田', to:'石橋阪大前', fare:240}
+    ]
+  }, ov || {});
+}
+
+function renderTrPreviews(){
+  if(!WP.renderTransitCard) return;
+  var html = WP.renderTransitCard(getSampleTransit(), '');
+  if($('trLivePrev')) $('trLivePrev').innerHTML = html;
+  if($('trDesignLiveBox')) $('trDesignLiveBox').innerHTML = '<div style="width:100%;pointer-events:none;">'+html+'</div>';
+}
+
+function renderTrStyleGrid(){
+  var sg = $('trStGrid');
+  if(!sg || !WP.TR_CARD_STYLES) return;
+  sg.innerHTML = '';
+  WP.TR_CARD_STYLES.forEach(function(cs){
+    var el = document.createElement('div');
+    el.className = 'st-chip' + (WP.S.d.trSt === cs[0] ? ' on' : '');
+    el.textContent = cs[1];
+    el.onclick = function(){ WP.S.d.trSt = cs[0]; WP.save(); WP.renderAll(); };
+    sg.appendChild(el);
+  });
+}
+
+/* Read Current Transit Stations/Legs from Modal DOM for Accurate Live Preview */
+function readModalTransitPreviewEv(){
+  var sts = [], legs = [];
+  document.querySelectorAll('#eStList [data-ms]').forEach(function(el){
+    var i = +el.dataset.ms; if(!sts[i]) sts[i] = {name:'',arr:'',dep:'',arrP:'',depP:'',exit:''};
+    sts[i][el.dataset.f] = el.value;
+  });
+  document.querySelectorAll('#eStList [data-ml]').forEach(function(el){
+    var i = +el.dataset.ml; if(!legs[i]) legs[i] = {ln:'',c:'',fare:0,col:'#0284c7',s:'line-only',w:false};
+    var f = el.dataset.f;
+    legs[i][f] = (f === 'fare') ? (parseInt(el.value,10)||0) : el.value;
+    if(f === 'ln' && WP.matchLine){
+      var p = WP.matchLine(el.value, WP.S.lineDict);
+      legs[i].s = p.s; legs[i].w = p.w;
+    }
+  });
+  if(sts.length < 2) return getSampleTransit({ col: ($('eTrColUse')&&$('eTrColUse').value)?$('eTrCol').value:'', trOv: readTrOv() });
+  return {
+    id:'tr_mprev', type:'transit', cal:$('eCal')?$('eCal').value:'c4',
+    s:$('eS')?$('eS').value:'09:00', e:$('eE')?$('eE').value:'09:30',
+    dur:+($('eDur')?$('eDur').value:30)||0, fare:+($('eFare')?$('eFare').value:0)||0,
+    stations:sts, legs:legs,
+    col:($('eTrColUse')&&$('eTrColUse').value) ? $('eTrCol').value : '',
+    trOv: readTrOv()
+  };
+}
+
+function readTrOv(){
+  var o = {
+    st: $('eTrStOv') ? $('eTrStOv').value : '',
+    nodeSt: $('eTrNodeOv') ? $('eTrNodeOv').value : '',
+    barSt: $('eTrBarOv') ? $('eTrBarOv').value : '',
+    headSt: $('eTrHeadOv') ? $('eTrHeadOv').value : '',
+    fareSt: $('eTrFareOv') ? $('eTrFareOv').value : '',
+    bdSt: $('eTrBdSt') ? $('eTrBdSt').value : '',
+    txCol: ($('eTrTxUse') && $('eTrTxUse').value) ? $('eTrTxCol').value : '',
+    rad: $('eTrRad') ? $('eTrRad').value : ''
+  };
+  return (o.st||o.nodeSt||o.barSt||o.headSt||o.fareSt||o.bdSt||o.txCol||o.rad!=='') ? o : null;
+}
+
+function updateModalTrLivePrev(){
+  var box = $('eTrLivePrev');
+  if(!box || !WP.renderTransitCard) return;
+  box.innerHTML = '<div style="width:100%;pointer-events:none;">'+WP.renderTransitCard(readModalTransitPreviewEv(), '')+'</div>';
+}
+
+function syncModalDesignVisibility(type){
+  var normSec = $('eLivePrev') ? $('eLivePrev').closest('details') : null;
+  var trSec = $('eTrDesignSec');
+  if(normSec) normSec.style.display = (type === 'transit') ? 'none' : '';
+  if(trSec) trSec.style.display = (type === 'transit') ? '' : 'none';
+  if(type === 'transit') updateModalTrLivePrev();
+}
+
+function injectV40Controls(){
+  /* 1. Inject Transit Detail Formatting Options into #p-disp */
+  var trLnInput = document.querySelector('#p-disp [data-b="v.trLn"]');
+  if(trLnInput && !$('v40TrBox')){
+    var trLnRow = trLnInput.closest('label.sw-r');
+    var box = document.createElement('div');
+    box.id = 'v40TrBox';
+    box.className = 'subbox';
+    box.innerHTML =
+      '<div class="ctitle"><span>時刻・のりば・種別＆行先 詳細（v40）</span></div>'+
+      '<div id="trLivePrev" style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:4px;pointer-events:none;"></div>'+
+      sel('路線・種別・行先の表示（近畿私鉄対応）','v.trLnMode',[
+        ['line','路線名を表示（従来）'],
+        ['type-dest','種別･行先を表示（例: 急行･新開地行）'],
+        ['line-type-dest','路線名＋種別･行先'],
+        ['dest-only','行先のみ表示（例: 新開地行）'],
+        ['none','路線ラベルを非表示']
+      ])+
+      sel('着発番線が同じ場合の省略','v.trPlatSameOmit',[
+        ['off','省略しない'],
+        ['both','同一駅・同一区間の着番線を省略（推奨）'],
+        ['station','同一駅の着発が同じ場合のみ統合'],
+        ['leg','同一区間の発着が同じ場合、着番線を省略']
+      ])+
+      sw('「着」「発」などの文言を省略','v.trOmitArrDep')+
+      sw('時刻のコロンを省略（09:18 → 0918）','v.trOmitColon')+
+      sw('時間の先頭0を省略（0918 → 918）','v.trTrimZero')+
+      sw('のりばを丸数字で表す（1番線 → ①）','v.trPlatCircled');
+    trLnRow.parentNode.insertBefore(box, trLnRow);
+    trLnRow.style.display = 'none';
+  }
+
+  /* 2. Inject Separate Transit Block Design Panel into #p-look (Separate from Event Block Design) */
+  var pLook = $('p-look');
+  if(pLook && !$('v40TrDesignSec')){
+    var det = document.createElement('details');
+    det.id = 'v40TrDesignSec';
+    det.className = 'sec';
+    det.open = true;
+    det.innerHTML =
+      '<summary><span class="sum-lbl">'+ic('train','sm')+'<span>移動ブロックデザイン（12種囲み・細部）</span></span></summary>'+
+      '<div class="sec-in">'+
+        '<div class="live-box" id="trDesignLiveBox" style="padding:7px;min-height:68px;"></div>'+
+        '<div id="trStGrid" class="style-grid"></div>'+
+        '<div class="subbox">'+
+          '<div class="ctitle"><span>細部パーツデザイン</span></div>'+
+          '<div class="g2">'+
+            sel('駅チップの囲み','d.trNodeSt',[['box','標準カード'],['pill','丸ピル型'],['underline','下線ミニマル'],['solid-term','発着駅ベタ塗'],['plain','枠なしテキスト']])+
+            sel('区間ライン表現','d.trBarSt',[['bar','標準バー'],['thick','太バー'],['arrow','矢印付きバー'],['dotted','ドットライン']])+
+          '</div>'+
+          '<div class="g2">'+
+            sel('ヘッダ区切り','d.trHeadSt',[['dashed','破線（標準）'],['solid','実線'],['band','背景帯'],['none','区切り線なし']])+
+            sel('区間運賃バッジ','d.trFareSt',[['amber','アンバー（黄）'],['accent','アクセント色'],['mono','モノクロ枠'],['plain','枠なし']])+
+          '</div>'+
+        '</div>'+
+        '<div class="subbox">'+
+          '<div class="ctitle"><span>カラー・枠線・角丸</span></div>'+
+          '<div class="g2">'+
+            sel('基準カラー','d.trColMode',[['custom','移動専用カラー'],['cal','所属カレンダー色'],['theme','テーマ色連動']])+
+            sel('枠線種','d.trBdSt',[['','スタイル準拠'],['solid','実線'],['dashed','破線'],['dotted','点線'],['double','二重線']])+
+          '</div>'+
+          '<div class="g2">'+
+            '<div><label class="lbl">移動専用カラー</label><input type="color" id="trColPk" value="#0284c7"></div>'+
+            '<div><label class="lbl">基本文字色</label><input type="color" id="trTxColPk" value="#0f172a"></div>'+
+          '</div>'+
+          '<div class="g2">'+
+            rng('角丸','d.trRad',0,14,1,'px','i')+
+            rng('枠線太さ','d.trBdW',0.5,2.5,0.5,'px','f')+
+          '</div>'+
+          sw('移動ブロックに影を表示','d.trShOn')+
+        '</div>'+
+      '</div>';
+    var firstSec = pLook.querySelector('details.sec');
+    if(firstSec && firstSec.nextSibling) pLook.insertBefore(det, firstSec.nextSibling);
+    else pLook.appendChild(det);
+  }
+
+  /* 3. Inject Per-Transit Individual Block Design into Event/Transit Modal */
+  var mb = document.querySelector('#evMbg .m-b');
+  if(mb && !$('eTrDesignSec')){
+    var tDet = document.createElement('details');
+    tDet.id = 'eTrDesignSec';
+    tDet.className = 'sec';
+    tDet.style.display = 'none';
+    tDet.innerHTML =
+      '<summary><span class="sum-lbl">'+ic('train','sm')+'<span>この移動だけの個別ブロックデザイン</span></span></summary>'+
+      '<div class="sec-in">'+
+        '<div class="live-box" id="eTrLivePrev" style="padding:7px;min-height:60px;"></div>'+
+        '<div class="g2">'+
+          '<div><label class="lbl">個別囲みデザイン</label><select id="eTrStOv" class="sel"></select></div>'+
+          '<div><label class="lbl">枠線種</label><select id="eTrBdSt" class="sel"><option value="">全体継承</option><option value="solid">実線</option><option value="dashed">破線</option><option value="dotted">点線</option><option value="double">二重線</option></select></div>'+
+        '</div>'+
+        '<div class="g2">'+
+          '<div><label class="lbl">駅チップ個別</label><select id="eTrNodeOv" class="sel"><option value="">全体継承</option><option value="box">標準カード</option><option value="pill">丸ピル型</option><option value="underline">下線ミニマル</option><option value="solid-term">発着駅ベタ塗</option><option value="plain">枠なし</option></select></div>'+
+          '<div><label class="lbl">区間ライン個別</label><select id="eTrBarOv" class="sel"><option value="">全体継承</option><option value="bar">標準バー</option><option value="thick">太バー</option><option value="arrow">矢印付きバー</option><option value="dotted">ドットライン</option></select></div>'+
+        '</div>'+
+        '<div class="g2">'+
+          '<div><label class="lbl">ヘッダ区切り個別</label><select id="eTrHeadOv" class="sel"><option value="">全体継承</option><option value="dashed">破線</option><option value="solid">実線</option><option value="band">背景帯</option><option value="none">なし</option></select></div>'+
+          '<div><label class="lbl">運賃バッジ個別</label><select id="eTrFareOv" class="sel"><option value="">全体継承</option><option value="amber">アンバー</option><option value="accent">アクセント色</option><option value="mono">モノクロ枠</option><option value="plain">枠なし</option></select></div>'+
+        '</div>'+
+        '<div class="g3">'+
+          '<div><label class="lbl">個別カラー</label><div style="display:flex;gap:3px;"><input type="color" id="eTrCol" style="flex:1;"><button type="button" id="eTrColClr" class="btn btn-xs">解除</button></div><input type="hidden" id="eTrColUse"></div>'+
+          '<div><label class="lbl">個別文字色</label><div style="display:flex;gap:3px;"><input type="color" id="eTrTxCol" style="flex:1;"><button type="button" id="eTrTxClr" class="btn btn-xs">解除</button></div><input type="hidden" id="eTrTxUse"></div>'+
+          '<div><label class="lbl">角丸(px)</label><input type="number" id="eTrRad" class="inp" min="0" max="16" placeholder="継承"></div>'+
+        '</div>'+
+        '<button type="button" id="eTrOvRst" class="btn btn-xs">'+ic('undo','xs')+'この移動の個別デザインをすべて継承に戻す</button>'+
+      '</div>';
+    var normSec = $('eLivePrev') ? $('eLivePrev').closest('details') : null;
+    if(normSec && normSec.nextSibling) mb.insertBefore(tDet, normSec.nextSibling);
+    else mb.appendChild(tDet);
+  }
+
+  /* 4. Inject GAS URL & Token Inclusion Switch into JSON Backup Section */
+  var bJEx = $('bJEx');
+  if(bJEx && !$('v40JsonApiBox')){
+    var jRow = bJEx.parentElement;
+    var jBox = document.createElement('div');
+    jBox.id = 'v40JsonApiBox';
+    jBox.className = 'subbox';
+    jBox.innerHTML =
+      sw('JSON保存にGAS URL・トークンを含める','v.jsonIncApi')+
+      '<div style="font-size:9.5px;color:#64748b;line-height:1.35;">復元時にGAS接続設定も自動で読み込まれます（トークン入りのJSONは他人と共有しないでください）。</div>';
+    jRow.parentNode.insertBefore(jBox, jRow);
+  }
+}
+
+/* Wrap Core Lifecycle Hooks BEFORE DOMContentLoaded fires WP.init */
+var origBuildSidebar = WP.buildSidebar;
+WP.buildSidebar = function(){
+  ensureV40Defaults();
+  origBuildSidebar();
+  injectV40Controls();
+};
+
+var origRenderPreviews = WP.renderPreviews;
+WP.renderPreviews = function(){
+  origRenderPreviews();
+  renderTrPreviews();
+};
+
+var origRenderAll = WP.renderAll;
+WP.renderAll = function(){
+  /* Preserve trOv across Google Calendar re-syncs */
+  (WP.S.evs || []).forEach(function(ev){
+    if(ev.type === 'transit' && !ev.trOv){
+      var cached = trOvCache[ev.gcalId] || trOvCache[ev.id];
+      if(cached) ev.trOv = cached;
+    }
+  });
+  origRenderAll();
+  renderTrStyleGrid();
+};
+
+var origSyncUI = WP.syncUI;
+WP.syncUI = function(){
+  origSyncUI();
+  if(WP.S && WP.S.d){
+    if($('trColPk')) $('trColPk').value = WP.S.d.trCol || '#0284c7';
+    if($('trTxColPk')) $('trTxColPk').value = WP.S.d.trTxCol || '#0f172a';
+  }
+};
+
+var origOpenEvM = WP.openEvM;
+WP.openEvM = function(ev){
+  origOpenEvM(ev);
+  var o = ev || {};
+  var ov = (o.trOv && typeof o.trOv === 'object') ? o.trOv : {};
+  if($('eTrStOv')){
+    $('eTrStOv').innerHTML = '<option value="">(移動全体デザインを継承)</option>' +
+      WP.TR_CARD_STYLES.map(function(c){ return '<option value="'+c[0]+'" '+(ov.st===c[0]?'selected':'')+'>'+c[1]+'</option>'; }).join('');
+  }
+  if($('eTrNodeOv')) $('eTrNodeOv').value = ov.nodeSt || '';
+  if($('eTrBarOv')) $('eTrBarOv').value = ov.barSt || '';
+  if($('eTrHeadOv')) $('eTrHeadOv').value = ov.headSt || '';
+  if($('eTrFareOv')) $('eTrFareOv').value = ov.fareSt || '';
+  if($('eTrBdSt')) $('eTrBdSt').value = ov.bdSt || '';
+  if($('eTrCol')){ $('eTrCol').value = o.col || WP.S.d.trCol || '#0284c7'; $('eTrColUse').value = o.col ? '1' : ''; }
+  if($('eTrTxCol')){ $('eTrTxCol').value = ov.txCol || WP.S.d.trTxCol || '#0f172a'; $('eTrTxUse').value = ov.txCol ? '1' : ''; }
+  if($('eTrRad')) $('eTrRad').value = (ov.rad !== undefined && ov.rad !== null) ? ov.rad : '';
+  syncModalDesignVisibility(o.type || 'normal');
+};
+
+/* Post-init Event Bindings */
+document.addEventListener('DOMContentLoaded', function(){
+  ensureV40Defaults();
+
+  /* Global Transit Color Pickers */
+  if($('trColPk')) $('trColPk').oninput = function(e){ WP.S.d.trCol = e.target.value; WP.S.d.trColMode = 'custom'; WP.syncUI(); WP.save(true); renderTrPreviews(); WP.renderSheet(); };
+  if($('trTxColPk')) $('trTxColPk').oninput = function(e){ WP.S.d.trTxCol = e.target.value; WP.save(true); renderTrPreviews(); WP.renderSheet(); };
+
+  /* Modal Type Switch & Per-Transit Override Live Preview */
+  if($('mNorm')){
+    var origMNorm = $('mNorm').onclick;
+    $('mNorm').onclick = function(){ if(origMNorm) origMNorm(); syncModalDesignVisibility('normal'); };
+  }
+  if($('mTran')){
+    var origMTran = $('mTran').onclick;
+    $('mTran').onclick = function(){ if(origMTran) origMTran(); syncModalDesignVisibility('transit'); };
+  }
+  ['eTrStOv','eTrNodeOv','eTrBarOv','eTrHeadOv','eTrFareOv','eTrBdSt','eTrRad','eS','eE','eDur','eFare'].forEach(function(id){
+    if($(id)){ $(id).addEventListener('input', updateModalTrLivePrev); $(id).addEventListener('change', updateModalTrLivePrev); }
+  });
+  if($('eStList')) $('eStList').addEventListener('input', updateModalTrLivePrev);
+  if($('eParseBtn')) $('eParseBtn').addEventListener('click', function(){ setTimeout(updateModalTrLivePrev, 10); });
+  if($('eAddSt')) $('eAddSt').addEventListener('click', function(){ setTimeout(updateModalTrLivePrev, 10); });
+  if($('eTrCol')) $('eTrCol').oninput = function(){ $('eTrColUse').value = '1'; updateModalTrLivePrev(); };
+  if($('eTrColClr')) $('eTrColClr').onclick = function(){ $('eTrColUse').value = ''; updateModalTrLivePrev(); };
+  if($('eTrTxCol')) $('eTrTxCol').oninput = function(){ $('eTrTxUse').value = '1'; updateModalTrLivePrev(); };
+  if($('eTrTxClr')) $('eTrTxClr').onclick = function(){ $('eTrTxUse').value = ''; updateModalTrLivePrev(); };
+  if($('eTrOvRst')) $('eTrOvRst').onclick = function(){
+    ['eTrStOv','eTrNodeOv','eTrBarOv','eTrHeadOv','eTrFareOv','eTrBdSt','eTrRad'].forEach(function(id){ if($(id)) $(id).value = ''; });
+    if($('eTrColUse')) $('eTrColUse').value = '';
+    if($('eTrTxUse')) $('eTrTxUse').value = '';
+    updateModalTrLivePrev();
+  };
+
+  /* Wrap Modal Save to Persist ev.trOv & Transit Individual Color */
+  if($('eSav')){
+    var origSav = $('eSav').onclick;
+    $('eSav').onclick = function(e){
+      var prevLen = WP.S.evs.length;
+      var targetId = $('eId').value;
+      var trOvVal = readTrOv();
+      var trColUse = $('eTrColUse') ? $('eTrColUse').value : '';
+      var trColVal = trColUse ? $('eTrCol').value : '';
+      origSav.call(this, e);
+      var savedEv = targetId
+        ? WP.S.evs.find(function(x){ return x.id === targetId; })
+        : (WP.S.evs.length > prevLen ? WP.S.evs[WP.S.evs.length - 1] : null);
+      if(savedEv && savedEv.type === 'transit'){
+        savedEv.trOv = trOvVal;
+        savedEv.col = trColVal;
+        cacheTrOvFromEv(savedEv);
+        WP.save(true);
+        WP.renderSheet();
+      }
+    };
+  }
+
+  /* Floating Bar: Switch Style Dropdown to 12 Transit Styles when Transit Card is Clicked */
+  $('a4').addEventListener('click', function(e){
+    var evEl = e.target.closest('[data-eid]');
+    if(!evEl || WP.bulkMode) return;
+    var ev = WP.S.evs.find(function(x){ return x.id === evEl.dataset.eid; });
+    if(!ev || !$('fbStyle')) return;
+    if(ev.type === 'transit'){
+      $('fbStyle').innerHTML = '<option value="">移動全体継承</option>' +
+        WP.TR_CARD_STYLES.map(function(c){ return '<option value="'+c[0]+'">'+c[1]+'</option>'; }).join('');
+      $('fbStyle').value = (ev.trOv && ev.trOv.st) || '';
+    } else {
+      $('fbStyle').innerHTML = '<option value="">全体継承</option>' +
+        WP.CARD_STYLES.map(function(c){ return '<option value="'+c[0]+'">'+c[1]+'</option>'; }).join('');
+      $('fbStyle').value = ev.stOv || '';
+    }
+  });
+  if($('fbStyle')){
+    $('fbStyle').onchange = function(e){
+      var ev = WP.S.evs.find(function(x){ return x.id === WP.selEvId; });
+      if(!ev) return;
+      if(ev.type === 'transit'){
+        var next = Object.assign({}, ev.trOv || {}, { st: e.target.value });
+        var hasAny = Object.keys(next).some(function(k){ return next[k] !== '' && next[k] != null; });
+        ev.trOv = hasAny ? next : null;
+        cacheTrOvFromEv(ev);
+      } else {
+        ev.stOv = e.target.value;
+      }
+      WP.save();
+      WP.renderSheet();
+    };
+  }
+
+  /* JSON Save / Restore with GAS URL & Token */
+  if($('bJEx')){
+    $('bJEx').onclick = function(){
+      var payload = JSON.parse(JSON.stringify(WP.S));
+      var incApi = false;
+      if(WP.S.v.jsonIncApi){
+        var rem = WP.getRemoteApi();
+        var u = ($('remUrl') && $('remUrl').value.trim()) || rem.url || '';
+        var t = ($('remTok') && $('remTok').value.trim()) || rem.token || '';
+        if(u || t){
+          payload._remoteApi = { url: u, token: t };
+          if(u !== rem.url || t !== rem.token) WP.saveRemoteApi(u, t);
+          incApi = true;
+        }
+      }
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'}));
+      a.download = 'weekly_planner_v40.json';
+      a.click();
+      WP.toast(incApi ? 'JSONを保存しました（GAS URL・トークン同梱）' : 'JSONを保存しました');
+    };
+  }
+
+  if($('jF')){
+    $('jF').onchange = function(e){
+      var f = e.target.files[0];
+      if(f){
+        f.text().then(function(txt){
+          try{
+            var parsed = JSON.parse(txt);
+            var remApi = (parsed && parsed._remoteApi && typeof parsed._remoteApi === 'object') ? parsed._remoteApi : null;
+            if(remApi) delete parsed._remoteApi;
+
+            WP.S = WP.dMerge(WP.defState(), parsed);
+            ensureV40Defaults();
+
+            var restoredApi = false;
+            if(remApi && (remApi.url || remApi.token)){
+              var u = String(remApi.url || '').trim();
+              var tok = String(remApi.token || '').trim();
+              WP.saveRemoteApi(u, tok);
+              if($('remUrl')) $('remUrl').value = u;
+              if($('remTok')) $('remTok').value = tok;
+              restoredApi = !!(u && tok);
+            }
+            WP.save(); WP.syncUI(); WP.renderAll();
+            if(restoredApi){
+              WP.toast('復元しました（GAS接続設定も反映・同期開始）');
+              WP.syncGas();
+            } else {
+              WP.toast('JSONから復元しました');
+            }
+          }catch(x){
+            WP.toast('JSON読込エラー', true);
+          }
+        });
+      }
+      e.target.value = '';
+    };
+  }
+
+  if($('bReset')){
+    $('bReset').onclick = function(){
+      WP.S = WP.defState();
+      ensureV40Defaults();
+      WP.save(); WP.syncUI(); WP.renderAll();
+      WP.toast('初期化しました');
+    };
+  }
+
+  WP.syncUI();
+  renderTrStyleGrid();
+  renderTrPreviews();
+});
+})();
+</script>

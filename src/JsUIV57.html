@@ -1,0 +1,187 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $ = WP.$;
+
+var inSaveRun = false;
+var lastToastAt = 0;
+
+function setPillDirect(mode, text){
+  if(typeof WP.setSyncPill === 'function'){
+    try { WP.setSyncPill(mode, text, mode === 'busy' ? 'refresh' : (mode === 'ro' ? 'alert' : 'cloud')); } catch(e){}
+  }
+  var pill = $('syncPill');
+  if(pill){
+    pill.classList.remove('local', 'busy', 'ro');
+    if(mode) pill.classList.add(mode);
+    var sp = pill.querySelector('span');
+    if(sp) sp.textContent = text;
+  }
+}
+
+function toastOnce(msg, isErr){
+  var now = Date.now();
+  if(now - lastToastAt < 800) return;
+  lastToastAt = now;
+  if(typeof WP.toast === 'function') WP.toast(msg, !!isErr);
+}
+
+/* Fallback Remote Call in Case WP.callGas Was Not Loaded */
+function fallbackCallGas(fn, args){
+  var cfg = (typeof WP.getRemoteApi === 'function') ? WP.getRemoteApi() : { url:'', token:'' };
+  if(!cfg.url || !cfg.token){
+    return Promise.reject(new Error('URLまたはAPIトークンが未設定です'));
+  }
+  return fetch(cfg.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ token: cfg.token, fn: fn, args: args || [] }),
+    redirect: 'follow'
+  }).then(function(r){
+    return r.text().then(function(txt){
+      var json = null;
+      try { json = JSON.parse(txt); } catch(e){
+        throw new Error('GAS応答がJSONではありません（アクセス権限「全員」やURLを確認してください）');
+      }
+      if(!json || !json.ok){
+        throw new Error((json && json.error) || 'GAS APIエラー');
+      }
+      return json.data;
+    });
+  });
+}
+
+function runDirectSyncIfNeeded(){
+  var S = WP.S;
+  if(!S) return Promise.resolve(false);
+  var callFn = (typeof WP.callGas === 'function') ? WP.callGas : fallbackCallGas;
+  var sIso = (typeof WP.ymd === 'function' && typeof WP.addD === 'function' && typeof WP.pYmd === 'function')
+    ? WP.ymd(WP.addD(WP.pYmd(S.anchor), -21))
+    : '2026-11-01';
+  var eIso = (typeof WP.ymd === 'function' && typeof WP.addD === 'function' && typeof WP.pYmd === 'function')
+    ? WP.ymd(WP.addD(WP.pYmd(S.anchor), 42))
+    : '2027-02-01';
+
+  return callFn('apiGetCalendars').then(function(cals){
+    var gCals = Array.isArray(cals) ? cals : [];
+    S.gas = S.gas || {};
+    S.gas.calendars = gCals;
+    if(gCals.length){
+      var prevMap = {};
+      (S.cals || []).forEach(function(c){ prevMap[c.id] = c; });
+      S.cals = gCals.map(function(gc, idx){
+        var prev = prevMap[gc.id];
+        return {
+          id: gc.id,
+          name: gc.name || gc.summary || gc.id,
+          color: (prev && prev.color) ? prev.color : (gc.color || '#2563eb'),
+          hatch: (prev && prev.hatch) ? prev.hatch : ((WP.HATCH_LIST && WP.HATCH_LIST[idx % WP.HATCH_LIST.length][0]) || 'pat-diag-r'),
+          vis: (prev && typeof prev.vis === 'boolean') ? prev.vis : true,
+          isGas: true
+        };
+      });
+      S.gas.selectedCalIds = gCals.map(function(c){ return c.id; });
+      if(!S.gas.writeCalId){
+        var pr = gCals.find(function(c){ return c.isPrimary; }) || gCals[0];
+        S.gas.writeCalId = pr ? pr.id : '';
+      }
+    }
+    return callFn('apiGetEvents', [sIso, eIso, S.gas.selectedCalIds]);
+  }).then(function(res){
+    var nowStr = new Date().toTimeString().slice(0, 8);
+    if(res && res.ok){
+      var validCalIds = new Set((S.cals || []).map(function(c){ return c.id; }));
+      var fallbackCal = (S.cals && S.cals[0]) ? S.cals[0].id : 'c1';
+      var prevEvMap = {}, unsynced = [];
+      (S.evs || []).forEach(function(e){
+        if(e.gcalId) prevEvMap[e.gcalId] = e;
+        prevEvMap[e.id] = e;
+        if(!e.gcalId) unsynced.push(e);
+      });
+      var remoteEvs = (res.events || []).map(function(e){
+        var prev = prevEvMap[e.gcalId] || prevEvMap[e.id] || {};
+        return {
+          id: e.id, gcalId: e.gcalId, calendarId: e.calendarId,
+          type: e.type || 'normal',
+          cal: (e.calendarId && validCalIds.has(e.calendarId)) ? e.calendarId : fallbackCal,
+          title: e.title, date: e.date,
+          s: e.startTime || '09:00', e: e.endTime || '10:00',
+          all: !!e.isAllDay, loc: e.location || '', tc: e.teacher || prev.tc || '',
+          memo: e.note || '', imp: e.importance || prev.imp || '',
+          stOv: e.styleOverride || prev.stOv || '', col: e.colorOverride || prev.col || '',
+          stations: e.stations || prev.stations, legs: e.legs || prev.legs,
+          dur: e.duration || prev.dur, fare: e.fare || prev.fare
+        };
+      });
+      S.evs = remoteEvs.concat(unsynced);
+      if(typeof WP.save === 'function') WP.save(true);
+      if(typeof WP.renderAll === 'function') WP.renderAll();
+      setPillDirect('', '同期済 ' + (res.syncedAt || nowStr));
+      if($('gasInfo')) $('gasInfo').textContent = '同期完了（' + sIso + '〜' + eIso + ' / ' + remoteEvs.length + '件）';
+      toastOnce('Googleカレンダーと同期しました', false);
+      return true;
+    }
+    throw new Error('同期レスポンスが不正です');
+  });
+}
+
+function handleSaveAndSyncV57(){
+  if(inSaveRun) return;
+  inSaveRun = true;
+  setTimeout(function(){ inSaveRun = false; }, 600);
+
+  var uEl = $('remUrl'), tEl = $('remTok');
+  var u = String(uEl ? uEl.value : '').replace(/[\r\n\t]/g, '').trim();
+  var t = String(tEl ? tEl.value : '').replace(/[\r\n\t]/g, '').trim();
+
+  if(!u || !/^https:\/\/script\.google\.com\//i.test(u) || /\/dev(?:$|\?)/.test(u) || !t){
+    inSaveRun = false;
+    toastOnce('末尾が /exec の GAS URL と APIトークンを入力してください', true);
+    return;
+  }
+
+  if(typeof WP.saveRemoteApi === 'function'){
+    WP.saveRemoteApi(u, t);
+  }
+  if(typeof WP.save === 'function') WP.save(true);
+
+  setPillDirect('busy', '同期中...');
+  if($('gasInfo')) $('gasInfo').textContent = 'Googleカレンダーへ接続中...';
+  toastOnce('接続設定を保存しました。同期を開始します...', false);
+
+  var p = null;
+  if(typeof WP.syncGas === 'function'){
+    try { p = WP.syncGas(); } catch(e){ p = Promise.reject(e); }
+  }
+  if(!p || typeof p.then !== 'function'){
+    p = runDirectSyncIfNeeded();
+  }
+  p.catch(function(err){
+    var m = (err && err.message) ? err.message : String(err || '同期エラー');
+    setPillDirect('ro', '同期エラー');
+    if($('gasInfo')) $('gasInfo').textContent = '同期エラー: ' + m;
+    toastOnce('同期エラー: ' + m, true);
+  }).finally(function(){
+    inSaveRun = false;
+  });
+}
+
+/* Override Capture Listener Cleanly Without Duplicate Fire */
+document.addEventListener('click', function(e){
+  var btn = e.target.closest('#bRemSav');
+  if(!btn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  handleSaveAndSyncV57();
+}, true);
+
+document.addEventListener('DOMContentLoaded', function(){
+  var btn = $('bRemSav');
+  if(btn) btn.onclick = function(e){
+    if(e) e.preventDefault();
+    handleSaveAndSyncV57();
+  };
+});
+})();
+</script>

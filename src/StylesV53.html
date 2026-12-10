@@ -1,0 +1,42 @@
+<style id="wp-v53-style">
+/* v53 Stage Manager & iPadOS WebKit Top White-Blur Fix (Pure CSS, Zero JS Side Effects) */
+html, body {
+  background-color: #ffffff;
+}
+
+/* Zero-Paint Fixed Top Sentinel:
+   Meets WebKit's top-edge fixed-element check (top:0, full-width, >=11px, solid background-color)
+   without painting any visible pixels or blocking taps. */
+#wpTopBlurGuard {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 16px;
+  background-color: #ffffff;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 9999;
+}
+
+/* Keep .topbar in normal flex flow (NO position: fixed) with opaque white background */
+.topbar {
+  position: sticky;
+  top: 0;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media print {
+  #wpTopBlurGuard {
+    display: none !important;
+  }
+}
+</style>

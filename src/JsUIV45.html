@@ -1,0 +1,1604 @@
+<script>
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+var $ = WP.$;
+
+/* UI Helpers */
+function ic(name, cls){ return WP.uiIco ? WP.uiIco(name, cls || 'sm') : ''; }
+function sw(lbl, path){
+  return '<label class="sw-r"><span>'+lbl+'</span><span class="sw"><input type="checkbox" data-b="'+path+'"><i></i></span></label>';
+}
+function sel(lbl, path, opts, ty){
+  return '<div><label class="lbl">'+lbl+'</label><select class="sel" data-b="'+path+'" data-ty="'+(ty||'')+'">'+
+    opts.map(function(o){ return '<option value="'+o[0]+'">'+o[1]+'</option>'; }).join('')+
+    '</select></div>';
+}
+function rng(lbl, path, mn, mx, st, u, ty){
+  return '<div><div class="rng-h"><span>'+lbl+'</span><span class="rng-v" data-val="'+path+'" data-u="'+(u||'')+'"></span></div><input type="range" min="'+mn+'" max="'+mx+'" step="'+st+'" data-b="'+path+'" data-ty="'+(ty||'f')+'"></div>';
+}
+function sec(icName, title, body, open){
+  return '<details class="sec"'+(open?' open':'')+'><summary><span class="sum-lbl">'+ic(icName,'sm')+'<span>'+title+'</span></span></summary><div class="sec-in">'+body+'</div></details>';
+}
+function catLbl(txt){
+  return '<div style="font-size:10px;font-weight:800;color:#64748b;letter-spacing:.03em;padding:4px 2px 0;">'+txt+'</div>';
+}
+
+var HANKYU_PLAT_PRESETS = [
+  {nm:'神戸(青)', bg:'#0068B7', fg:'#ffffff'},
+  {nm:'宝塚(橙)', bg:'#F39800', fg:'#ffffff'},
+  {nm:'京都(緑)', bg:'#009944', fg:'#ffffff'},
+  {nm:'マルーン', bg:'#800020', fg:'#ffffff'},
+  {nm:'黒地白', bg:'#0f172a', fg:'#ffffff'}
+];
+
+var trOvCache = {};
+function cacheTrOvFromEv(ev){
+  if(!ev) return;
+  if(ev.trOv){ trOvCache[ev.id] = ev.trOv; if(ev.gcalId) trOvCache[ev.gcalId] = ev.trOv; }
+  else { delete trOvCache[ev.id]; if(ev.gcalId) delete trOvCache[ev.gcalId]; }
+}
+
+/* Consolidate All v34–v45 Default Values Safely */
+function ensureAllDefaults(){
+  if(!WP.S) return;
+  var v = WP.S.v, d = WP.S.d, p = WP.S.p;
+
+  /* v34-v37 Event Details & Grid Lines */
+  if(v.shortOn===undefined) v.shortOn = false;
+  if(v.shortMin===undefined) v.shortMin = 45;
+  if(v.shortTm===undefined) v.shortTm = true;
+  if(v.shortDur===undefined) v.shortDur = false;
+  if(v.shortTc===undefined) v.shortTc = false;
+  if(v.shortLoc===undefined) v.shortLoc = false;
+  if(v.shortMemo===undefined) v.shortMemo = false;
+  if(v.hybOverlap===undefined) v.hybOverlap = 'normal';
+  if(v.durPos===undefined) v.durPos = 'time-right';
+  if(v.locPos===undefined) v.locPos = 'after-title';
+  if(v.memoPos===undefined) v.memoPos = 'after-meta';
+  if(v.metaLayout===undefined) v.metaLayout = 'stack';
+  if(v.glMainSt===undefined) v.glMainSt = 'solid';
+  if(v.glMainW===undefined) v.glMainW = 1;
+  if(v.glMainOp===undefined) v.glMainOp = 100;
+  if(v.glMainCol===undefined) v.glMainCol = '';
+  if(v.glSubStep===undefined) v.glSubStep = 30;
+  if(v.glSubSt===undefined) v.glSubSt = 'dashed';
+  if(v.glSubW===undefined) v.glSubW = 1;
+  if(v.glSubOp===undefined) v.glSubOp = 38;
+  if(v.glSubCol===undefined) v.glSubCol = '';
+  if(v.axStep===undefined) v.axStep = 60;
+  if(v.snapStep===undefined) v.snapStep = 'auto';
+
+  /* v38-v41 Transit Options */
+  if(v.trFareMode===undefined) v.trFareMode = 'both';
+  if(v.trExit===undefined) v.trExit = true;
+  if(v.trOmitArrDep===undefined) v.trOmitArrDep = false;
+  if(v.trOmitColon===undefined) v.trOmitColon = false;
+  if(v.trTrimZero===undefined) v.trTrimZero = false;
+  if(v.trLnMode===undefined) v.trLnMode = (v.trLn===false) ? 'none' : 'line';
+  if(v.trPlatSameOmit===undefined) v.trPlatSameOmit = 'off';
+  if(v.trPlatCircled===undefined) v.trPlatCircled = false;
+  if(v.jsonIncApi===undefined) v.jsonIncApi = true;
+  if(v.trLayout===undefined) v.trLayout = 'horizontal';
+  if(v.trMergeSame===undefined) v.trMergeSame = false;
+  if(v.trMergeAuto===undefined) v.trMergeAuto = true;
+  if(v.trPlatOmitDir===undefined) v.trPlatOmitDir = true;
+  if(v.trPlatStyle===undefined) v.trPlatStyle = v.trPlatCircled ? 'circled' : 'label';
+  if(v.trPlatLabel===undefined) v.trPlatLabel = 'のりば';
+  if(v.trPlatPos===undefined) v.trPlatPos = 'pre';
+  if(v.trPlatColorMode===undefined) v.trPlatColorMode = 'leg';
+  if(v.trPlatBg===undefined) v.trPlatBg = '#0f172a';
+  if(v.trPlatFg===undefined) v.trPlatFg = '#ffffff';
+  if(v.trWalkDurMode===undefined) v.trWalkDurMode = 'min';
+  if(v.trStScaleX===undefined) v.trStScaleX = 100;
+  if(v.trStripParen===undefined) v.trStripParen = 'keep';
+  if(v.trSameHrOmit===undefined) v.trSameHrOmit = false;
+  if(v.trNodeInline===undefined) v.trNodeInline = false;
+  if(v.trFontScale===undefined) v.trFontScale = 100;
+
+  /* v42-v44 Date, Transit Spacing, Type Color, Relative Attach */
+  if(v.dateOrder===undefined) v.dateOrder = 'ymd';
+  if(v.dateSep===undefined) v.dateSep = '/';
+  if(v.datePad===undefined) v.datePad = false;
+  if(v.dateYear===undefined) v.dateYear = '4';
+  if(v.dhDateFmt===undefined) v.dhDateFmt = 'day';
+  if(v.dowFmt===undefined) v.dowFmt = 'jp1';
+  if(v.dowCustom===undefined) v.dowCustom = '日,月,火,水,木,金,土';
+  if(v.dhLayout===undefined) v.dhLayout = 'dow-top';
+  if(v.trNoCard===undefined) v.trNoCard = false;
+  if(v.trPadY===undefined) v.trPadY = 2.5;
+  if(v.trPadX===undefined) v.trPadX = 4;
+  if(v.trGapX===undefined) v.trGapX = 1.5;
+  if(v.trGapY===undefined) v.trGapY = 2.5;
+  if(v.trLineH===undefined) v.trLineH = 1.18;
+  if(v.trNodePadY===undefined) v.trNodePadY = 1;
+  if(v.trNodePadX===undefined) v.trNodePadX = 3;
+  if(v.trNodeGap===undefined) v.trNodeGap = 0.5;
+  if(v.trLegMinW===undefined) v.trLegMinW = 20;
+  if(v.trIconSz===undefined) v.trIconSz = 14;
+  if(v.trHeadMb===undefined) v.trHeadMb = 2;
+  if(v.trTypeColorOn===undefined) v.trTypeColorOn = true;
+  if(v.trTypeColorFallbackLine===undefined) v.trTypeColorFallbackLine = true;
+  if(v.trOmitYuki===undefined) v.trOmitYuki = false;
+  if(v.trTypeScaleX===undefined) v.trTypeScaleX = 100;
+  if(v.trAllScaleX===undefined) v.trAllScaleX = 100;
+  if(v.trAllScaleExNum===undefined) v.trAllScaleExNum = true;
+  if(v.trAttachMode===undefined) v.trAttachMode = 'auto';
+  if(v.trAttachGap===undefined) v.trAttachGap = 2;
+  if(v.trAttachMark===undefined) v.trAttachMark = true;
+  if(v.trAttachTight===undefined) v.trAttachTight = true;
+
+  /* v45 Week Number Position, Header/Footer Widgets, Period Lane, Now Line, Inspector */
+  if(v.wnPos===undefined) v.wnPos = (v.wn === false) ? 'none' : 'header';
+  if(v.mCalPos===undefined) v.mCalPos = v.mCal ? (v.fMemo ? 'footer' : 'header') : 'none';
+  if(v.mCalDual===undefined) v.mCalDual = false;
+  if(v.hdSubText===undefined) v.hdSubText = '';
+  if(v.hdNoteOn===undefined) v.hdNoteOn = false;
+  if(v.hdNotePh===undefined) v.hdNotePh = '今週のテーマ・重点目標...';
+  if(v.hdStats===undefined) v.hdStats = false;
+  if(v.hdLegend===undefined) v.hdLegend = false;
+  if(v.hdStamp===undefined) v.hdStamp = false;
+  if(v.fMemoTitle===undefined) v.fMemoTitle = 'ウィークリーメモ / 振り返り';
+  if(v.fMemoH===undefined) v.fMemoH = 66;
+  if(v.fMemoRule===undefined) v.fMemoRule = 'none';
+  if(v.fTodo===undefined) v.fTodo = false;
+  if(v.fTodoRows===undefined) v.fTodoRows = 3;
+  if(v.ftStats===undefined) v.ftStats = false;
+  if(v.ftLegend===undefined) v.ftLegend = false;
+  if(v.ftStamp===undefined) v.ftStamp = false;
+  if(v.nowLine===undefined) v.nowLine = true;
+  if(v.offHrsOn===undefined) v.offHrsOn = false;
+  if(v.coreStart===undefined) v.coreStart = '09:00';
+  if(v.coreEnd===undefined) v.coreEnd = '18:00';
+  if(v.hybLaneFmt===undefined) v.hybLaneFmt = 'lbl-tm';
+  if(v.ttShowOther===undefined) v.ttShowOther = true;
+  if(v.evTapMode===undefined) v.evTapMode = 'both';
+
+  /* Transit Visual Design Defaults */
+  if(d.trSt===undefined) d.trSt = 'left-accent';
+  if(d.trNodeSt===undefined) d.trNodeSt = 'box';
+  if(d.trBarSt===undefined) d.trBarSt = 'bar';
+  if(d.trHeadSt===undefined) d.trHeadSt = 'dashed';
+  if(d.trFareSt===undefined) d.trFareSt = 'amber';
+  if(d.trColMode===undefined) d.trColMode = 'custom';
+  if(d.trCol===undefined) d.trCol = '#0284c7';
+  if(d.trTxCol===undefined) d.trTxCol = '#0f172a';
+  if(d.trBdSt===undefined) d.trBdSt = '';
+  if(d.trBdW===undefined) d.trBdW = 1;
+  if(d.trRad===undefined) d.trRad = 4;
+  if(d.trShOn===undefined) d.trShOn = true;
+
+  /* Print Scope Defaults */
+  if(p.scope===undefined) p.scope = 'single';
+  if(!p.rngS) p.rngS = WP.S.anchor || WP.ymd(new Date());
+  if(!p.rngE) p.rngE = WP.ymd(WP.addD(WP.pYmd(p.rngS), 21));
+
+  if(!Array.isArray(WP.S.trSameGroups)){
+    WP.S.trSameGroups = [
+      {id:'sg1', stations:'大阪梅田/北新地/梅田/大阪'},
+      {id:'sg2', stations:'大阪難波/難波/なんば'}
+    ];
+  }
+  if(!Array.isArray(WP.S.trSubRules)){
+    WP.S.trSubRules = [
+      {id:'sr1', station:'大阪梅田', part:'大阪', size:78, scaleX:72},
+      {id:'sr2', station:'天神橋筋六丁目', part:'神橋筋', size:76, scaleX:68},
+      {id:'sr3', station:'天神橋筋六丁目', part:'丁目', size:76, scaleX:70}
+    ];
+  }
+  if(!Array.isArray(WP.S.trTypeColors)) WP.S.trTypeColors = [];
+  (WP.S.evs || []).forEach(function(ev){ if(ev.trOv) cacheTrOvFromEv(ev); });
+}
+
+/* =========================================================
+   Reorganized & Consolidated 4-Tab Sidebar (Zero Lost Features)
+   ========================================================= */
+WP.buildSidebar = function(){
+  ensureAllDefaults();
+  var hrsS = Array.from({length:13}, function(_,h){ return [h, WP.p2(h)+':00']; });
+  var hrsE = Array.from({length:12}, function(_,i){ return [i+18, i+18>=24 ? (i+18+':00(翌'+(i-6)+'時)') : (i+18+':00')]; });
+  var jpOpts = WP.JP_FONTS.map(function(f){ return [f[0],f[1]]; });
+  var enOpts = WP.EN_FONTS.map(function(f){ return [f[0],f[1]]; });
+  var paperOpts = Object.keys(WP.PAPER_SIZES).map(function(k){ return [k, WP.PAPER_SIZES[k].nm]; });
+  var remCfg = WP.getRemoteApi();
+
+  /* TAB 1: 予定・経路・辞書 */
+  $('p-ev').innerHTML =
+    '<div class="card">'+
+      '<div class="g2"><button type="button" id="bAdd" class="btn btn-p">'+ic('plus','sm')+'予定/移動</button><button type="button" id="bCalAdd" class="btn">'+ic('folder','sm')+'カレンダー</button></div>'+
+      '<button type="button" id="bOpenBulk" class="btn btn-sm">'+ic('checkSquare','xs')+'予定を複数一括編集（絞り込み可）</button>'+
+    '</div>'+
+    sec('clipboard','乗換案内テキスト一発取込',
+      '<textarea id="qPaste" class="ta" rows="3" placeholder="Yahoo!乗換案内等のテキストを貼付（着発・のりば・改札・区間運賃内訳を自動抽出）..."></textarea>'+
+      '<div class="g2"><button type="button" id="bEx1" class="btn btn-sm">サンプル読込</button><button type="button" id="bParseGo" class="btn btn-p btn-sm">'+ic('zap','xs')+'解析して追加</button></div>',true)+
+    sec('folder','カレンダー一覧（表示切替・色・網掛け）','<div id="calList" style="display:flex;flex-direction:column;gap:5px;"></div>',true)+
+    catLbl('マスタ辞書・自動変換ルール')+
+    sec('book','授業名 ⇔ 講師名 対応表',
+      sw('表示・同期時に授業名から自動補完','v.tcMapAuto')+
+      '<div id="stMapList" style="display:flex;flex-direction:column;gap:4px;"></div>'+
+      '<div class="g2"><button type="button" id="bStAdd" class="btn btn-xs">'+ic('plus','xs')+'対応を追加</button><button type="button" id="bStExtract" class="btn btn-xs">'+ic('download','xs')+'予定から抽出</button></div>'+
+      '<div class="g2"><button type="button" id="bStApplyFill" class="btn btn-p btn-xs">'+ic('zap','xs')+'空欄へ適用</button><button type="button" id="bStApplyOver" class="btn btn-xs">'+ic('refresh','xs')+'上書き適用</button></div>')+
+    sec('route','マイ路線カラー辞書','<div id="ldList" style="display:flex;flex-direction:column;gap:4px;"></div><button type="button" id="bLdAdd" class="btn btn-xs">'+ic('plus','xs')+'路線ルール追加</button>')+
+    sec('palette','種別カラーカスタム辞書（阪急・私鉄等）',
+      '<div style="display:grid;grid-template-columns:1fr 1fr 26px 26px 22px;gap:3px;font-size:9px;color:#64748b;font-weight:700;"><span>路線</span><span>種別</span><span>地</span><span>字</span><span></span></div>'+
+      '<div id="trTcList" style="display:flex;flex-direction:column;gap:3px;"></div>'+
+      '<div class="g2"><button type="button" id="bTrTcAdd" class="btn btn-xs">'+ic('plus','xs')+'ルール追加</button><button type="button" id="bTrTcHankyu" class="btn btn-xs">阪急例追加</button></div>');
+
+  /* TAB 2: 表示・時間割（カテゴリ別に整理統合） */
+  $('p-disp').innerHTML =
+    catLbl('① 用紙・時間軸・グリッド線')+
+    sec('tablet','用紙サイズ・iPad壁紙・時間軸・現在時刻線',
+      sel('用紙 / 画面サイズ','v.paper',paperOpts)+
+      '<div id="ipadBox" class="subbox" style="display:none;">'+
+        sw('ロック画面の時計スペース確保','v.ipadSafe')+
+        rng('セーフエリア高さ','v.ipadSafeH',60,220,10,'px','i')+
+        sw('壁紙モード（余白・ガイド非表示）','v.wallpaperMode')+
+      '</div>'+
+      '<div class="g2">'+sel('週の開始曜日','v.ws',[[1,'月曜'],[0,'日曜'],[6,'土曜']],'i')+sel('時間軸位置','v.axPos',[['left','左のみ'],['right','右のみ'],['both','両側'],['none','非表示']])+'</div>'+
+      '<div class="g2">'+sel('表示開始','v.sh',hrsS,'i')+sel('表示終了(29時迄)','v.eh',hrsE,'i')+'</div>'+
+      '<div class="g2">'+sel('土日列幅圧縮','v.wkC',[[1,'100%'],[0.75,'75%'],[0.55,'55%']],'f')+sel('時間外スペース','v.ot',[['auto','自動表示'],['hide','非表示']])+'</div>'+
+      sw('今日の現在時刻ライン（赤線）を表示','v.nowLine')+
+      sw('コアタイム外の背景を薄くシェーディング','v.offHrsOn')+
+      '<div id="offHrsBox" class="subbox"><div class="g2"><div><label class="lbl">開始</label><input id="coreSInp" class="inp" data-b="v.coreStart" placeholder="09:00"></div><div><label class="lbl">終了</label><input id="coreEInp" class="inp" data-b="v.coreEnd" placeholder="18:00"></div></div></div>'+
+      sel('予定タップ時の操作UI','v.evTapMode',[['both','右インスペクター＋ミニバー'],['inspector','右インスペクターのみ'],['float','ミニバーのみ']]))+
+    sec('grid','時間線のデザイン＆n分単位',
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>正時線（60分ごとの主線）</span><button type="button" id="bGlMainColRst" class="btn btn-xs">テーマ色</button></div>'+
+        '<div class="g3">'+
+          sel('線種','v.glMainSt',[['solid','実線'],['dashed','破線'],['dotted','点線'],['none','なし']])+
+          '<div><label class="lbl">色</label><input type="color" id="glMainColPk" value="#cbd5e1"></div>'+
+          sel('軸ラベル','v.axStep',[[60,'60分毎'],[30,'30分毎'],[120,'2時間毎']],'i')+
+        '</div>'+
+        '<div class="g2">'+rng('太さ','v.glMainW',0.5,2.5,0.5,'px','f')+rng('濃さ','v.glMainOp',10,100,5,'%','i')+'</div>'+
+      '</div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>補助線（n分単位）</span><button type="button" id="bGlSubColRst" class="btn btn-xs">既定色</button></div>'+
+        '<div class="g3">'+
+          sel('n分単位','v.glSubStep',[[0,'なし'],[5,'5分毎'],[10,'10分毎'],[15,'15分毎'],[20,'20分毎'],[30,'30分毎']],'i')+
+          sel('線種','v.glSubSt',[['dashed','破線'],['dotted','点線'],['solid','実線']])+
+          '<div><label class="lbl">色</label><input type="color" id="glSubColPk" value="#94a3b8"></div>'+
+        '</div>'+
+        '<div class="g2">'+rng('太さ','v.glSubW',0.5,2,0.5,'px','f')+rng('濃さ','v.glSubOp',5,80,5,'%','i')+'</div>'+
+      '</div>'+
+      sel('空き枠クリック時のスナップ単位','v.snapStep',[['auto','補助線に連動（既定30分）'],['5','5分単位'],['10','10分単位'],['15','15分単位'],['20','20分単位'],['30','30分単位'],['60','60分単位']]))+
+
+    catLbl('② 日付・曜日・ヘッダ＆フッター・CD')+
+    sec('calendar','日付・曜日の表記＆祝日設定',
+      '<div class="tc-prev" id="v42DatePrev"></div>'+
+      '<div class="g2">'+
+        sel('日付の並び順（世界各国）','v.dateOrder',[['ymd','Y-M-D（日本・ISO）'],['mdy','M-D-Y（米国式）'],['dmy','D-M-Y（欧州・英国式）'],['md','M-D（月/日のみ）'],['dm','D-M（日/月のみ）'],['jp','和式（2026年12月10日）'],['en-us','英語米国（Dec 10, 2026）'],['en-eu','英語欧州（10 Dec 2026）']])+
+        sel('日付の区切り文字','v.dateSep',[['/','/ （スラッシュ）'],['-','- （ハイフン）'],['.','. （ドット・欧州）'],[' ','スペース'],['jp','年・月・日（漢字）']])+
+      '</div>'+
+      '<div class="g2">'+
+        sel('年の表記','v.dateYear',[['4','4桁（2026）'],['2','2桁（26）'],['none','年を省略']])+
+        sel('日列ヘッダの日付','v.dhDateFmt',[['day','日のみ（10）'],['md','月日（12/10等）'],['full','年月日フル']])+
+      '</div>'+
+      sw('月・日を2桁で0埋め（01/05）','v.datePad')+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>曜日の表記＆配置</span></div>'+
+        '<div class="g2">'+
+          sel('曜日表記スタイル','v.dowFmt',[['jp1','日 月 火 水 木 金 土'],['jp2','日曜 月曜 火曜…'],['jp3','日曜日 月曜日…'],['jpParen','(日) (月) (火)…'],['en3','Sun Mon Tue…'],['en3U','SUN MON TUE…'],['en2','Su Mo Tu…'],['en1','S M T W T F S'],['enFull','Sunday Monday…'],['custom','カスタム入力']])+
+          sel('日列ヘッダ配置','v.dhLayout',[['dow-top','曜日上・日付下'],['date-top','日付上・曜日下'],['inline','横並び1行'],['date-only','曜日を非表示']])+
+        '</div>'+
+        '<div id="v42DowCustBox" style="display:none;"><label class="lbl">カスタム曜日（日曜からカンマ区切り7つ）</label><input class="inp" data-b="v.dowCustom" placeholder="日,月,火,水,木,金,土"></div>'+
+      '</div>'+
+      sw('日本の祝日・祝日名を表示','v.hol'))+
+    sec('layers','ヘッダ・フッターウィジェット＆週番号配置',
+      sel('週番号（W50等）の表示場所','v.wnPos',[['header','ヘッダタイトル横のみ'],['corner','表の左上角セルのみ'],['both','両方表示'],['none','非表示']])+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>ヘッダ配置ウィジェット</span></div>'+
+        '<div><label class="lbl">ヘッダサブタイトル（任意）</label><input class="inp" data-b="v.hdSubText" placeholder="例: 2026年度 受験スケジュール"></div>'+
+        sw('今週のテーマ・重点目標入力欄を表示','v.hdNoteOn')+
+        sw('週間統計バッジ（予定数・時間・交通費）','v.hdStats')+
+        sw('カレンダー色凡例をヘッダに表示','v.hdLegend')+
+        sw('出力日スタンプをヘッダ右に表示','v.hdStamp')+
+      '</div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>フッター＆ミニカレンダー配置</span></div>'+
+        '<div class="g2">'+
+          sel('ミニ月間カレンダー','v.mCalPos',[['footer','フッター右に表示'],['header','ヘッダ右に表示'],['both','両方に表示'],['none','非表示']])+
+          sel('ミニカレンダー月数','v.mCalDual',[[false,'当月のみ（1ヶ月）'],[true,'当月＋翌月（2ヶ月）']])+
+        '</div>'+
+        sw('下部メモ欄を表示','v.fMemo')+
+        '<div id="fMemoOptBox" class="g2">'+
+          sel('メモ欄の罫線','v.fMemoRule',[['none','無地'],['line','横罫線'],['grid','方眼グリッド']])+
+          rng('メモ欄高さ','v.fMemoH',44,120,4,'px','i')+
+        '</div>'+
+        sw('今週のToDoチェックリストを表示','v.fTodo')+
+        sw('フッターに週間統計を表示','v.ftStats')+
+        sw('フッターにカレンダー凡例を表示','v.ftLegend')+
+      '</div>')+
+    sec('target','目標日カウントダウン（CD）設定',
+      sw('カウントダウンを表示','v.cdShow')+
+      '<div id="cdBox" class="subbox">'+
+        sel('カウント基準日','v.cdBasis',[['today','今日から起算'],['view','表示週の初日から起算']])+
+        '<div id="cdList" style="display:flex;flex-direction:column;gap:5px;"></div>'+
+        '<button type="button" id="bCdAdd" class="btn btn-xs">'+ic('plus','xs')+'目標日を追加</button>'+
+      '</div>')+
+
+    catLbl('③ 時間割・ターム・ハイブリッド・コマ表')+
+    sec('book','ターム・学期別 時限＆土日祝無視設定',
+      '<div class="g2">'+sel('切替モード','v.termMode',[['auto','日付から自動判定'],['manual','手動選択']])+'<div><label class="lbl">手動ターム</label><select id="selTermMan" class="sel" data-b="v.termId"></select></div></div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span id="curTermLbl">適用中ターム</span><span style="font-size:9px;color:#64748b;">時間割を無視する日</span></div>'+
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;" id="curTermFlags"></div>'+
+      '</div>'+
+      '<button type="button" id="bTmMgr" class="btn btn-p btn-sm">'+ic('settings','xs')+'全ターム期間・時限・土日祝設定</button>')+
+    sec('ban','時間割を強制非表示にする日（除外日）',
+      '<div class="subbox">'+
+        '<div class="g2"><div><label class="lbl">開始日（単日可）</label><input type="date" id="exStart" class="inp"></div><div><label class="lbl">終了日（範囲時）</label><input type="date" id="exEnd" class="inp"></div></div>'+
+        '<div style="display:flex;gap:5px;"><input id="exNote" class="inp" placeholder="理由メモ（例: 休校日・模試）" style="flex:1;"><button type="button" id="bExAdd" class="btn btn-p btn-sm">'+ic('plus','xs')+'追加</button></div>'+
+      '</div>'+
+      '<div id="exList" style="display:flex;flex-direction:column;gap:4px;"></div>')+
+    sec('sliders','ハイブリッド時限表示＆コマ表オプション',
+      sw('専用時限レーン列を表示','v.hybLane')+
+      '<div id="hybLaneBox" class="subbox">'+
+        '<div class="g2">'+
+          sel('レーン配置','v.hybLanePos',[['left','時間軸の右隣'],['right','カレンダー右端']])+
+          rng('レーン幅','v.hybLaneW',36,88,2,'px','i')+
+        '</div>'+
+        sel('時限レーン文字形式','v.hybLaneFmt',[['lbl-tm','時限名＋時刻'],['lbl-s','時限名＋開始'],['lbl','時限名のみ'],['tm','時刻のみ'],['none','文字なし（色帯のみ）']])+
+      '</div>'+
+      sel('曜日列の時限帯スタイル','v.hybBand',[['soft-guide','薄ガイド帯（推奨）'],['none','ガイド帯なし'],['stripe','交互ストライプ帯'],['border','境界線のみ'],['left-bar','左カラーアクセント帯'],['watermark','背景透かし'],['frame','角丸フレーム枠']])+
+      '<div class="g2">'+
+        sel('曜日列ラベル形式','v.hybLblFmt',[['badge-tm','ピルバッジ＋時刻'],['lbl-tm','時限名＋時刻'],['lbl-s','時限名＋開始'],['lbl','時限名のみ'],['tm','時刻のみ'],['none','表示しない（帯・枠のみ）']])+
+        sel('曜日列ラベル位置','v.hybLblPos',[['top-right','各コマ右上'],['top-left','各コマ左上'],['center','各コマ中央'],['first-col','左端曜日のみ'],['none','非表示']])+
+      '</div>'+
+      sel('予定ブロックと被る場合の処理','v.hybOverlap',[['normal','そのまま（予定の背面）'],['hide','予定と被るラベルを自動で隠す'],['fade','予定と被るラベルを薄くする'],['move-bottom','予定と被る場合は下端へ退避'],['front','予定の前面に小さく表示'],['hide-band','予定と被るコマは帯ごと隠す']])+
+      '<div class="g2">'+
+        sel('配色テーマ','v.hybColor',[['multi','時限別マルチカラー'],['theme','テーマ色連動'],['mono','モノトーン'],['warm','ウォーム手帳系'],['custom','カスタム色']])+
+        sel('境界線種','v.hybBd',[['dashed','破線'],['solid','実線'],['dotted','点線']])+
+      '</div>'+
+      '<div class="g2">'+rng('帯の濃さ','v.hybOp',4,30,1,'%','i')+rng('文字サイズ','v.hybFs',7,12,0.5,'px','f')+'</div>'+
+      sw('休み時間・昼休みハイライト','v.hybBreak')+
+      sw('印刷時はモノクロ線画化','v.hybPrintMono')+
+      sw('コマ表上部に終日・移動バーを表示','v.ttShowOther'))+
+
+    catLbl('④ 予定ブロックの表示項目・配置・絞り込み')+
+    sec('user','教員名・予定詳細の表示項目と配置',
+      '<div class="tc-prev"><span>川口　理志 →</span><strong id="tcPrevOut"></strong></div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>各詳細項目の配置</span></div>'+
+        '<div class="g2">'+
+          sel('時刻スタイル','v.tmSt',[['inline','上部横並び'],['top-bottom','上端・下端'],['start-only','開始のみ'],['hidden','非表示']])+
+          sel('所要時間の位置','v.durPos',[['time-right','上部右端'],['time-inline','時刻の横 (n分)'],['title-right','タイトル横'],['meta','メタ行'],['bottom-right','ブロック右下'],['bottom-left','ブロック左下']])+
+        '</div>'+
+        '<div class="g2">'+
+          sel('場所・教室の位置','v.locPos',[['after-title','タイトル下'],['title-inline','タイトル横'],['meta','メタ行'],['bottom','ブロック最下部']])+
+          sel('担当教員の位置','v.tcPos',[['meta','メタ行'],['title','タイトル横'],['sub','タイトル直下'],['bottom','ブロック最下部'],['none','非表示']])+
+        '</div>'+
+        '<div class="g2">'+
+          sel('メモの位置','v.memoPos',[['after-meta','メタ行の下'],['before-meta','タイトル直下'],['bottom','ブロック最下部']])+
+          sel('メタ行の並べ方','v.metaLayout',[['stack','縦積み（1行1項目）'],['inline','横並び（省スペース）']])+
+        '</div>'+
+      '</div>'+
+      sw('メモの氏名単独行（例: 川口　理志）を自動認識','v.tcBareName')+
+      sw('授業名対応表から自動で講師名を補完','v.tcMapAuto')+
+      '<div class="g2">'+
+        sel('氏名抽出','v.tNm',[['full','フルネーム'],['surname','苗字のみ'],['initial','苗字＋イニシャル']])+
+        sel('アイコン','v.iMode',[['svg','モノクロSVG'],['text','テキスト記号'],['none','なし']])+
+      '</div>'+
+      sel('敬称統一（11種）','v.tHon',[['keep','元の表記のまま'],['omit','敬称省略'],['先生','〇〇 先生'],['講師','〇〇 講師'],['教授','〇〇 教授'],['准教授','〇〇 准教授'],['氏','〇〇 氏'],['さん','〇〇 さん'],['様','〇〇 様'],['T','〇〇 T'],['paren','（〇〇）括弧囲み']])+
+      sw('苗字と敬称の間にスペースを入れる','v.tSp')+
+      sw('所要時間(分)を表示','v.dur')+sw('場所を表示','v.loc')+sw('メモを表示','v.memo'))+
+    sec('filter','短時間予定の表示絞り込み',
+      sw('一定時間未満の予定の表示を絞り込む','v.shortOn')+
+      '<div id="shortBox" class="subbox">'+
+        rng('しきい値（〜分未満に適用）','v.shortMin',15,120,5,'分未満','i')+
+        sw('時刻を表示','v.shortTm')+sw('所要時間(分)を表示','v.shortDur')+sw('担当教員を表示','v.shortTc')+sw('場所・教室を表示','v.shortLoc')+sw('メモを表示','v.shortMemo')+
+      '</div>')+
+
+    catLbl('⑤ 移動（乗換案内）の表示・付帯配置・省略ルール')+
+    sec('train','移動レイアウト・予定付帯配置・基本表示',
+      '<div id="trLivePrev" style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:4px;pointer-events:none;"></div>'+
+      sel('表示レイアウト（縦並び・カードなし・テキストSVG）','v.trLayout',[
+        ['horizontal','横並びカード（標準）'],
+        ['horizontal-flat','横並び・カードなし（フラット）'],
+        ['horizontal-arrow','横並び・カードなし矢印連結（→）'],
+        ['horizontal-rail','横並び・連続路線図風'],
+        ['vertical','縦並びタイムライン'],
+        ['vertical-compact','縦並び・枠なし超省スペース'],
+        ['text-h','完全テキスト＋同サイズSVG（横流し）'],
+        ['text-v','完全テキスト＋同サイズSVG（縦リスト）']
+      ])+
+      sel('予定に対する相対付帯配置（重複回避）','v.trAttachMode',[
+        ['auto','自動（直後/直前の予定に付帯・被らない）'],
+        ['before-next','常に直後の予定の上へ配置（往路向け）'],
+        ['after-prev','常に直前の予定の下へ配置（復路向け）'],
+        ['off','オフ（従来の絶対時刻配置）']
+      ])+
+      '<div id="v44AttSub" class="subbox">'+
+        rng('付帯する予定との隙間','v.trAttachGap',0,8,1,'px','i')+
+        sw('付帯方向を示す小さな接続マークを表示','v.trAttachMark')+
+        sw('前後の隙間が狭い場合は余白を自動圧縮','v.trAttachTight')+
+      '</div>'+
+      sel('配置レーン','v.trPlace',[['both','上部レーン＋時間軸内'],['dock-top','上部レーンのみ'],['grid','時間軸内のみ']])+
+      '<div class="g2">'+sel('軸内高さモード','v.trExpMode',[['auto','自動拡張（推奨）'],['manual','手動最小高さ'],['strict','時間比例']])+sel('表示密度','v.trDense',[['smart','標準'],['compact','コンパクト'],['ultra','極小（ウルトラ）']])+'</div>'+
+      rng('最小高さ(px)','v.trMinH',32,150,4,'px','i')+
+      sw('運賃・所要時間ヘッダを表示','v.trHead')+
+      sw('改札・出口情報を表示','v.trExit')+
+      sw('前面フロート影を強調','v.trFloat'),true)+
+    sec('sliders','時刻・のりば・丸囲み・種別＆行先・同一駅統合',
+      sel('運賃の表示方式（区間別対応）','v.trFareMode',[
+        ['both','合計＋各区間に運賃バッジ（推奨）'],
+        ['breakdown','合計＋下部に区間運賃内訳行'],
+        ['all','合計＋区間バッジ＋下部内訳行'],
+        ['leg','区間バッジのみ（合計なし）'],
+        ['total-only','合計運賃のみ'],
+        ['none','運賃を非表示']
+      ])+
+      sel('路線・種別・行先の表示（近畿私鉄対応）','v.trLnMode',[
+        ['line','路線名を表示（従来）'],
+        ['type-dest','種別･行先を表示（例: 急行･新開地行）'],
+        ['line-type-dest','路線名＋種別･行先'],
+        ['type-only','種別のみ表示（例: 急行）'],
+        ['dest-only','行先のみ表示（例: 新開地行）'],
+        ['none','路線ラベルを非表示']
+      ])+
+      sw('種別の背景色・文字色を適用（種別OFF時は行先へ適用）','v.trTypeColorOn')+
+      sw('種別なし路線は行先に路線色を適用','v.trTypeColorFallbackLine')+
+      sw('行先の「行」を省略（新開地行 → 新開地）','v.trOmitYuki')+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>時刻・徒歩時間の省略ルール</span></div>'+
+        '<div class="g2">'+
+          sel('駅時刻','v.trTime',[['arr-dep','着/発両方'],['dep-only','発のみ'],['short','分短縮']])+
+          sel('徒歩アイコン下の時間','v.trWalkDurMode',[['min','18分（単位付）'],['num','18（数字のみ）'],['off','非表示']])+
+        '</div>'+
+        sw('「着」「発」などの文言を省略','v.trOmitArrDep')+
+        sw('時刻のコロンを省略（09:18 → 0918）','v.trOmitColon')+
+        sw('時間の先頭0を省略（0918 → 918）','v.trTrimZero')+
+        sw('同時間台の「時」を省略（07:51/53）','v.trSameHrOmit')+
+      '</div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>のりば表記・丸囲み・色設定</span></div>'+
+        '<div class="g2">'+
+          sel('のりば表示','v.trPlat',[['both','発着両方'],['dep-only','発のりばのみ'],['none','非表示']])+
+          sel('同番線の省略','v.trPlatSameOmit',[['off','省略しない'],['both','同一駅・同一区間で省略'],['station','同一駅のみ統合'],['leg','同一区間の着番線を省略']])+
+        '</div>'+
+        sw('のりばの「発」「着」文字を取り除く','v.trPlatOmitDir')+
+        sel('のりばスタイル','v.trPlatStyle',[['label','呼称付き（のりば6 / 7号線）'],['circled','テキスト丸数字（① ② …）'],['badge-circle','色付き丸囲み（阪急カラー対応）'],['badge-pill','色付き角丸囲み'],['badge-outline','枠線丸囲み']])+
+        '<div id="v41PlatLblRow" class="g2">'+
+          sel('既定の呼称','v.trPlatLabel',[['のりば','のりば'],['番線','番線'],['号線','号線'],['番ホーム','番ホーム'],['番','番'],['__none__','呼称なし（数字のみ）']])+
+          sel('呼称の位置','v.trPlatPos',[['pre','前置（のりば6）'],['post','後置（6番線・7号線）']])+
+        '</div>'+
+        '<div id="v41PlatColRow" style="display:flex;flex-direction:column;gap:5px;">'+
+          sel('丸囲みの配色','v.trPlatColorMode',[['leg','乗車路線の色を自動連動（阪急等）'],['custom','指定の地色・文字色を使用']])+
+          '<div class="g2"><div><label class="lbl">丸囲み 地の色</label><input type="color" id="trPlatBgPk" value="#0f172a"></div><div><label class="lbl">丸囲み 文字色</label><input type="color" id="trPlatFgPk" value="#ffffff"></div></div>'+
+          '<div id="v41PlatPre" style="display:flex;gap:3px;flex-wrap:wrap;"></div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>同一駅統合（大阪梅田/北新地 等）</span></div>'+
+        sw('同一駅扱いで統合し間の徒歩を省略','v.trMergeSame')+
+        sw('乗換駅データベースで自動判定','v.trMergeAuto')+
+        '<div id="trSgList" style="display:flex;flex-direction:column;gap:3px;"></div>'+
+        '<button type="button" id="bTrSgAdd" class="btn btn-xs">'+ic('plus','xs')+'手動グループ追加（/区切り）</button>'+
+      '</div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>文字圧縮（長体）・省スペースルール</span></div>'+
+        rng('駅名の横方向圧縮（長体）','v.trStScaleX',55,100,5,'%','i')+
+        rng('種別の横方向圧縮（長体）','v.trTypeScaleX',50,100,5,'%','i')+
+        rng('移動ブロック全テキスト横圧縮','v.trAllScaleX',55,100,5,'%','i')+
+        sw('全テキスト横圧縮から数字を除く','v.trAllScaleExNum')+
+        rng('移動全体の文字サイズ','v.trFontScale',70,115,5,'%','i')+
+        '<div class="g2">'+
+          sel('駅名の括弧書き','v.trStripParen',[['keep','そのまま'],['small','極小表示'],['hide','省略（中津等）']])+
+          '<div style="display:flex;align-items:end;"><label class="chk-pill" style="width:100%;justify-content:center;"><input type="checkbox" data-b="v.trNodeInline">駅内1行圧縮</label></div>'+
+        '</div>'+
+        '<div class="ctitle" style="margin-top:3px;"><span>駅名の一部を小さく・幅狭にする手動ルール</span><button type="button" id="bTrSrPre" class="btn btn-xs">関西例追加</button></div>'+
+        '<div style="display:grid;grid-template-columns:1fr 1fr 44px 44px 22px;gap:3px;font-size:9px;color:#64748b;font-weight:700;"><span>対象駅</span><span>部分文字</span><span>字%</span><span>幅%</span><span></span></div>'+
+        '<div id="trSrList" style="display:flex;flex-direction:column;gap:3px;"></div>'+
+        '<button type="button" id="bTrSrAdd" class="btn btn-xs">'+ic('plus','xs')+'部分圧縮ルール追加</button>'+
+      '</div>');
+
+  /* TAB 3: 見た目・字（予定デザインと移動デザインを明確に分離） */
+  $('p-look').innerHTML =
+    sec('palette','予定ブロックデザイン（18種）',
+      '<div class="live-box" id="blkLiveBox"></div>'+
+      '<div id="stGrid" class="style-grid"></div>'+
+      '<div class="g2">'+rng('角丸','d.rad',0,14,1,'px','i')+rng('影の強さ','d.shOp',5,35,1,'%','i')+'</div>'+
+      sw('影を表示','d.shOn'),true)+
+    sec('train','移動ブロックデザイン（13種囲み・細部・余白・行間）',
+      '<div class="live-box" id="trDesignLiveBox" style="padding:7px;min-height:68px;"></div>'+
+      '<div id="trStGrid" class="style-grid"></div>'+
+      sw('移動カードの外枠・背景を消す（カードなし）','v.trNoCard')+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>細部パーツデザイン</span></div>'+
+        '<div class="g2">'+
+          sel('駅チップの囲み','d.trNodeSt',[['box','標準カード'],['pill','丸ピル型'],['underline','下線ミニマル'],['solid-term','発着駅ベタ塗'],['plain','枠なしテキスト']])+
+          sel('区間ライン表現','d.trBarSt',[['bar','標準バー'],['thick','太バー'],['arrow','矢印付きバー'],['dotted','ドットライン']])+
+        '</div>'+
+        '<div class="g2">'+
+          sel('ヘッダ区切り','d.trHeadSt',[['dashed','破線（標準）'],['solid','実線'],['band','背景帯'],['none','区切り線なし']])+
+          sel('区間運賃バッジ','d.trFareSt',[['amber','アンバー（黄）'],['accent','アクセント色'],['mono','モノクロ枠'],['plain','枠なし']])+
+        '</div>'+
+        '<div class="g2">'+
+          sel('基準カラー','d.trColMode',[['custom','移動専用カラー'],['cal','所属カレンダー色'],['theme','テーマ色連動']])+
+          sel('枠線種','d.trBdSt',[['','スタイル準拠'],['solid','実線'],['dashed','破線'],['dotted','点線'],['double','二重線']])+
+        '</div>'+
+        '<div class="g2"><div><label class="lbl">移動専用カラー</label><input type="color" id="trColPk" value="#0284c7"></div><div><label class="lbl">基本文字色</label><input type="color" id="trTxColPk" value="#0f172a"></div></div>'+
+        '<div class="g2">'+rng('角丸','d.trRad',0,14,1,'px','i')+rng('枠線太さ','d.trBdW',0.5,2.5,0.5,'px','f')+'</div>'+
+        sw('移動ブロックに影を表示','d.trShOn')+
+      '</div>'+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>移動ブロック内の要素間マージン・行間</span></div>'+
+        '<div class="g2">'+rng('内側 上下余白','v.trPadY',0,8,0.5,'px','f')+rng('内側 左右余白','v.trPadX',0,10,0.5,'px','f')+'</div>'+
+        '<div class="g2">'+rng('要素間 横ギャップ','v.trGapX',0,10,0.5,'px','f')+rng('要素間 縦ギャップ','v.trGapY',0,10,0.5,'px','f')+'</div>'+
+        '<div class="g2">'+rng('テキスト行間','v.trLineH',0.9,1.5,0.02,'','f')+rng('ヘッダ下余白','v.trHeadMb',0,6,0.5,'px','f')+'</div>'+
+        '<div class="g2">'+rng('駅内 上下余白','v.trNodePadY',0,6,0.5,'px','f')+rng('駅内 左右余白','v.trNodePadX',0,8,0.5,'px','f')+'</div>'+
+        '<div class="g2">'+rng('駅内 要素間ギャップ','v.trNodeGap',-1,5,0.5,'px','f')+rng('路線バー最小幅','v.trLegMinW',10,40,2,'px','i')+'</div>'+
+        rng('路線アイコンサイズ','v.trIconSz',8,18,1,'px','i')+
+      '</div>',true)+
+    sec('sparkles','テーマカラー＆紙テクスチャ',
+      '<div id="thGrid" class="sw-grid"></div>'+
+      sel('紙テクスチャ','d.tex',[['none','無地'],['grid','方眼'],['dot','ドット'],['cream','クリーム']]))+
+    sec('type','全角・半角別フォント（36+27種）＆6スロット',
+      '<div class="tc-prev" id="fontMixPrev" style="flex-direction:column;align-items:flex-start;gap:2px;"></div>'+
+      sel('全角・日本語フォント (36種)','d.fJp',jpOpts)+
+      sel('半角・英数字フォント (27種)','d.fEn',enOpts)+
+      '<div><label class="lbl">ローカルフォント名（任意・最優先）</label><input class="inp" data-b="d.fLocal" placeholder="例: Tsukushi A Round Gothic"></div>'+
+      '<div class="subbox"><div class="ctitle">場所別スロット上書き (6箇所)</div>'+
+        '<select id="fSlotSel" class="sel"><option value="hd">① シートヘッダー</option><option value="dw">② 曜日・日付</option><option value="ax">③ 時間軸・時刻</option><option value="tt">④ 予定タイトル</option><option value="dt">⑤ 予定詳細・メタ</option><option value="ft">⑥ 下部メモ欄</option></select>'+
+        '<div id="fSlotBox" class="g2"></div>'+
+      '</div>')+
+    sec('ruler','全体の文字サイズ・行間・余白',
+      rng('全体文字サイズ','d.sz',7.5,14,0.5,'px','f')+
+      rng('タイトル行間','d.lhT',0.85,1.5,0.02,'','f')+
+      rng('詳細行間','d.lhD',0.85,1.5,0.02,'','f')+
+      rng('要素間ギャップ','d.gap',-2,6,0.5,'px','f')+
+      rng('ブロック上下余白','d.epy',0,8,0.5,'px','f'));
+
+  /* TAB 4: 印刷・同期 */
+  $('p-prn').innerHTML =
+    '<div class="card">'+
+      '<div class="ctitle"><span class="ctitle-in">'+ic('printer','xs')+'印刷・PDF出力</span></div>'+
+      sel('印刷範囲','p.scope',[['single','現在の1枚のみ印刷'],['range','指定期間を含む週をすべて印刷']])+
+      '<div id="prRngBox" class="subbox">'+
+        '<div class="g2"><div><label class="lbl">開始日</label><input type="date" class="inp" data-b="p.rngS"></div><div><label class="lbl">終了日</label><input type="date" class="inp" data-b="p.rngE"></div></div>'+
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span id="prRngStat" style="font-size:10.5px;font-weight:800;color:#2563eb;"></span><button type="button" id="bGasSyncRng" class="btn btn-xs">'+ic('refresh','xs')+'期間同期</button></div>'+
+      '</div>'+
+      '<div style="display:flex;gap:6px;align-items:center;">'+
+        '<button type="button" id="bPP2" class="btn btn-i" title="印刷プレビュー切替" aria-label="印刷プレビュー切替">'+ic('eye','sm')+'</button>'+
+        '<button type="button" id="bPrn2" class="btn btn-p" style="flex:1;" title="印刷 / PDF保存">'+ic('printer','sm')+'<span>印刷 / PDF</span></button>'+
+        '<button type="button" id="bPrnHtml" class="btn btn-i" title="印刷用HTMLを保存" aria-label="印刷用HTMLを保存">'+ic('download','sm')+'</button>'+
+      '</div>'+
+    '</div>'+
+    sec('palette','エコ印刷＆SVG網掛けプリセット','<div id="ecoList" style="display:flex;flex-direction:column;gap:5px;"></div>',true)+
+    sec('cloud','Googleカレンダー双方向同期＆クラウド設定',
+      '<div id="gasInfo" style="font-size:10.5px;color:#475569;">環境を確認中...</div>'+
+      (!WP.isGAS() ? (
+        '<div class="subbox">'+
+          '<div class="ctitle"><span class="ctitle-in">'+ic('link','xs')+'GitHub Pages ⇔ GAS 接続設定</span></div>'+
+          '<div><label class="lbl">GAS ウェブアプリURL (/exec)</label><input id="remUrl" class="inp" value="'+WP.esc(remCfg.url)+'" placeholder="https://script.google.com/macros/s/.../exec"></div>'+
+          '<div><label class="lbl">APIトークン（GAS側 WP_API_TOKEN）</label><input id="remTok" type="password" class="inp" value="'+WP.esc(remCfg.token)+'" placeholder="設定した合言葉を入力"></div>'+
+          '<div class="g2"><button type="button" id="bRemSav" class="btn btn-p btn-xs">'+ic('save','xs')+'保存＆同期</button><button type="button" id="bRemClr" class="btn btn-xs">接続解除</button></div>'+
+        '</div>'
+      ) : '')+
+      '<div class="subbox">'+
+        '<div class="ctitle"><span>Googleカレンダー書込設定</span></div>'+
+        '<div><label class="lbl">新規作成時の既定書込先カレンダー</label><select id="v42WriteCalSel" class="sel"></select></div>'+
+        '<div id="v42UnsyncedStat" style="font-size:10px;font-weight:700;"></div>'+
+        '<button type="button" id="bV42PushUnsynced" class="btn btn-p btn-xs">'+ic('upload','xs')+'未送信の予定をGoogleへ一括送信</button>'+
+      '</div>'+
+      sw('読込専用（安全モード・ON時はGoogleへ書込まない）','gas.readOnly')+
+      '<div class="g3">'+
+        '<button type="button" id="bGasSync" class="btn btn-p btn-sm">'+ic('refresh','xs')+'同期</button>'+
+        '<button type="button" id="bCloudSav" class="btn btn-sm">'+ic('upload','xs')+'設定保存</button>'+
+        '<button type="button" id="bCloudLoad" class="btn btn-sm">'+ic('download','xs')+'設定読込</button>'+
+      '</div>',true)+
+    sec('ruler','マージン＆とじしろ（mm）',
+      '<div class="g4"><div><label class="lbl">上</label><input type="number" class="inp" min="0" max="25" data-b="p.mt" data-ty="i"></div><div><label class="lbl">右</label><input type="number" class="inp" min="0" max="25" data-b="p.mr" data-ty="i"></div><div><label class="lbl">下</label><input type="number" class="inp" min="0" max="25" data-b="p.mb" data-ty="i"></div><div><label class="lbl">左</label><input type="number" class="inp" min="0" max="25" data-b="p.ml" data-ty="i"></div></div>'+
+      '<div class="g2">'+sel('とじしろ','p.bPos',[['none','なし'],['left','左とじ'],['top','上とじ']])+'<div><label class="lbl">幅(mm)</label><input type="number" class="inp" min="0" max="25" data-b="p.bMm" data-ty="i"></div></div>'+
+      sw('パンチ穴ガイドを表示','p.hole')+sw('印刷時は影を自動OFF','p.noSh')+sw('印刷時はモノクロSVGに切替','p.prSvg'))+
+    sec('save','ICS ＆ JSON バックアップ',
+      '<div id="icsD" class="dropz">'+ic('upload','sm')+'<span><b>.icsをドロップ</b> またはクリック</span><input type="file" id="icsF" accept=".ics,text/calendar" style="display:none;"></div>'+
+      '<button type="button" id="bIcsEx" class="btn btn-sm">'+ic('download','xs')+'RFC5545準拠 .ics 出力</button>'+
+      '<div class="subbox">'+
+        sw('JSON保存にGAS URL・トークンを含める','v.jsonIncApi')+
+        '<div style="font-size:9.5px;color:#64748b;line-height:1.35;">復元時にGAS接続設定も自動で読み込まれます。</div>'+
+      '</div>'+
+      '<div class="g2"><button type="button" id="bJEx" class="btn btn-sm">'+ic('save','xs')+'JSON保存</button><button type="button" id="bJIm" class="btn btn-sm">'+ic('folder','xs')+'JSON復元</button><input type="file" id="jF" accept=".json" style="display:none;"></div>'+
+      '<button type="button" id="bReset" class="btn btn-sm btn-d">'+ic('trash','xs')+'初期データにリセット</button>');
+
+  var preBox = $('v41PlatPre');
+  if(preBox){
+    preBox.innerHTML = HANKYU_PLAT_PRESETS.map(function(p){
+      return '<button type="button" class="btn btn-xs" data-pp-bg="'+p.bg+'" data-pp-fg="'+p.fg+'" style="border-color:'+p.bg+';"><span style="width:8px;height:8px;border-radius:50%;background:'+p.bg+';display:inline-block;"></span>'+p.nm+'</button>';
+    }).join('');
+  }
+
+  injectModalTransitDesign();
+  injectRightInspector();
+};
+
+/* =========================================================
+   Inject Per-Transit Individual Block Design into Event Modal
+   ========================================================= */
+function injectModalTransitDesign(){
+  var mb = document.querySelector('#evMbg .m-b');
+  if(!mb || $('eTrDesignSec')) return;
+  var tDet = document.createElement('details');
+  tDet.id = 'eTrDesignSec';
+  tDet.className = 'sec';
+  tDet.style.display = 'none';
+  tDet.innerHTML =
+    '<summary><span class="sum-lbl">'+ic('train','sm')+'<span>この移動だけの個別ブロックデザイン</span></span></summary>'+
+    '<div class="sec-in">'+
+      '<div class="live-box" id="eTrLivePrev" style="padding:7px;min-height:60px;"></div>'+
+      '<div class="g2">'+
+        '<div><label class="lbl">個別レイアウト</label><select id="eTrLayoutOv" class="sel"><option value="">(全体レイアウト継承)</option><option value="horizontal">横並びカード</option><option value="horizontal-flat">横並び・カードなし</option><option value="horizontal-arrow">横並び・矢印連結</option><option value="horizontal-rail">横並び・路線図風</option><option value="vertical">縦並びタイムライン</option><option value="vertical-compact">縦並び・超省スペース</option><option value="text-h">テキスト＋同サイズSVG(横)</option><option value="text-v">テキスト＋同サイズSVG(縦)</option></select></div>'+
+        '<div><label class="lbl">個別付帯配置</label><select id="eTrAttachOv" class="sel"><option value="">(全体設定を継承)</option><option value="auto">自動（直後/直前付帯）</option><option value="before-next">直後の予定の上（往路）</option><option value="after-prev">直前の予定の下（復路）</option><option value="off">オフ（絶対時刻）</option></select></div>'+
+      '</div>'+
+      '<div class="g2">'+
+        '<div><label class="lbl">個別囲みデザイン</label><select id="eTrStOv" class="sel"></select></div>'+
+        '<div><label class="lbl">枠線種</label><select id="eTrBdSt" class="sel"><option value="">全体継承</option><option value="solid">実線</option><option value="dashed">破線</option><option value="dotted">点線</option><option value="double">二重線</option></select></div>'+
+      '</div>'+
+      '<div class="g2">'+
+        '<div><label class="lbl">駅チップ個別</label><select id="eTrNodeOv" class="sel"><option value="">全体継承</option><option value="box">標準カード</option><option value="pill">丸ピル型</option><option value="underline">下線ミニマル</option><option value="solid-term">発着駅ベタ塗</option><option value="plain">枠なし</option></select></div>'+
+        '<div><label class="lbl">区間ライン個別</label><select id="eTrBarOv" class="sel"><option value="">全体継承</option><option value="bar">標準バー</option><option value="thick">太バー</option><option value="arrow">矢印付きバー</option><option value="dotted">ドットライン</option></select></div>'+
+      '</div>'+
+      '<div class="g2">'+
+        '<div><label class="lbl">ヘッダ区切り個別</label><select id="eTrHeadOv" class="sel"><option value="">全体継承</option><option value="dashed">破線</option><option value="solid">実線</option><option value="band">背景帯</option><option value="none">なし</option></select></div>'+
+        '<div><label class="lbl">運賃バッジ個別</label><select id="eTrFareOv" class="sel"><option value="">全体継承</option><option value="amber">アンバー</option><option value="accent">アクセント色</option><option value="mono">モノクロ枠</option><option value="plain">枠なし</option></select></div>'+
+      '</div>'+
+      '<div class="g3">'+
+        '<div><label class="lbl">個別カラー</label><div style="display:flex;gap:3px;"><input type="color" id="eTrCol" style="flex:1;"><button type="button" id="eTrColClr" class="btn btn-xs">解除</button></div><input type="hidden" id="eTrColUse"></div>'+
+        '<div><label class="lbl">個別文字色</label><div style="display:flex;gap:3px;"><input type="color" id="eTrTxCol" style="flex:1;"><button type="button" id="eTrTxClr" class="btn btn-xs">解除</button></div><input type="hidden" id="eTrTxUse"></div>'+
+        '<div><label class="lbl">角丸(px)</label><input type="number" id="eTrRad" class="inp" min="0" max="16" placeholder="継承"></div>'+
+      '</div>'+
+      '<button type="button" id="eTrOvRst" class="btn btn-xs">'+ic('undo','xs')+'この移動の個別デザインをすべて継承に戻す</button>'+
+    '</div>';
+  var normSec = $('eLivePrev') ? $('eLivePrev').closest('details') : null;
+  if(normSec && normSec.nextSibling) mb.insertBefore(tDet, normSec.nextSibling);
+  else mb.appendChild(tDet);
+}
+
+/* =========================================================
+   Right Inspector Panel (Event / Transit Quick Detail & Actions)
+   ========================================================= */
+function injectRightInspector(){
+  var mainEl = document.querySelector('.main');
+  if(!mainEl || $('inspPanel')) return;
+  var aside = document.createElement('aside');
+  aside.id = 'inspPanel';
+  aside.className = 'insp-panel';
+  aside.innerHTML =
+    '<div class="insp-hd">'+
+      '<span class="m-h-ttl" id="inspHdTtl">'+ic('edit','sm')+'予定の詳細・操作</span>'+
+      '<button type="button" id="inspClose" class="btn btn-i btn-sm" title="閉じる" aria-label="閉じる">'+ic('x','sm')+'</button>'+
+    '</div>'+
+    '<div class="insp-body" id="inspBody"></div>';
+  mainEl.appendChild(aside);
+  $('inspClose').onclick = function(){
+    aside.classList.remove('on');
+    setTimeout(WP.updZoom, 60);
+  };
+}
+
+WP.openInspector = function(evId){
+  var panel = $('inspPanel'), body = $('inspBody');
+  if(!panel || !body) return;
+  var ev = (WP.S.evs || []).find(function(x){ return x.id === evId; });
+  if(!ev){ panel.classList.remove('on'); return; }
+  WP.selEvId = ev.id;
+  var isTr = (ev.type === 'transit');
+  var cal = (WP.S.cals || []).find(function(c){ return c.id === ev.cal; }) || {name:'', color:'#2563eb'};
+  var esc = WP.esc;
+
+  $('inspHdTtl').innerHTML = ic(isTr ? 'train' : 'calendar', 'sm') + '<span>' + (isTr ? '移動ルート詳細' : '予定詳細・操作') + '</span>';
+
+  var summaryHtml = '<div class="card" style="border-left:4px solid '+(ev.col||cal.color)+';">'+
+    '<div style="font-size:13px;font-weight:800;line-height:1.3;">'+(ev.imp?('<span class="ev-imp">'+esc(ev.imp)+'</span>'):'')+esc(ev.title)+'</div>'+
+    '<div style="font-size:11px;color:#475569;font-weight:700;">'+esc(ev.date)+' '+(ev.all?'終日':(esc(ev.s)+' – '+esc(ev.e)))+(ev.gcalId?' <span style="color:#059669;font-size:9.5px;">(Google同期済)</span>':' <span style="color:#b45309;font-size:9.5px;">(未送信)</span>')+'</div>'+
+    '<div style="font-size:10.5px;color:#64748b;">カレンダー: '+esc(cal.name)+'</div>';
+
+  if(isTr){
+    summaryHtml += '<div style="font-size:11px;font-weight:700;color:#0f172a;">所要 '+(ev.dur||0)+'分'+(ev.fare?(' / 合計運賃 ¥'+Number(ev.fare).toLocaleString()):'')+'</div>';
+    if(Array.isArray(ev.stations) && ev.stations.length){
+      summaryHtml += '<div style="display:flex;flex-direction:column;gap:3px;margin-top:3px;padding-top:4px;border-top:1px dashed #cbd5e1;font-size:10.5px;">' +
+        ev.stations.map(function(st, idx){
+          var t = [st.arr?(st.arr+'着'):'', st.dep?(st.dep+'発'):''].filter(Boolean).join(' / ');
+          var p = [st.arrP?(st.arrP+'着'):'', st.depP?(st.depP+'発'):''].filter(Boolean).join('→');
+          var lg = (ev.legs && ev.legs[idx]) ? ev.legs[idx] : null;
+          return '<div><strong>'+esc(st.name)+'</strong>'+(t?(' <span style="color:#475569;">'+esc(t)+'</span>'):'')+(p?(' <span style="color:#0369a1;font-weight:700;">['+esc(p)+']</span>'):'')+'</div>' +
+            (lg ? ('<div style="padding-left:8px;color:#64748b;font-size:9.5px;">↓ '+esc(lg.ln)+(lg.fare?(' (¥'+lg.fare+')'):'')+'</div>') : '');
+        }).join('') + '</div>';
+    }
+  } else {
+    var sp = WP.splitTc ? WP.splitTc(ev) : {t:ev.tc||'', b:ev.memo||''};
+    if(sp.t) summaryHtml += '<div style="font-size:11px;">担当: <strong>'+esc(WP.fmtTc(sp.t))+'</strong></div>';
+    if(ev.loc) summaryHtml += '<div style="font-size:11px;">場所: <strong>'+esc(ev.loc)+'</strong></div>';
+    if(sp.b) summaryHtml += '<div style="font-size:10.5px;color:#334155;white-space:pre-wrap;background:#fff;padding:5px;border-radius:5px;border:1px solid #e2e8f0;">'+esc(sp.b)+'</div>';
+  }
+  summaryHtml += '</div>';
+
+  /* Primary Action Buttons */
+  var actHtml = '<div class="insp-act-grid">'+
+    '<button type="button" class="insp-act-btn p" data-ia="edit">'+ic('edit','sm')+'<span>編集</span></button>'+
+    '<button type="button" class="insp-act-btn" data-ia="dup">'+ic('copy','sm')+'<span>複製</span></button>'+
+    '<button type="button" class="insp-act-btn" data-ia="nextW">'+ic('next','sm')+'<span>翌週へ</span></button>'+
+    '<button type="button" class="insp-act-btn d" data-ia="del">'+ic('trash','sm')+'<span>削除</span></button>'+
+  '</div>';
+
+  /* Time Shift Buttons */
+  var shiftHtml = !ev.all ? (
+    '<div class="subbox"><div class="ctitle"><span>時間・日付のクイック移動</span></div>'+
+      '<div class="g4">'+
+        '<button type="button" class="btn btn-xs" data-ia="sh-30">-30分</button>'+
+        '<button type="button" class="btn btn-xs" data-ia="sh+30">+30分</button>'+
+        '<button type="button" class="btn btn-xs" data-ia="sh-1d">前日</button>'+
+        '<button type="button" class="btn btn-xs" data-ia="sh+1d">翌日</button>'+
+      '</div>'+
+    '</div>'
+  ) : '';
+
+  /* Style, Color & Importance Quick Controls */
+  var stList = isTr ? (WP.TR_CARD_STYLES || []) : (WP.CARD_STYLES || []);
+  var curSt = isTr ? ((ev.trOv && ev.trOv.st) || '') : (ev.stOv || '');
+  var styleOpts = '<option value="">(全体デザインを継承)</option>' + stList.map(function(c){
+    return '<option value="'+c[0]+'" '+(curSt===c[0]?'selected':'')+'>'+c[1]+'</option>';
+  }).join('');
+  var colDots = (WP.S.cals || []).map(function(c){
+    return '<button type="button" data-ia-col="'+c.color+'" style="width:18px;height:18px;border-radius:50%;background:'+c.color+';border:'+(ev.col===c.color?'2px solid #0f172a':'1px solid #cbd5e1')+';"></button>';
+  }).join('') + '<button type="button" class="btn btn-xs" data-ia-col="">解除</button>';
+
+  var quickDesignHtml = '<div class="subbox">'+
+    '<div class="ctitle"><span>個別デザイン・色・重要度</span></div>'+
+    '<div class="g2">'+
+      '<div><label class="lbl">個別スタイル</label><select id="iaStyleSel" class="sel">'+styleOpts+'</select></div>'+
+      '<div><label class="lbl">重要マーク</label><select id="iaImpSel" class="sel"><option value="" '+(!ev.imp?'selected':'')+'>なし</option><option value="★" '+(ev.imp==='★'?'selected':'')+'>★</option><option value="!" '+(ev.imp==='!'?'selected':'')+'>!</option><option value="★重要" '+(ev.imp==='★重要'?'selected':'')+'>★重要</option></select></div>'+
+    '</div>'+
+    '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;"><span style="font-size:10px;font-weight:700;color:#475569;">個別色:</span>'+colDots+'</div>'+
+  '</div>';
+
+  /* Mode-Specific Quick Controls (Transit Layout/Attach/Height OR Event Display Filter) */
+  var modeSpecificHtml = '';
+  if(isTr){
+    var ov = ev.trOv || {};
+    modeSpecificHtml = '<div class="subbox">'+
+      '<div class="ctitle"><span>移動の配置・レイアウト・高さ</span></div>'+
+      '<div class="g2">'+
+        '<div><label class="lbl">レイアウト</label><select id="iaTrLay" class="sel"><option value="">継承</option><option value="horizontal" '+(ov.layout==='horizontal'?'selected':'')+'>横並びカード</option><option value="horizontal-flat" '+(ov.layout==='horizontal-flat'?'selected':'')+'>横・カードなし</option><option value="horizontal-arrow" '+(ov.layout==='horizontal-arrow'?'selected':'')+'>横・矢印連結</option><option value="vertical" '+(ov.layout==='vertical'?'selected':'')+'>縦並び</option><option value="text-h" '+(ov.layout==='text-h'?'selected':'')+'>テキストSVG(横)</option><option value="text-v" '+(ov.layout==='text-v'?'selected':'')+'>テキストSVG(縦)</option></select></div>'+
+        '<div><label class="lbl">予定付帯配置</label><select id="iaTrAtt" class="sel"><option value="">継承</option><option value="auto" '+(ov.attach==='auto'?'selected':'')+'>自動付帯</option><option value="before-next" '+(ov.attach==='before-next'?'selected':'')+'>直後予定の上</option><option value="after-prev" '+(ov.attach==='after-prev'?'selected':'')+'>直前予定の下</option><option value="off" '+(ov.attach==='off'?'selected':'')+'>絶対時刻</option></select></div>'+
+      '</div>'+
+      '<div class="g4">'+
+        '<button type="button" class="btn btn-xs" data-ia="trH+">高さ +</button>'+
+        '<button type="button" class="btn btn-xs" data-ia="trH-">高さ -</button>'+
+        '<button type="button" class="btn btn-xs" data-ia="trAuto">高さ自動</button>'+
+        '<button type="button" class="btn btn-p btn-xs" data-ia="rev">復路作成</button>'+
+      '</div>'+
+    '</div>';
+  } else {
+    var dov = ev.dispOv || {};
+    var fOpt = function(val){
+      return '<option value="" '+(!val?'selected':'')+'>継承</option><option value="show" '+(val==='show'?'selected':'')+'>表示</option><option value="hide" '+(val==='hide'?'selected':'')+'>非表示</option>';
+    };
+    modeSpecificHtml = '<div class="subbox">'+
+      '<div class="ctitle"><span>この予定の表示項目絞り込み</span></div>'+
+      '<div class="g3">'+
+        '<div><label class="lbl">時刻</label><select class="sel" data-ia-dov="tm">'+fOpt(dov.tm)+'</select></div>'+
+        '<div><label class="lbl">時間(分)</label><select class="sel" data-ia-dov="dur">'+fOpt(dov.dur)+'</select></div>'+
+        '<div><label class="lbl">教員</label><select class="sel" data-ia-dov="tc">'+fOpt(dov.tc)+'</select></div>'+
+      '</div>'+
+      '<div class="g2">'+
+        '<div><label class="lbl">場所</label><select class="sel" data-ia-dov="loc">'+fOpt(dov.loc)+'</select></div>'+
+        '<div><label class="lbl">メモ</label><select class="sel" data-ia-dov="memo">'+fOpt(dov.memo)+'</select></div>'+
+      '</div>'+
+    '</div>';
+  }
+
+  body.innerHTML = summaryHtml + actHtml + shiftHtml + quickDesignHtml + modeSpecificHtml;
+  panel.classList.add('on');
+  setTimeout(WP.updZoom, 60);
+};
+
+/* =========================================================
+   Previews, Dynamic Lists, SyncUI & Modal Station Enhancements
+   ========================================================= */
+function renderAllPreviews(){
+  if($('trLivePrev') && WP.renderTransitCard){
+    var sample = {
+      id:'tr_prev45', type:'transit', cal:WP.S.cals[0]?WP.S.cals[0].id:'c4',
+      s:'09:18', e:'09:50', dur:32, fare:430,
+      stations:[
+        {name:'中津(地下鉄)', arr:'', dep:'09:18', arrP:'', depP:'1番線', exit:''},
+        {name:'梅田(地下鉄)', arr:'09:20', dep:'09:22', arrP:'1番線', depP:'', exit:''},
+        {name:'大阪梅田(阪急線)', arr:'09:25', dep:'09:27', arrP:'', depP:'4・5番線', exit:''},
+        {name:'石橋阪大前', arr:'09:40', dep:'09:41', arrP:'1番線', depP:'', exit:'西口'},
+        {name:'豊中総合学館', arr:'09:50', dep:'', arrP:'', depP:'', exit:''}
+      ],
+      legs:[
+        {ln:'OsakaMetro御堂筋線 天王寺行', col:'#E5171F', c:'M', s:'circle-fill', w:false, fare:190},
+        {ln:'徒歩', col:'#64748b', c:'', s:'walk', w:true, walkMin:3, fare:0},
+        {ln:'阪急神戸本線急行 新開地行', col:'#0068B7', c:'HK', s:'hankyu', w:false, fare:240},
+        {ln:'徒歩', col:'#64748b', c:'', s:'walk', w:true, walkMin:9, fare:0}
+      ],
+      fareBreakdown:[{from:'中津', to:'梅田', fare:190},{from:'大阪梅田', to:'石橋阪大前', fare:240}]
+    };
+    var html = WP.renderTransitCard(sample, '');
+    $('trLivePrev').innerHTML = html;
+    WP.fitCondensedText($('trLivePrev'));
+    if($('trDesignLiveBox')){
+      $('trDesignLiveBox').innerHTML = '<div style="width:100%;pointer-events:none;">'+html+'</div>';
+      WP.fitCondensedText($('trDesignLiveBox'));
+    }
+  }
+  if($('v42DatePrev') && WP.fmtDateV42){
+    var dows = WP.getDowList(WP.S.v);
+    $('v42DatePrev').innerHTML = '<span>'+WP.esc(WP.fmtDateV42(new Date(2026, 11, 10)))+'</span><strong>'+WP.esc(dows.join(' '))+'</strong>';
+  }
+}
+
+function renderTrStyleGrid(){
+  var sg = $('trStGrid');
+  if(!sg || !WP.TR_CARD_STYLES) return;
+  sg.innerHTML = '';
+  WP.TR_CARD_STYLES.forEach(function(cs){
+    var el = document.createElement('div');
+    el.className = 'st-chip' + (WP.S.d.trSt === cs[0] ? ' on' : '');
+    el.textContent = cs[1];
+    el.onclick = function(){ WP.S.d.trSt = cs[0]; WP.save(); WP.renderAll(); };
+    sg.appendChild(el);
+  });
+}
+
+function renderExtraLists(){
+  var S = WP.S, esc = WP.esc;
+  if($('trSgList')){
+    var sgs = S.trSameGroups || [];
+    $('trSgList').innerHTML = sgs.length ? sgs.map(function(g, i){
+      return '<div style="display:grid;grid-template-columns:1fr 22px;gap:3px;align-items:center;"><input class="inp" data-trsg="'+i+'" value="'+esc(g.stations)+'" placeholder="例: 大阪梅田/北新地/梅田"><button type="button" class="btn btn-xs btn-d" data-trsg-del="'+i+'" aria-label="削除">×</button></div>';
+    }).join('') : '<div style="font-size:9.5px;color:#64748b;">手動グループなし（/ 区切りで登録）</div>';
+  }
+  if($('trSrList')){
+    var srs = S.trSubRules || [];
+    $('trSrList').innerHTML = srs.length ? srs.map(function(r, i){
+      return '<div style="display:grid;grid-template-columns:1fr 1fr 44px 44px 22px;gap:3px;align-items:center;">'+
+        '<input class="inp" data-trsr="'+i+'" data-f="station" value="'+esc(r.station||'')+'" placeholder="対象駅(空=全)">'+
+        '<input class="inp" data-trsr="'+i+'" data-f="part" value="'+esc(r.part||'')+'" placeholder="部分文字">'+
+        '<input type="number" class="inp" data-trsr="'+i+'" data-f="size" value="'+(r.size||78)+'" min="45" max="100" style="padding:3px 2px;">'+
+        '<input type="number" class="inp" data-trsr="'+i+'" data-f="scaleX" value="'+(r.scaleX||72)+'" min="40" max="100" style="padding:3px 2px;">'+
+        '<button type="button" class="btn btn-xs btn-d" data-trsr-del="'+i+'" aria-label="削除">×</button></div>';
+    }).join('') : '<div style="font-size:9.5px;color:#64748b;">ルールなし</div>';
+  }
+  if($('trTcList')){
+    var tcs = S.trTypeColors || [];
+    $('trTcList').innerHTML = tcs.length ? tcs.map(function(r, i){
+      return '<div style="display:grid;grid-template-columns:1fr 1fr 26px 26px 22px;gap:3px;align-items:center;">'+
+        '<input class="inp" data-trtc="'+i+'" data-f="line" value="'+esc(r.line||'')+'" placeholder="路線(空=全)">'+
+        '<input class="inp" data-trtc="'+i+'" data-f="type" value="'+esc(r.type||'')+'" placeholder="種別(急行等)">'+
+        '<input type="color" data-trtc="'+i+'" data-f="bg" value="'+(r.bg||'#f39800')+'" style="height:22px;">'+
+        '<input type="color" data-trtc="'+i+'" data-f="fg" value="'+(r.fg||'#ffffff')+'" style="height:22px;">'+
+        '<button type="button" class="btn btn-xs btn-d" data-trtc-del="'+i+'" aria-label="削除">×</button></div>';
+    }).join('') : '<div style="font-size:9.5px;color:#64748b;">未登録（標準で阪急・阪神・京阪・近鉄・南海・JR等の種別カラーを自動適用）</div>';
+  }
+}
+
+/* Hook Core Functions BEFORE DOMContentLoaded fires WP.init */
+var origRenderPreviews = WP.renderPreviews;
+WP.renderPreviews = function(){
+  origRenderPreviews();
+  renderAllPreviews();
+};
+
+var origRenderDynamic = WP.renderDynamicLists;
+WP.renderDynamicLists = function(){
+  origRenderDynamic();
+  renderExtraLists();
+};
+
+var origRenderAll = WP.renderAll;
+WP.renderAll = function(){
+  (WP.S.evs || []).forEach(function(ev){
+    if(ev.type === 'transit' && !ev.trOv){
+      var cached = trOvCache[ev.gcalId] || trOvCache[ev.id];
+      if(cached) ev.trOv = cached;
+    }
+  });
+  origRenderAll();
+  renderTrStyleGrid();
+};
+
+var origSyncUI = WP.syncUI;
+WP.syncUI = function(){
+  origSyncUI();
+  if(!WP.S) return;
+  var v = WP.S.v, d = WP.S.d;
+  if($('trColPk')) $('trColPk').value = d.trCol || '#0284c7';
+  if($('trTxColPk')) $('trTxColPk').value = d.trTxCol || '#0f172a';
+  if($('trPlatBgPk')) $('trPlatBgPk').value = v.trPlatBg || '#0f172a';
+  if($('trPlatFgPk')) $('trPlatFgPk').value = v.trPlatFg || '#ffffff';
+  if($('v41PlatLblRow')) $('v41PlatLblRow').style.display = (v.trPlatStyle === 'label') ? 'grid' : 'none';
+  var isBadge = (v.trPlatStyle==='badge-circle'||v.trPlatStyle==='badge-pill'||v.trPlatStyle==='badge-outline');
+  if($('v41PlatColRow')) $('v41PlatColRow').style.display = isBadge ? 'flex' : 'none';
+  if($('v42DowCustBox')) $('v42DowCustBox').style.display = (v.dowFmt === 'custom') ? 'block' : 'none';
+  if($('offHrsBox')) $('offHrsBox').style.display = v.offHrsOn ? 'block' : 'none';
+  if($('fMemoOptBox')) $('fMemoOptBox').style.display = v.fMemo ? 'grid' : 'none';
+  if($('v44AttSub')) $('v44AttSub').style.display = (v.trAttachMode !== 'off') ? 'flex' : 'none';
+  if(WP.updateUnsyncedUi) WP.updateUnsyncedUi();
+};
+
+/* Google Calendar Bidirectional Save / Delete Engine */
+WP.resolveGasWriteCalId = function(ev){
+  var S = WP.S;
+  var chosen = (S.cals || []).find(function(c){ return c.id === (ev && ev.cal); });
+  if(chosen && chosen.isGas) return chosen.id;
+  if(ev && ev.calendarId && (S.cals || []).some(function(c){ return c.id === ev.calendarId && c.isGas; })) return ev.calendarId;
+  if(S.gas && S.gas.writeCalId) return S.gas.writeCalId;
+  var firstGas = (S.cals || []).find(function(c){ return c.isGas; });
+  return firstGas ? firstGas.id : '';
+};
+
+WP.updateUnsyncedUi = function(){
+  var S = WP.S; if(!S) return;
+  var unsynced = (S.evs || []).filter(function(e){ return !e.gcalId; });
+  var el = $('v42UnsyncedStat');
+  if(el){
+    el.textContent = unsynced.length
+      ? ('未送信のローカル予定: ' + unsynced.length + '件（同期しても消えません）')
+      : 'すべての予定がGoogleカレンダーと同期済みです';
+    el.style.color = unsynced.length ? '#b45309' : '#047857';
+  }
+  var selW = $('v42WriteCalSel');
+  if(selW){
+    var gCals = (S.gas && Array.isArray(S.gas.calendars) && S.gas.calendars.length)
+      ? S.gas.calendars : (S.cals || []).filter(function(c){ return c.isGas; });
+    if(gCals.length){
+      selW.innerHTML = gCals.map(function(c){
+        var nm = c.name || c.summary || c.id;
+        return '<option value="'+WP.esc(c.id)+'" '+(S.gas.writeCalId===c.id?'selected':'')+'>'+WP.esc(nm)+(c.isPrimary?' (メイン)':'')+'</option>';
+      }).join('');
+    } else {
+      selW.innerHTML = '<option value="">先にカレンダー同期を実行してください</option>';
+    }
+  }
+};
+
+WP.pushEventToGas = function(ev, prevCalId, silent){
+  var S = WP.S;
+  if(!ev) return Promise.resolve(false);
+  if(!WP.canSync()){ WP.updateUnsyncedUi(); return Promise.resolve(false); }
+  if(S.gas && S.gas.readOnly){
+    if(!silent) WP.toast('端末に保存しました（読込専用ONのためGoogle未送信）');
+    WP.updateUnsyncedUi();
+    return Promise.resolve(false);
+  }
+  var payload = {
+    gcalId: ev.gcalId || null,
+    calendarId: WP.resolveGasWriteCalId(ev) || null,
+    prevCalendarId: prevCalId || ev.calendarId || null,
+    title: ev.title || '(無題)',
+    date: ev.date,
+    startTime: ev.s || '09:00',
+    endTime: ev.e || '10:00',
+    isAllDay: !!ev.all,
+    location: ev.loc || '',
+    note: ev.memo || '',
+    type: ev.type || 'normal',
+    teacher: ev.tc || '',
+    importance: ev.imp || '',
+    styleOverride: ev.stOv || '',
+    colorOverride: ev.col || '',
+    duration: Number(ev.dur) || 0,
+    fare: Number(ev.fare) || 0,
+    stations: ev.stations || [],
+    legs: ev.legs || []
+  };
+  WP.setSyncPill('busy', '書込中...', 'refresh');
+  return WP.callGas('apiSaveEvent', payload).then(function(res){
+    if(res && res.ok){
+      ev.gcalId = res.gcalId;
+      ev.calendarId = res.calendarId;
+      if(res.calendarId && (S.cals || []).some(function(c){ return c.id === res.calendarId; })) ev.cal = res.calendarId;
+      WP.save(true);
+      WP.renderSheet();
+      WP.updateUnsyncedUi();
+      WP.setSyncPill('', '同期済 ' + (res.syncedAt || ''), 'cloud');
+      if(!silent) WP.toast('Googleカレンダーへ保存しました');
+      return true;
+    }
+    throw new Error('保存レスポンスが不正です');
+  }).catch(function(err){
+    WP.setSyncPill('ro', '書込エラー', 'alert');
+    WP.updateUnsyncedUi();
+    if(!silent) WP.toast('Google保存失敗（端末には保持済）: ' + (err && err.message ? err.message : err), true);
+    return false;
+  });
+};
+
+WP.deleteEventFromGas = function(ev){
+  var S = WP.S;
+  if(!ev || !ev.gcalId || !WP.canSync() || (S.gas && S.gas.readOnly)) return Promise.resolve(false);
+  var cid = ev.calendarId || WP.resolveGasWriteCalId(ev);
+  return WP.callGas('apiDeleteEvent', cid, ev.gcalId).then(function(res){
+    if(res && res.ok){
+      WP.setSyncPill('', '同期済 ' + (res.syncedAt || ''), 'cloud');
+      WP.toast('Googleカレンダーからも削除しました');
+      return true;
+    }
+    return false;
+  }).catch(function(err){
+    WP.toast('Google側削除エラー: ' + (err && err.message ? err.message : err), true);
+    return false;
+  });
+};
+
+WP.syncGas = function(optStart, optEnd){
+  var S = WP.S;
+  if(!WP.canSync()){
+    WP.setSyncPill('local', 'ローカル', 'monitor');
+    if($('gasInfo')) $('gasInfo').textContent = '未接続です。下の「GitHub Pages ⇔ GAS 接続設定」に GAS の URL と API トークンを入力して保存すると同期できます。';
+    WP.updateUnsyncedUi();
+    return;
+  }
+  WP.setSyncPill('busy', '同期中...', 'refresh');
+  var sIso = optStart || WP.ymd(WP.addD(WP.pYmd(S.anchor), -21));
+  var eIso = optEnd || WP.ymd(WP.addD(WP.pYmd(S.anchor), 42));
+  WP.callGas('apiGetCalendars').then(function(cals){
+    var gCals = Array.isArray(cals) ? cals : [];
+    S.gas.calendars = gCals;
+    if(gCals.length){
+      var prevMap = {};
+      (S.cals || []).forEach(function(c){ prevMap[c.id] = c; });
+      var merged = gCals.map(function(gc, idx){
+        var prev = prevMap[gc.id];
+        return {
+          id:gc.id, name:gc.name||gc.summary||gc.id,
+          color:(prev&&prev.color)?prev.color:(gc.color||'#2563eb'),
+          hatch:(prev&&prev.hatch)?prev.hatch:WP.HATCH_LIST[idx%WP.HATCH_LIST.length][0],
+          vis:(prev&&typeof prev.vis==='boolean')?prev.vis:true, isGas:true
+        };
+      });
+      var dummyIds = {c1:1,c2:1,c3:1,c4:1};
+      (S.cals || []).forEach(function(c){
+        if(!c.isGas && !dummyIds[c.id] && !merged.some(function(m){ return m.id===c.id; })) merged.push(c);
+      });
+      S.cals = merged;
+      S.gas.selectedCalIds = gCals.map(function(c){ return c.id; });
+      if(!S.gas.writeCalId || !gCals.some(function(c){ return c.id===S.gas.writeCalId; })){
+        var pr = gCals.find(function(c){ return c.isPrimary; }) || gCals[0];
+        S.gas.writeCalId = pr ? pr.id : '';
+      }
+    }
+    return WP.callGas('apiGetEvents', sIso, eIso, S.gas.selectedCalIds);
+  }).then(function(res){
+    if(res && res.ok){
+      var prevEvMap = {}, localUnsynced = [];
+      (S.evs || []).forEach(function(e){
+        if(e.gcalId) prevEvMap[e.gcalId] = e;
+        prevEvMap[e.id] = e;
+        if(!e.gcalId) localUnsynced.push(e);
+      });
+      var validCalIds = new Set(S.cals.map(function(c){ return c.id; }));
+      var fallbackCal = S.cals[0] ? S.cals[0].id : 'c1';
+      var remoteEvs = (res.events || []).map(function(e){
+        var prev = prevEvMap[e.gcalId] || prevEvMap[e.id] || {};
+        var calId = (e.calendarId && validCalIds.has(e.calendarId)) ? e.calendarId : fallbackCal;
+        return {
+          id:e.id, gcalId:e.gcalId, calendarId:e.calendarId, type:e.type||'normal', cal:calId,
+          title:e.title, date:e.date, s:e.startTime||'09:00', e:e.endTime||'10:00', all:!!e.isAllDay,
+          loc:e.location||'', tc:e.teacher||prev.tc||'', memo:e.note||'',
+          imp:e.importance||prev.imp||'', stOv:e.styleOverride||prev.stOv||'', bdSt:prev.bdSt||'',
+          col:e.colorOverride||prev.col||'', txCol:prev.txCol||'', rad:prev.rad||'',
+          dispOv:prev.dispOv||null, trOv:prev.trOv||null,
+          stations:e.stations||prev.stations, legs:e.legs||prev.legs,
+          dur:e.duration||prev.dur, fare:e.fare||prev.fare,
+          fareBreakdown:e.fareBreakdown||prev.fareBreakdown||[], trH:prev.trH||0
+        };
+      });
+      localUnsynced.forEach(function(le){ if(!validCalIds.has(le.cal)) le.cal = S.gas.writeCalId || fallbackCal; });
+      S.evs = remoteEvs.concat(localUnsynced);
+      WP.save(true);
+      WP.renderAll();
+      WP.updateUnsyncedUi();
+      WP.setSyncPill(S.gas.readOnly?'ro':'', S.gas.readOnly?('読専 '+res.syncedAt):('同期済 '+res.syncedAt), S.gas.readOnly?'lock':'cloud');
+      var via = WP.isGAS() ? 'GAS直接接続' : 'GitHub Pages ⇔ GAS API';
+      if($('gasInfo')) $('gasInfo').textContent = via+'（'+sIso+'〜'+eIso+' / Google '+remoteEvs.length+'件'+(localUnsynced.length?(' ＋ 未送信 '+localUnsynced.length+'件'):'')+'）';
+      if(optStart) WP.toast('指定期間（'+sIso+'〜'+eIso+'）の予定を同期しました');
+    }
+  }).catch(function(err){
+    WP.setSyncPill('ro', '同期エラー', 'alert');
+    if($('gasInfo')) $('gasInfo').textContent = '同期エラー: '+(err&&err.message?err.message:err);
+    WP.updateUnsyncedUi();
+  });
+};
+
+/* Modal Station Enhancements & Per-Transit Override Helpers */
+var modalStMeta = [], stListBusy = false;
+function enhanceModalStationBoxes(){
+  var listEl = $('eStList');
+  if(!listEl || stListBusy) return;
+  stListBusy = true;
+  try {
+    var boxes = listEl.querySelectorAll(':scope > .subbox');
+    boxes.forEach(function(box, i){
+      if(box.querySelector('.v41-st-ext')) return;
+      var m = modalStMeta[i] || {}, isLast = (i === boxes.length - 1);
+      var ext = document.createElement('div');
+      ext.className = 'v41-st-ext';
+      ext.style.cssText = 'margin-top:4px;padding-top:4px;border-top:1px dotted #cbd5e1;display:flex;flex-direction:column;gap:4px;';
+      ext.innerHTML =
+        '<div class="g4" style="align-items:center;">'+
+          '<select class="sel" data-ms41="'+i+'" data-f="platLabel" style="font-size:10px;padding:3px 2px;">'+
+            '<option value="">呼称:継承</option>'+
+            '<option value="のりば" '+(m.platLabel==='のりば'?'selected':'')+'>のりば</option>'+
+            '<option value="番線" '+(m.platLabel==='番線'?'selected':'')+'>番線</option>'+
+            '<option value="号線" '+(m.platLabel==='号線'?'selected':'')+'>号線</option>'+
+            '<option value="番ホーム" '+(m.platLabel==='番ホーム'?'selected':'')+'>番ホーム</option>'+
+            '<option value="番" '+(m.platLabel==='番'?'selected':'')+'>番</option>'+
+            '<option value="__none__" '+(m.platLabel==='__none__'?'selected':'')+'>数字のみ</option>'+
+          '</select>'+
+          '<select class="sel" data-ms41="'+i+'" data-f="platPos" style="font-size:10px;padding:3px 2px;">'+
+            '<option value="">位置:継承</option>'+
+            '<option value="pre" '+(m.platPos==='pre'?'selected':'')+'>前置(のりばn)</option>'+
+            '<option value="post" '+(m.platPos==='post'?'selected':'')+'>後置(n号線)</option>'+
+          '</select>'+
+          '<div style="display:flex;align-items:center;gap:2px;">'+
+            '<input type="color" data-ms41="'+i+'" data-f="platBg" value="'+(m.platBg||'#0068B7')+'" style="height:22px;flex:1;">'+
+            '<input type="hidden" data-ms41-use="'+i+'" value="'+(m.platBg?'1':'')+'">'+
+            '<button type="button" class="btn btn-xs" data-ms41-clr="'+i+'" style="padding:0 4px;">×</button>'+
+          '</div>'+
+          '<input type="color" data-ms41="'+i+'" data-f="platFg" value="'+(m.platFg||'#ffffff')+'" style="height:22px;">'+
+        '</div>'+
+        (!isLast ? ('<label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#475569;cursor:pointer;"><input type="checkbox" data-ms41="'+i+'" data-f="mergeNext" '+(m.mergeNext?'checked':'')+'>次の駅と同一駅扱いで統合（間の徒歩を省略）</label>') : '');
+      box.appendChild(ext);
+    });
+  } finally { stListBusy = false; }
+}
+
+function readTrOvFromModal(){
+  var o = {
+    layout: $('eTrLayoutOv') ? $('eTrLayoutOv').value : '',
+    attach: $('eTrAttachOv') ? $('eTrAttachOv').value : '',
+    st: $('eTrStOv') ? $('eTrStOv').value : '',
+    nodeSt: $('eTrNodeOv') ? $('eTrNodeOv').value : '',
+    barSt: $('eTrBarOv') ? $('eTrBarOv').value : '',
+    headSt: $('eTrHeadOv') ? $('eTrHeadOv').value : '',
+    fareSt: $('eTrFareOv') ? $('eTrFareOv').value : '',
+    bdSt: $('eTrBdSt') ? $('eTrBdSt').value : '',
+    txCol: ($('eTrTxUse') && $('eTrTxUse').value) ? $('eTrTxCol').value : '',
+    rad: $('eTrRad') ? $('eTrRad').value : ''
+  };
+  return (o.layout||o.attach||o.st||o.nodeSt||o.barSt||o.headSt||o.fareSt||o.bdSt||o.txCol||o.rad!=='') ? o : null;
+}
+
+function updateModalTrLivePrev(){
+  var box = $('eTrLivePrev');
+  if(!box || !WP.renderTransitCard) return;
+  var sts = [], legs = [];
+  document.querySelectorAll('#eStList [data-ms]').forEach(function(el){
+    var i = +el.dataset.ms; if(!sts[i]) sts[i] = {name:'',arr:'',dep:'',arrP:'',depP:'',exit:''};
+    sts[i][el.dataset.f] = el.value;
+  });
+  document.querySelectorAll('#eStList [data-ml]').forEach(function(el){
+    var i = +el.dataset.ml; if(!legs[i]) legs[i] = {ln:'',c:'',fare:0,col:'#0284c7',s:'line-only',w:false};
+    var f = el.dataset.f;
+    legs[i][f] = (f === 'fare') ? (parseInt(el.value,10)||0) : el.value;
+    if(f === 'ln' && WP.matchLine){ var p = WP.matchLine(el.value, WP.S.lineDict); legs[i].s = p.s; legs[i].w = p.w; }
+  });
+  var ev = sts.length >= 2 ? {
+    id:'tr_mprev', type:'transit', cal:$('eCal')?$('eCal').value:'c4',
+    s:$('eS')?$('eS').value:'09:00', e:$('eE')?$('eE').value:'09:30',
+    dur:+($('eDur')?$('eDur').value:30)||0, fare:+($('eFare')?$('eFare').value:0)||0,
+    stations:sts, legs:legs, col:($('eTrColUse')&&$('eTrColUse').value)?$('eTrCol').value:'', trOv:readTrOvFromModal()
+  } : { id:'tr_mprev', type:'transit', s:'09:18', e:'09:42', dur:24, fare:430, stations:[{name:'出発駅',dep:'09:18'},{name:'到着駅',arr:'09:42'}], legs:[{ln:'路線名',col:'#0284c7'}], trOv:readTrOvFromModal() };
+  box.innerHTML = '<div style="width:100%;pointer-events:none;">'+WP.renderTransitCard(ev, '')+'</div>';
+  WP.fitCondensedText(box);
+}
+
+var origOpenEvM = WP.openEvM;
+WP.openEvM = function(ev){
+  modalStMeta = (ev && Array.isArray(ev.stations)) ? ev.stations.map(function(s){
+    return { platLabel:s.platLabel||'', platPos:s.platPos||'', platBg:s.platBg||'', platFg:s.platFg||'', mergeNext:!!s.mergeNext };
+  }) : [];
+  origOpenEvM(ev);
+  var o = ev || {}, ov = (o.trOv && typeof o.trOv === 'object') ? o.trOv : {};
+  if($('eTrStOv')){
+    $('eTrStOv').innerHTML = '<option value="">(移動全体デザイン継承)</option>' +
+      (WP.TR_CARD_STYLES||[]).map(function(c){ return '<option value="'+c[0]+'" '+(ov.st===c[0]?'selected':'')+'>'+c[1]+'</option>'; }).join('');
+  }
+  if($('eTrLayoutOv')) $('eTrLayoutOv').value = ov.layout || '';
+  if($('eTrAttachOv')) $('eTrAttachOv').value = ov.attach || '';
+  if($('eTrNodeOv')) $('eTrNodeOv').value = ov.nodeSt || '';
+  if($('eTrBarOv')) $('eTrBarOv').value = ov.barSt || '';
+  if($('eTrHeadOv')) $('eTrHeadOv').value = ov.headSt || '';
+  if($('eTrFareOv')) $('eTrFareOv').value = ov.fareSt || '';
+  if($('eTrBdSt')) $('eTrBdSt').value = ov.bdSt || '';
+  if($('eTrCol')){ $('eTrCol').value = o.col || WP.S.d.trCol || '#0284c7'; $('eTrColUse').value = o.col ? '1' : ''; }
+  if($('eTrTxCol')){ $('eTrTxCol').value = ov.txCol || WP.S.d.trTxCol || '#0f172a'; $('eTrTxUse').value = ov.txCol ? '1' : ''; }
+  if($('eTrRad')) $('eTrRad').value = (ov.rad !== undefined && ov.rad !== null) ? ov.rad : '';
+
+  var isTr = (o.type === 'transit');
+  var normSec = $('eLivePrev') ? $('eLivePrev').closest('details') : null;
+  if(normSec) normSec.style.display = isTr ? 'none' : '';
+  if($('eTrDesignSec')) $('eTrDesignSec').style.display = isTr ? '' : 'none';
+  enhanceModalStationBoxes();
+  if(isTr) updateModalTrLivePrev();
+};
+
+/* =========================================================
+   Post-Init Event Bindings (Runs After JsUIV39 WP.init)
+   ========================================================= */
+document.addEventListener('DOMContentLoaded', function(){
+  ensureAllDefaults();
+
+  /* Color Pickers & Presets */
+  if($('trColPk')) $('trColPk').oninput = function(e){ WP.S.d.trCol = e.target.value; WP.S.d.trColMode = 'custom'; WP.syncUI(); WP.save(true); renderAllPreviews(); WP.renderSheet(); };
+  if($('trTxColPk')) $('trTxColPk').oninput = function(e){ WP.S.d.trTxCol = e.target.value; WP.save(true); renderAllPreviews(); WP.renderSheet(); };
+  if($('trPlatBgPk')) $('trPlatBgPk').oninput = function(e){ WP.S.v.trPlatBg = e.target.value; WP.S.v.trPlatColorMode = 'custom'; WP.syncUI(); WP.save(true); renderAllPreviews(); WP.renderSheet(); };
+  if($('trPlatFgPk')) $('trPlatFgPk').oninput = function(e){ WP.S.v.trPlatFg = e.target.value; WP.S.v.trPlatColorMode = 'custom'; WP.syncUI(); WP.save(true); renderAllPreviews(); WP.renderSheet(); };
+  if($('v41PlatPre')) $('v41PlatPre').onclick = function(e){
+    var b = e.target.closest('[data-pp-bg]'); if(!b) return;
+    WP.S.v.trPlatBg = b.dataset.ppBg; WP.S.v.trPlatFg = b.dataset.ppFg; WP.S.v.trPlatColorMode = 'custom';
+    WP.syncUI(); WP.save(); renderAllPreviews(); WP.renderSheet();
+  };
+
+  /* Dynamic Dictionary Lists */
+  if($('bTrSgAdd')) $('bTrSgAdd').onclick = function(){ WP.S.trSameGroups.push({id:WP.uid('sg'), stations:''}); WP.save(); renderExtraLists(); };
+  if($('trSgList')){
+    $('trSgList').addEventListener('input', function(e){ var i=e.target.dataset.trsg; if(i===undefined) return; WP.S.trSameGroups[+i].stations=e.target.value; WP.save(true); renderAllPreviews(); WP.renderSheet(); });
+    $('trSgList').addEventListener('click', function(e){ var i=e.target.dataset.trsgDel; if(i===undefined) return; WP.S.trSameGroups.splice(+i,1); WP.save(); renderExtraLists(); renderAllPreviews(); WP.renderSheet(); });
+  }
+  if($('bTrSrAdd')) $('bTrSrAdd').onclick = function(){ WP.S.trSubRules.push({id:WP.uid('sr'), station:'', part:'', size:78, scaleX:70}); WP.save(); renderExtraLists(); };
+  if($('bTrSrPre')) $('bTrSrPre').onclick = function(){
+    var presets = [{station:'大阪梅田',part:'大阪',size:78,scaleX:70},{station:'天神橋筋六丁目',part:'神橋筋',size:75,scaleX:65},{station:'天神橋筋六丁目',part:'丁目',size:75,scaleX:68},{station:'石橋阪大前',part:'阪大前',size:78,scaleX:72},{station:'',part:'キャンパス',size:75,scaleX:70}];
+    var added = 0;
+    presets.forEach(function(pr){ if(!WP.S.trSubRules.some(function(x){ return x.station===pr.station && x.part===pr.part; })){ WP.S.trSubRules.push(Object.assign({id:WP.uid('sr')}, pr)); added++; } });
+    WP.save(); renderExtraLists(); renderAllPreviews(); WP.renderSheet();
+    WP.toast(added ? (added+'件の関西プリセットを追加しました') : 'すでに追加済みです');
+  };
+  if($('trSrList')){
+    $('trSrList').addEventListener('input', function(e){ var i=e.target.dataset.trsr; if(i===undefined) return; var f=e.target.dataset.f; WP.S.trSubRules[+i][f]=(f==='size'||f==='scaleX')?(parseInt(e.target.value,10)||75):e.target.value; WP.save(true); renderAllPreviews(); WP.renderSheet(); });
+    $('trSrList').addEventListener('click', function(e){ var i=e.target.dataset.trsrDel; if(i===undefined) return; WP.S.trSubRules.splice(+i,1); WP.save(); renderExtraLists(); renderAllPreviews(); WP.renderSheet(); });
+  }
+  if($('bTrTcAdd')) $('bTrTcAdd').onclick = function(){ WP.S.trTypeColors.push({id:WP.uid('tc'), line:'', type:'', bg:'#f39800', fg:'#ffffff'}); WP.save(); renderExtraLists(); };
+  if($('bTrTcHankyu')) $('bTrTcHankyu').onclick = function(){
+    var presets = [{line:'阪急',type:'特急',bg:'#d7003a',fg:'#ffffff'},{line:'阪急',type:'準特急',bg:'#d7003a',fg:'#ffffff'},{line:'阪急',type:'急行',bg:'#f39800',fg:'#ffffff'},{line:'阪急',type:'準急',bg:'#009944',fg:'#ffffff'},{line:'阪急',type:'普通',bg:'#1e293b',fg:'#ffffff'}];
+    var added = 0;
+    presets.forEach(function(pr){ if(!WP.S.trTypeColors.some(function(x){ return x.line===pr.line && x.type===pr.type; })){ WP.S.trTypeColors.push(Object.assign({id:WP.uid('tc')}, pr)); added++; } });
+    WP.save(); renderExtraLists(); renderAllPreviews(); WP.renderSheet();
+    WP.toast(added ? (added+'件の阪急種別カラーを追加しました') : 'すでに追加済みです');
+  };
+  if($('trTcList')){
+    $('trTcList').addEventListener('input', function(e){ var i=e.target.dataset.trtc; if(i===undefined) return; WP.S.trTypeColors[+i][e.target.dataset.f]=e.target.value; WP.save(true); renderAllPreviews(); WP.renderSheet(); });
+    $('trTcList').addEventListener('click', function(e){ var i=e.target.dataset.trtcDel; if(i===undefined) return; WP.S.trTypeColors.splice(+i,1); WP.save(); renderExtraLists(); renderAllPreviews(); WP.renderSheet(); });
+  }
+
+  /* Modal Station Observer & Live Preview Bindings */
+  var stListEl = $('eStList');
+  if(stListEl && window.MutationObserver){
+    new MutationObserver(function(){ enhanceModalStationBoxes(); }).observe(stListEl, { childList:true });
+    stListEl.addEventListener('input', function(e){
+      var idx = e.target.dataset.ms41; if(idx !== undefined){
+        var f = e.target.dataset.f; if(!modalStMeta[+idx]) modalStMeta[+idx] = {};
+        if(f === 'platBg'){ var u = stListEl.querySelector('[data-ms41-use="'+idx+'"]'); if(u) u.value = '1'; }
+        modalStMeta[+idx][f] = e.target.type==='checkbox' ? e.target.checked : e.target.value;
+      }
+      updateModalTrLivePrev();
+    });
+    stListEl.addEventListener('change', function(e){
+      var idx = e.target.dataset.ms41; if(idx !== undefined){
+        var f = e.target.dataset.f; if(!modalStMeta[+idx]) modalStMeta[+idx] = {};
+        modalStMeta[+idx][f] = e.target.type==='checkbox' ? e.target.checked : e.target.value;
+      }
+      updateModalTrLivePrev();
+    });
+    stListEl.addEventListener('click', function(e){
+      var idx = e.target.dataset.ms41Clr; if(idx === undefined) return;
+      var u = stListEl.querySelector('[data-ms41-use="'+idx+'"]'); if(u) u.value = '';
+      if(modalStMeta[+idx]){ modalStMeta[+idx].platBg = ''; modalStMeta[+idx].platFg = ''; }
+      updateModalTrLivePrev();
+    });
+  }
+  if($('mNorm')){ var oN = $('mNorm').onclick; $('mNorm').onclick = function(){ if(oN) oN(); var ns=$('eLivePrev')?$('eLivePrev').closest('details'):null; if(ns) ns.style.display=''; if($('eTrDesignSec')) $('eTrDesignSec').style.display='none'; }; }
+  if($('mTran')){ var oT = $('mTran').onclick; $('mTran').onclick = function(){ if(oT) oT(); var ns=$('eLivePrev')?$('eLivePrev').closest('details'):null; if(ns) ns.style.display='none'; if($('eTrDesignSec')) $('eTrDesignSec').style.display=''; updateModalTrLivePrev(); }; }
+  ['eTrLayoutOv','eTrAttachOv','eTrStOv','eTrNodeOv','eTrBarOv','eTrHeadOv','eTrFareOv','eTrBdSt','eTrRad','eS','eE','eDur','eFare'].forEach(function(id){
+    if($(id)){ $(id).addEventListener('input', updateModalTrLivePrev); $(id).addEventListener('change', updateModalTrLivePrev); }
+  });
+  if($('eTrCol')) $('eTrCol').oninput = function(){ $('eTrColUse').value = '1'; updateModalTrLivePrev(); };
+  if($('eTrColClr')) $('eTrColClr').onclick = function(){ $('eTrColUse').value = ''; updateModalTrLivePrev(); };
+  if($('eTrTxCol')) $('eTrTxCol').oninput = function(){ $('eTrTxUse').value = '1'; updateModalTrLivePrev(); };
+  if($('eTrTxClr')) $('eTrTxClr').onclick = function(){ $('eTrTxUse').value = ''; updateModalTrLivePrev(); };
+  if($('eTrOvRst')) $('eTrOvRst').onclick = function(){
+    ['eTrLayoutOv','eTrAttachOv','eTrStOv','eTrNodeOv','eTrBarOv','eTrHeadOv','eTrFareOv','eTrBdSt','eTrRad'].forEach(function(id){ if($(id)) $(id).value = ''; });
+    if($('eTrColUse')) $('eTrColUse').value = ''; if($('eTrTxUse')) $('eTrTxUse').value = '';
+    updateModalTrLivePrev();
+  };
+
+  /* GAS Write Destination & Bidirectional Save/Delete Hooks */
+  if($('v42WriteCalSel')) $('v42WriteCalSel').onchange = function(e){ WP.S.gas.writeCalId = e.target.value; WP.save(true); WP.toast('新規作成時の書込先カレンダーを変更しました'); };
+  if($('bV42PushUnsynced')) $('bV42PushUnsynced').onclick = function(){
+    var list = (WP.S.evs || []).filter(function(e){ return !e.gcalId; });
+    if(!list.length){ WP.toast('未送信の予定はありません'); return; }
+    if(!WP.canSync()){ WP.toast('先にGAS APIへ接続してください', true); return; }
+    if(WP.S.gas && WP.S.gas.readOnly){ WP.toast('「読込専用」をOFFにしてから実行してください', true); return; }
+    var okCnt = 0, ch = Promise.resolve();
+    list.forEach(function(ev){ ch = ch.then(function(){ return WP.pushEventToGas(ev, null, true).then(function(ok){ if(ok) okCnt++; }); }); });
+    ch.then(function(){ WP.updateUnsyncedUi(); WP.toast(okCnt+' / '+list.length+'件をGoogleカレンダーへ送信しました'); });
+  };
+
+  if($('eSav')){
+    var origSav = $('eSav').onclick;
+    $('eSav').onclick = function(e){
+      var prevLen = WP.S.evs.length, targetId = $('eId').value;
+      var prevEv = targetId ? WP.S.evs.find(function(x){ return x.id === targetId; }) : null;
+      var prevCalId = prevEv ? prevEv.calendarId : null;
+      var trOvVal = readTrOvFromModal();
+      var trColVal = ($('eTrColUse') && $('eTrColUse').value) ? $('eTrCol').value : '';
+      var stMeta = [];
+      document.querySelectorAll('#eStList .v41-st-ext').forEach(function(ext, i){
+        var get = function(f){ var el = ext.querySelector('[data-f="'+f+'"]'); return el ? (el.type==='checkbox'?el.checked:el.value) : ''; };
+        var u = ext.querySelector('[data-ms41-use]'), hasBg = !!(u && u.value);
+        stMeta[i] = { platLabel:get('platLabel'), platPos:get('platPos'), platBg:hasBg?get('platBg'):'', platFg:hasBg?get('platFg'):'', mergeNext:!!get('mergeNext') };
+      });
+      origSav.call(this, e);
+      var savedEv = targetId ? WP.S.evs.find(function(x){ return x.id === targetId; }) : (WP.S.evs.length > prevLen ? WP.S.evs[WP.S.evs.length - 1] : null);
+      if(savedEv){
+        if(savedEv.type === 'transit'){
+          savedEv.trOv = trOvVal;
+          savedEv.col = trColVal;
+          (savedEv.stations || []).forEach(function(st, i){
+            var m = stMeta[i];
+            if(m){ st.platLabel=m.platLabel||''; st.platPos=m.platPos||''; st.platBg=m.platBg||''; st.platFg=m.platFg||''; st.mergeNext=!!m.mergeNext; }
+          });
+          cacheTrOvFromEv(savedEv);
+          WP.save(true);
+          WP.renderSheet();
+        }
+        if($('inspPanel') && $('inspPanel').classList.contains('on') && WP.selEvId === savedEv.id) WP.openInspector(savedEv.id);
+        WP.pushEventToGas(savedEv, prevCalId, false);
+      }
+    };
+  }
+  if($('eDel')){
+    var origDel = $('eDel').onclick;
+    $('eDel').onclick = function(e){
+      var target = WP.S.evs.find(function(x){ return x.id === $('eId').value; });
+      origDel.call(this, e);
+      if($('inspPanel')) $('inspPanel').classList.remove('on');
+      if(target && target.gcalId) WP.deleteEventFromGas(target);
+      WP.updateUnsyncedUi();
+    };
+  }
+  if($('eDup')){
+    var origDup = $('eDup').onclick;
+    $('eDup').onclick = function(e){
+      var prevLen = WP.S.evs.length;
+      origDup.call(this, e);
+      if(WP.S.evs.length > prevLen){
+        var nw = WP.S.evs[WP.S.evs.length - 1];
+        delete nw.gcalId;
+        WP.save(true);
+        WP.pushEventToGas(nw, null, false);
+      }
+    };
+  }
+  if($('bParseGo')){
+    var origParseGo = $('bParseGo').onclick;
+    $('bParseGo').onclick = function(e){
+      var prevLen = WP.S.evs.length;
+      origParseGo.call(this, e);
+      if(WP.S.evs.length > prevLen){
+        var nw = WP.S.evs[WP.S.evs.length - 1];
+        if(WP.S.gas && WP.S.gas.writeCalId && WP.S.cals.some(function(c){ return c.id===WP.S.gas.writeCalId; })) nw.cal = WP.S.gas.writeCalId;
+        WP.pushEventToGas(nw, null, false);
+      }
+    };
+  }
+  if($('bmDel')){
+    var origBmDel = $('bmDel').onclick;
+    $('bmDel').onclick = function(e){
+      var toDel = WP.S.evs.filter(function(ev){ return WP.bulkSel.has(ev.id) && ev.gcalId; });
+      var prevLen = WP.S.evs.length;
+      origBmDel.call(this, e);
+      if(WP.S.evs.length < prevLen && toDel.length) toDel.forEach(function(ev){ WP.deleteEventFromGas(ev); });
+      WP.updateUnsyncedUi();
+    };
+  }
+
+  /* Sheet Tap Handling: Timetable Cell Click + Compact Floating Bar + Right Inspector */
+  $('a4').addEventListener('click', function(e){
+    var evEl = e.target.closest('[data-eid]');
+    if(evEl && !WP.bulkMode){
+      var tapMode = WP.S.v.evTapMode || 'both';
+      if(tapMode === 'inspector') $('fbar').classList.remove('on');
+      if(tapMode === 'both' || tapMode === 'inspector'){
+        WP.openInspector(evEl.dataset.eid);
+      } else if($('inspPanel') && $('inspPanel').classList.contains('on')){
+        WP.openInspector(evEl.dataset.eid);
+      }
+      return;
+    }
+    var ttCell = e.target.closest('.ttt-slash[data-dt]');
+    if(ttCell && !WP.bulkMode){
+      WP.openEvM({ date:ttCell.dataset.dt, s:ttCell.dataset.s||'09:00', e:ttCell.dataset.e||'10:30' });
+    }
+  });
+
+  /* Wrap Compact Floating Bar Actions */
+  if($('fbar')){
+    var origFbar = $('fbar').onclick;
+    $('fbar').onclick = function(e){
+      var actEl = e.target.closest('[data-fb]');
+      var act = actEl ? actEl.dataset.fb : '';
+      if(act === 'insp'){ $('fbar').classList.remove('on'); if(WP.selEvId) WP.openInspector(WP.selEvId); return; }
+      var target = WP.S.evs.find(function(x){ return x.id === WP.selEvId; });
+      var prevLen = WP.S.evs.length;
+      origFbar.call(this, e);
+      if(act === 'del'){
+        if($('inspPanel')) $('inspPanel').classList.remove('on');
+        if(target && target.gcalId) WP.deleteEventFromGas(target);
+        WP.updateUnsyncedUi();
+      } else if((act === 'dup' || act === 'rev') && WP.S.evs.length > prevLen){
+        var nw = WP.S.evs[WP.S.evs.length - 1];
+        delete nw.gcalId;
+        WP.save(true);
+        WP.pushEventToGas(nw, null, false);
+      } else if(act === 'star' && target){
+        if($('inspPanel') && $('inspPanel').classList.contains('on')) WP.openInspector(target.id);
+        if(target.gcalId) WP.pushEventToGas(target, target.calendarId, true);
+      }
+    };
+  }
+
+  /* Right Inspector Event Delegation */
+  var inspBody = $('inspBody');
+  if(inspBody){
+    inspBody.addEventListener('click', function(e){
+      var ev = WP.S.evs.find(function(x){ return x.id === WP.selEvId; });
+      if(!ev) return;
+
+      var colBtn = e.target.closest('[data-ia-col]');
+      if(colBtn){
+        ev.col = colBtn.dataset.iaCol;
+        WP.save(); WP.renderSheet(); WP.openInspector(ev.id);
+        if(ev.gcalId) WP.pushEventToGas(ev, ev.calendarId, true);
+        return;
+      }
+
+      var actBtn = e.target.closest('[data-ia]');
+      if(!actBtn) return;
+      var act = actBtn.dataset.ia;
+
+      if(act === 'edit'){ WP.openEvM(ev); return; }
+      if(act === 'del'){
+        WP.S.evs = WP.S.evs.filter(function(x){ return x.id !== ev.id; });
+        $('inspPanel').classList.remove('on');
+        WP.save(); WP.renderSheet(); WP.toast('削除しました');
+        if(ev.gcalId) WP.deleteEventFromGas(ev);
+        WP.updateUnsyncedUi();
+        return;
+      }
+      if(act === 'dup' || act === 'nextW' || act === 'rev'){
+        var cp = JSON.parse(JSON.stringify(ev));
+        cp.id = WP.uid(ev.type==='transit'?'tr':'e');
+        delete cp.gcalId;
+        if(act === 'nextW') cp.date = WP.ymd(WP.addD(WP.pYmd(ev.date), 7));
+        if(act === 'rev' && cp.type === 'transit'){
+          cp.stations = (cp.stations||[]).reverse().map(function(s){ return {name:s.name,arr:'',dep:'',arrP:'',depP:'',exit:''}; });
+          cp.legs = (cp.legs||[]).reverse();
+          cp.fareBreakdown = (cp.fareBreakdown||[]).slice().reverse().map(function(fb){ return {from:fb.to,to:fb.from,fare:fb.fare}; });
+          if(cp.stations.length >= 2) cp.title = cp.stations[0].name + ' ⇒ ' + cp.stations[cp.stations.length-1].name;
+        }
+        WP.S.evs.push(cp);
+        WP.save(); WP.renderSheet(); WP.openInspector(cp.id);
+        WP.toast(act==='nextW' ? '翌週へコピーしました' : (act==='rev' ? '復路を作成しました' : '複製しました'));
+        WP.pushEventToGas(cp, null, false);
+        return;
+      }
+      if(act === 'sh-30' || act === 'sh+30'){
+        var delta = (act === 'sh+30') ? 30 : -30;
+        var ns = Math.max(0, WP.pTm(ev.s) + delta), ne = Math.max(ns + 15, WP.pTm(ev.e) + delta);
+        ev.s = WP.fTm(ns); ev.e = WP.fTm(ne);
+        WP.save(); WP.renderSheet(); WP.openInspector(ev.id);
+        if(ev.gcalId) WP.pushEventToGas(ev, ev.calendarId, true);
+        return;
+      }
+      if(act === 'sh-1d' || act === 'sh+1d'){
+        ev.date = WP.ymd(WP.addD(WP.pYmd(ev.date), act==='sh+1d' ? 1 : -1));
+        WP.save(); WP.renderSheet(); WP.openInspector(ev.id);
+        if(ev.gcalId) WP.pushEventToGas(ev, ev.calendarId, true);
+        return;
+      }
+      if(act === 'trH+'){ ev.trH = (Number(ev.trH)||WP.calcTransitAutoH(ev)) + 16; WP.save(); WP.renderSheet(); }
+      if(act === 'trH-'){ ev.trH = Math.max(32, (Number(ev.trH)||WP.calcTransitAutoH(ev)) - 16); WP.save(); WP.renderSheet(); }
+      if(act === 'trAuto'){ ev.trH = 0; WP.save(); WP.renderSheet(); }
+    });
+
+    inspBody.addEventListener('change', function(e){
+      var ev = WP.S.evs.find(function(x){ return x.id === WP.selEvId; });
+      if(!ev) return;
+      if(e.target.id === 'iaStyleSel'){
+        if(ev.type === 'transit'){
+          var next = Object.assign({}, ev.trOv || {}, { st: e.target.value });
+          var hasAny = Object.keys(next).some(function(k){ return next[k] !== '' && next[k] != null; });
+          ev.trOv = hasAny ? next : null;
+          cacheTrOvFromEv(ev);
+        } else {
+          ev.stOv = e.target.value;
+        }
+        WP.save(); WP.renderSheet();
+      } else if(e.target.id === 'iaImpSel'){
+        ev.imp = e.target.value;
+        WP.save(); WP.renderSheet(); WP.openInspector(ev.id);
+        if(ev.gcalId) WP.pushEventToGas(ev, ev.calendarId, true);
+      } else if(e.target.id === 'iaTrLay' || e.target.id === 'iaTrAtt'){
+        var key = e.target.id === 'iaTrLay' ? 'layout' : 'attach';
+        var nx = Object.assign({}, ev.trOv || {}, {});
+        nx[key] = e.target.value;
+        var any = Object.keys(nx).some(function(k){ return nx[k] !== '' && nx[k] != null; });
+        ev.trOv = any ? nx : null;
+        cacheTrOvFromEv(ev);
+        WP.save(); WP.renderSheet();
+      } else if(e.target.dataset.iaDov){
+        var dKey = e.target.dataset.iaDov;
+        var dNext = Object.assign({}, ev.dispOv || {});
+        dNext[dKey] = e.target.value;
+        var hasD = Object.keys(dNext).some(function(k){ return dNext[k] !== ''; });
+        ev.dispOv = hasD ? dNext : null;
+        WP.save(); WP.renderSheet();
+      }
+    });
+  }
+
+  /* JSON Save / Restore with GAS URL & Token */
+  if($('bJEx')){
+    $('bJEx').onclick = function(){
+      var payload = JSON.parse(JSON.stringify(WP.S)), incApi = false;
+      if(WP.S.v.jsonIncApi){
+        var rem = WP.getRemoteApi();
+        var u = ($('remUrl') && $('remUrl').value.trim()) || rem.url || '';
+        var t = ($('remTok') && $('remTok').value.trim()) || rem.token || '';
+        if(u || t){ payload._remoteApi = { url:u, token:t }; if(u !== rem.url || t !== rem.token) WP.saveRemoteApi(u, t); incApi = true; }
+      }
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'}));
+      a.download = 'weekly_planner_v45.json';
+      a.click();
+      WP.toast(incApi ? 'JSONを保存しました（GAS URL・トークン同梱）' : 'JSONを保存しました');
+    };
+  }
+  if($('jF')){
+    $('jF').onchange = function(e){
+      var f = e.target.files[0];
+      if(f){
+        f.text().then(function(txt){
+          try{
+            var parsed = JSON.parse(txt);
+            var remApi = (parsed && parsed._remoteApi && typeof parsed._remoteApi === 'object') ? parsed._remoteApi : null;
+            if(remApi) delete parsed._remoteApi;
+            WP.S = WP.dMerge(WP.defState(), parsed);
+            ensureAllDefaults();
+            var restoredApi = false;
+            if(remApi && (remApi.url || remApi.token)){
+              var u = String(remApi.url || '').trim(), tok = String(remApi.token || '').trim();
+              WP.saveRemoteApi(u, tok);
+              if($('remUrl')) $('remUrl').value = u;
+              if($('remTok')) $('remTok').value = tok;
+              restoredApi = !!(u && tok);
+            }
+            WP.save(); WP.syncUI(); WP.renderAll();
+            if(restoredApi){ WP.toast('復元しました（GAS接続設定も反映・同期開始）'); WP.syncGas(); }
+            else WP.toast('JSONから復元しました');
+          }catch(x){ WP.toast('JSON読込エラー', true); }
+        });
+      }
+      e.target.value = '';
+    };
+  }
+  if($('bReset')){
+    $('bReset').onclick = function(){
+      WP.S = WP.defState();
+      ensureAllDefaults();
+      WP.save(); WP.syncUI(); WP.renderAll();
+      WP.toast('初期化しました');
+    };
+  }
+
+  WP.syncUI();
+  renderExtraLists();
+  renderAllPreviews();
+  WP.renderAll();
+});
+})();
+</script>

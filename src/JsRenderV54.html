@@ -1,0 +1,67 @@
+<script>
+window.__wpStart = 'JsRenderV54';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+/* v54: Fix SVG line-icon text disappearing under v47 JP/EN font splitting.
+   Self-contained so JsRenderV47's buildPrintDocument (which serializes
+   WP.applySplitFonts.toString()) also works cleanly in print/PDF windows. */
+WP.applySplitFonts = function(root, symMode){
+  var ctx = (this && typeof this.tokenizeEnJp === 'function') ? this : (window.WP || {});
+  var elRoot = root || (typeof ctx.$ === 'function' ? ctx.$('a4') : document.getElementById('a4'));
+  if(!elRoot || typeof ctx.tokenizeEnJp !== 'function') return;
+
+  var mode = symMode || (ctx.S && ctx.S.v && ctx.S.v.fontSymMode) || 'context';
+  var doc = elRoot.ownerDocument || document;
+  var skipTags = {
+    SCRIPT:1, STYLE:1, TEXTAREA:1, INPUT:1, SELECT:1, OPTION:1,
+    SVG:1, TEXT:1, TSPAN:1, DEFS:1, PATTERN:1, TITLE:1, DESC:1,
+    CODE:1, PRE:1
+  };
+  var walker = doc.createTreeWalker(elRoot, 4 /* NodeFilter.SHOW_TEXT */, null, false);
+  var textNodes = [], nd;
+
+  while((nd = walker.nextNode())){
+    if(!nd.nodeValue || !nd.nodeValue.trim()) continue;
+    var p = nd.parentNode;
+    if(!p || p.nodeType !== 1) continue;
+    if(p.classList && p.classList.contains('wp-en')) continue;
+
+    var skip = false, cur = p;
+    while(cur && cur !== elRoot){
+      if(cur.namespaceURI === 'http://www.w3.org/2000/svg'){ skip = true; break; }
+      var tag = cur.tagName ? String(cur.tagName).toUpperCase() : '';
+      if(skipTags[tag]){ skip = true; break; }
+      cur = cur.parentNode;
+    }
+    if(!skip) textNodes.push(nd);
+  }
+
+  for(var i = 0; i < textNodes.length; i++){
+    var tn = textNodes[i];
+    var tokens = ctx.tokenizeEnJp(tn.nodeValue, mode);
+    var hasEn = false;
+    for(var j = 0; j < tokens.length; j++){
+      if(tokens[j].isEn){ hasEn = true; break; }
+    }
+    if(!hasEn) continue;
+
+    var frag = doc.createDocumentFragment();
+    for(var k = 0; k < tokens.length; k++){
+      var tk = tokens[k];
+      if(tk.isEn){
+        var sp = doc.createElement('span');
+        sp.className = 'wp-en';
+        sp.textContent = tk.text;
+        frag.appendChild(sp);
+      } else {
+        frag.appendChild(doc.createTextNode(tk.text));
+      }
+    }
+    if(tn.parentNode) tn.parentNode.replaceChild(frag, tn);
+  }
+};
+})();
+window.__wpDone = 'JsRenderV54';
+</script>

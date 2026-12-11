@@ -1,0 +1,1057 @@
+<style id="wp-v59-style">
+.v58-prev-box{background:#f8fafc;border:1px solid var(--bd,#cbd5e1);border-radius:7px;padding:6px;margin-bottom:6px;position:relative;}
+.v58-prev-grid{position:relative;height:76px;background:#fff;border:1px solid #cbd5e1;border-radius:4px;overflow:visible;}
+.v58-prev-grid::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed #e2e8f0;pointer-events:none;}
+.v58-prev-lbl{font-size:9px;font-weight:700;color:#64748b;margin-bottom:3px;display:flex;justify-content:space-between;}
+.ev.ev-v58-short{padding:var(--v58-py,1px) var(--v58-px,3px)!important;line-height:var(--v58-lh,1.05)!important;}
+.ev.ev-v58-short .ev-t,.ev.ev-v58-short .ev-tm,.ev.ev-v58-short .ev-bd,.ev.ev-v58-short .ev-l,.ev.ev-v58-short .ev-tc,.ev.ev-v58-short .ev-m{line-height:var(--v58-lh,1.05)!important;margin-top:0!important;margin-bottom:0!important;}
+.ev.ev-v58-short .ev-in{gap:0!important;}
+.ev.ev-v58-short .ev-in>*+*{margin-top:0!important;}
+.ev.ev-v58-oneline,.ev.ev-v58-oneline>.ev-in{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:nowrap!important;gap:3px!important;}
+.ev.ev-v58-oneline .ev-tm{flex:0 0 auto!important;white-space:nowrap!important;font-size:.92em;opacity:.92;}
+.ev.ev-v58-oneline .ev-t{flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important;word-break:normal!important;}
+.ev.ev-v58-oneline.v58-ellip .ev-t{overflow:hidden!important;text-overflow:ellipsis!important;}
+.ev.ev-v58-oneline .ev-bd{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:3px!important;flex:0 2 auto!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;font-size:.9em;opacity:.88;}
+.ev.ev-v58-oneline .ev-l,.ev.ev-v58-oneline .ev-tc,.ev.ev-v58-oneline .ev-m{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}
+.ev.ev-v58-oneline.v58-sub-hide .ev-bd,.ev.ev-v58-oneline.v58-sub-hide .ev-l,.ev.ev-v58-oneline.v58-sub-hide .ev-tc,.ev.ev-v58-oneline.v58-sub-hide .ev-m{display:none!important;}
+.ev.ev-v58-oneline.v58-sub-loc .ev-tc,.ev.ev-v58-oneline.v58-sub-loc .ev-m{display:none!important;}
+.ev.ev-v58-oneline.v58-sub-loctc .ev-m{display:none!important;}
+.ev.ev-v58-expanded{z-index:16!important;overflow:hidden;}
+.ev.ev-v58-expanded:hover,.ev.ev-v58-expanded.sel{z-index:28!important;}
+.ev.ev-v58-expanded.v58-float{box-shadow:0 2px 7px rgba(15,23,42,.2)!important;outline:1px solid rgba(255,255,255,.88);}
+.ev.v58-tm-hide .ev-tm{display:none!important;}
+.ev.ev-v58-clip-top.clip-dashed{border-top-left-radius:0!important;border-top-right-radius:0!important;border-top:1.6px dashed rgba(15,23,42,.62)!important;}
+.ev.ev-v58-clip-bot.clip-dashed{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom:1.6px dashed rgba(15,23,42,.62)!important;}
+.ev.ev-v58-clip-top.clip-saw{border-top-left-radius:0!important;border-top-right-radius:0!important;border-top:3px double rgba(15,23,42,.72)!important;box-shadow:inset 0 6px 6px -4px rgba(15,23,42,.28);}
+.ev.ev-v58-clip-bot.clip-saw{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom:3px double rgba(15,23,42,.72)!important;box-shadow:inset 0 -6px 6px -4px rgba(15,23,42,.28);}
+.ev.ev-v58-clip-top.clip-bar{border-top-left-radius:0!important;border-top-right-radius:0!important;border-top:2.5px solid #dc2626!important;}
+.ev.ev-v58-clip-bot.clip-bar{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom:2.5px solid #dc2626!important;}
+.ev-v58-clip-badge{display:inline-flex;align-items:center;gap:2px;font-size:.84em;font-weight:800;line-height:1.1;padding:.5px 4px;border-radius:3px;background:rgba(15,23,42,.84);color:#fff!important;white-space:nowrap;width:fit-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;font-variant-numeric:tabular-nums;}
+.ev-v58-clip-badge.is-top{margin-bottom:1.5px;}
+.ev-v58-clip-badge.is-bot{margin-top:auto;padding-top:1px;align-self:flex-end;}
+.ev.ev-v58-oneline .ev-v58-clip-badge{margin:0!important;align-self:center!important;}
+.ev.ev-v55-dark .ev-v58-clip-badge{background:rgba(255,255,255,.92);color:#0f172a!important;}
+.v58-oor-dock{position:absolute;left:1px;right:1px;z-index:19;display:flex;flex-direction:column;gap:1.5px;pointer-events:none;}
+.v58-oor-dock.is-top{top:1px;}
+.v58-oor-dock.is-bot{bottom:1px;}
+.v58-oor-chip{pointer-events:auto;display:flex;align-items:center;gap:3px;padding:1px 4px;border-radius:3px;font-size:8.5px;font-weight:700;line-height:1.15;background:rgba(255,251,235,.96);color:#0f172a;border:1px solid rgba(217,119,6,.45);border-left:3px solid var(--oor-ac,#d97706);box-shadow:0 1px 3px rgba(15,23,42,.12);cursor:pointer;overflow:hidden;white-space:nowrap;}
+.v58-oor-chip:hover{outline:1.5px solid var(--ac,#2563eb);z-index:30;}
+.v58-oor-chip .v58-oor-tm{flex-shrink:0;font-weight:800;color:#92400e;font-variant-numeric:tabular-nums;}
+.v58-oor-chip .v58-oor-ttl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.v58-oor-chip .v58-oor-ov{flex-shrink:0;font-size:7.5px;color:#b45309;opacity:.85;}
+.v58-oor-sum{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:1px 5px;border-radius:99px;font-size:8px;font-weight:800;line-height:1.2;background:rgba(254,243,199,.96);color:#92400e;border:1px solid #f59e0b;cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;align-self:center;}
+.gr.v58-oor-lane-tinted .cc{background:#fef3c7!important;color:#92400e!important;}
+.gr.v58-oor-lane-tinted .lc{background:rgba(255,251,235,.72)!important;}
+.gr.v58-oor-lane-clean .cc{background:#fff!important;color:#475569!important;}
+.gr.v58-oor-lane-clean .lc{background:#fff!important;}
+.gr.v58-oor-lane-compact .lc{padding:1px 2px!important;gap:1px!important;}
+.gr.v58-oor-lane-compact .lch{padding:.5px 3px!important;font-size:8.2px!important;line-height:1.1!important;}
+.gr.v58-oor-hidden{display:none!important;}
+.v58-lane-tm{font-weight:800;margin-right:2.5px;font-variant-numeric:tabular-nums;}
+.v58-lane-ov{font-size:.84em;opacity:.78;margin-left:2px;}
+.fbar .fb-v58-sep{width:1px;height:14px;background:rgba(255,255,255,.24);margin:0 1px;}
+.fbar .fb-btn.v58-on{background:var(--ac,#2563eb);color:#fff;}
+@media print{.ev.ev-v58-expanded.v58-float{outline:none!important;}.a4.p-nosh .ev.ev-v58-expanded.v58-float,.pr-page.p-nosh .ev.ev-v58-expanded.v58-float{box-shadow:none!important;}}
+</style>
+
+<template id="v59TplShortSec">
+  <details id="v58ShortSec" class="sec">
+    <summary><span class="sum-lbl"><svg class="ui-ic sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg><span>短時間イベントの拡張・1行詰め・余白調整（v59）</span></span></summary>
+    <div class="sec-in">
+      <div id="v58ShortPrev" class="v58-prev-box"></div>
+      <div>
+        <label class="lbl">短時間イベントの最適化モード</label>
+        <select class="sel" data-v58="shMode">
+          <option value="smart">スマート最適化（1行/縮小＋必要時自動拡張・推奨）</option>
+          <option value="expand">自動拡張優先（文字サイズ維持で高さを広げる）</option>
+          <option value="compact">1行詰め・文字縮小優先（高さを変えない）</option>
+          <option value="manual">手動設定した予定のみ適用</option>
+          <option value="off">オフ（従来どおり）</option>
+        </select>
+      </div>
+      <div class="g2">
+        <div>
+          <div class="rng-h"><span>短時間しきい値</span><span class="rng-v" data-v58-val="shThresh" data-u="分"></span></div>
+          <input type="range" min="15" max="90" step="5" data-v58="shThresh" data-ty="i">
+        </div>
+        <div>
+          <label class="lbl">短時間時の時刻表示</label>
+          <select class="sel" data-v58="shTimeMode">
+            <option value="start-only">開始時刻のみ（09:00）</option>
+            <option value="start-dur">開始＋所要分（09:00 (30m)）</option>
+            <option value="keep">通常どおり（開始–終了）</option>
+            <option value="hide">時刻を非表示</option>
+          </select>
+        </div>
+      </div>
+      <label class="sw-r"><span>文字が枠からはみ出す予定にも自動適用</span><span class="sw"><input type="checkbox" data-v58="shDetectOvf"><i></i></span></label>
+      <div class="subbox">
+        <div class="ctitle"><span>1行詰め＆詳細表示</span></div>
+        <label class="sw-r"><span>時刻・タイトルを1行に詰めて横並びにする</span><span class="sw"><input type="checkbox" data-v58="shOneLine"><i></i></span></label>
+        <div id="v58OneLineOpts">
+          <div>
+            <label class="lbl">1行詰め時の場所・教員・メモ</label>
+            <select class="sel" data-v58="shOneLineSub">
+              <option value="loc">場所だけ横に添える</option>
+              <option value="loctc">場所＋教員を横に添える</option>
+              <option value="hide">非表示（時刻とタイトルのみ）</option>
+              <option value="all">すべて横並びに含める</option>
+            </select>
+          </div>
+          <label class="sw-r"><span>収まらない末尾を「…」で省略</span><span class="sw"><input type="checkbox" data-v58="shEllipsis"><i></i></span></label>
+        </div>
+      </div>
+      <div class="subbox">
+        <div class="ctitle"><span>文字サイズ・余白・行間</span></div>
+        <div>
+          <div class="rng-h"><span>文字サイズ倍率</span><span class="rng-v" data-v58-val="shFontScale" data-u="%"></span></div>
+          <input type="range" min="60" max="115" step="2" data-v58="shFontScale" data-ty="i">
+        </div>
+        <label class="sw-r"><span>はみ出し時に文字を段階的に自動縮小</span><span class="sw"><input type="checkbox" data-v58="shAutoShrink"><i></i></span></label>
+        <div id="v58ShrinkOpts">
+          <div class="rng-h"><span>自動縮小の最小倍率</span><span class="rng-v" data-v58-val="shMinFontScale" data-u="%"></span></div>
+          <input type="range" min="55" max="95" step="2" data-v58="shMinFontScale" data-ty="i">
+        </div>
+        <div class="g2">
+          <div>
+            <div class="rng-h"><span>上下余白</span><span class="rng-v" data-v58-val="shPadY" data-u="px"></span></div>
+            <input type="range" min="0" max="5" step="0.5" data-v58="shPadY" data-ty="f">
+          </div>
+          <div>
+            <div class="rng-h"><span>左右余白</span><span class="rng-v" data-v58-val="shPadX" data-u="px"></span></div>
+            <input type="range" min="1" max="8" step="0.5" data-v58="shPadX" data-ty="f">
+          </div>
+        </div>
+        <div>
+          <div class="rng-h"><span>短時間イベントの行間</span><span class="rng-v" data-v58-val="shLineH" data-u=""></span></div>
+          <input type="range" min="0.9" max="1.3" step="0.02" data-v58="shLineH" data-ty="f">
+        </div>
+      </div>
+      <div class="subbox" id="v58ExpandOpts">
+        <div class="ctitle"><span>自動・手動の高さ拡張</span></div>
+        <div class="g2">
+          <div>
+            <div class="rng-h"><span>最小高さ(0=無効)</span><span class="rng-v" data-v58-val="shMinH" data-u="px"></span></div>
+            <input type="range" min="0" max="56" step="2" data-v58="shMinH" data-ty="i">
+          </div>
+          <div>
+            <div class="rng-h"><span>自動拡張上限</span><span class="rng-v" data-v58-val="shMaxExpandH" data-u="px"></span></div>
+            <input type="range" min="32" max="140" step="4" data-v58="shMaxExpandH" data-ty="i">
+          </div>
+        </div>
+        <label class="sw-r"><span>収まらない場合に自動で高さを広げる</span><span class="sw"><input type="checkbox" data-v58="shAutoExpand"><i></i></span></label>
+        <label class="sw-r"><span>拡張時に前面フロート＆影をつける</span><span class="sw"><input type="checkbox" data-v58="shExpandFloat"><i></i></span></label>
+      </div>
+      <div class="g2">
+        <button type="button" id="bV58ShRst" class="btn btn-xs">設定を標準に戻す</button>
+        <button type="button" id="bV58ClrOv" class="btn btn-xs">全予定の個別高さを解除</button>
+      </div>
+    </div>
+  </details>
+</template>
+
+<template id="v59TplOorSec">
+  <details id="v58OorSec" class="sec">
+    <summary><span class="sum-lbl"><svg class="ui-ic sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg><span>時間外・上下はみ出し予定の表示オプション（v59）</span></span></summary>
+    <div class="sec-in">
+      <div id="v58ClipPrev" class="v58-prev-box"></div>
+      <div class="subbox">
+        <div class="ctitle"><span>時間軸の上下にはみ出す予定（部分クリップ）</span></div>
+        <div>
+          <label class="lbl">はみ出し側の実時刻の明記方法</label>
+          <select class="sel" data-v58="clipShowTime">
+            <option value="badge">▲ 06:30〜 / 〜22:30 ▼ バッジを明記（推奨）</option>
+            <option value="inline">時刻テキスト内に矢印付きで明記（▲06:30–09:30）</option>
+            <option value="both">バッジ＋時刻テキストの両方に明記</option>
+            <option value="off">特別な明記をしない</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">はみ出し端（切断面）のデザイン</label>
+          <select class="sel" data-v58="clipEdgeStyle">
+            <option value="dashed">破線カット＆フラット端（推奨）</option>
+            <option value="saw">二重線＋内側シャドウ</option>
+            <option value="bar">赤い強調ライン</option>
+            <option value="none">通常枠のまま</option>
+          </select>
+        </div>
+        <label class="sw-r"><span>時刻表示OFF時でも、はみ出し実時刻だけは必ず明記</span><span class="sw"><input type="checkbox" data-v58="clipForceTime"><i></i></span></label>
+      </div>
+      <div class="subbox">
+        <div class="ctitle"><span>完全に時間軸外の予定（早朝・深夜）</span></div>
+        <div>
+          <label class="lbl">時間外予定の表示方式</label>
+          <select class="sel" data-v58="oorMode">
+            <option value="lane">時間外専用レーンに表示（標準・拡張）</option>
+            <option value="pin-edge">時間軸の上端・下端にコンパクトピン留め</option>
+            <option value="badge-only">上端・下端に件数要約バッジのみ表示</option>
+            <option value="hide">時間外の予定を非表示にする</option>
+          </select>
+        </div>
+        <div id="v58OorFmtOpts">
+          <div>
+            <label class="lbl">時間外予定の時刻表記</label>
+            <select class="sel" data-v58="oorTimeFmt">
+              <option value="arrow-range">方向矢印＋開始–終了（▲06:00–07:00）</option>
+              <option value="range">開始–終了（06:00–07:00）</option>
+              <option value="start">方向矢印＋開始のみ（▲06:00〜）</option>
+            </select>
+          </div>
+          <div id="v58LaneOpts">
+            <label class="lbl">時間外レーンのスタイル</label>
+            <select class="sel" data-v58="oorLaneStyle">
+              <option value="tinted">淡い強調帯（時間軸と明確に区別）</option>
+              <option value="clean">白地クリーン（印刷インク節約）</option>
+              <option value="compact">超コンパクト（省スペース）</option>
+            </select>
+          </div>
+          <label class="sw-r"><span>時間軸からの超過分数を添える（例: -60m / +30m）</span><span class="sw"><input type="checkbox" data-v58="oorShowOverMin"><i></i></span></label>
+        </div>
+      </div>
+      <button type="button" id="bV58OorRst" class="btn btn-xs">時間外・はみ出し設定を標準に戻す</button>
+    </div>
+  </details>
+</template>
+
+<template id="v59TplModal">
+  <div id="v58EvOvBox" class="subbox">
+    <div class="ctitle"><span>この予定の個別高さ・短時間表示（v59）</span><button type="button" id="eV58OvClr" class="btn btn-xs">自動に戻す</button></div>
+    <div class="g2">
+      <div><label class="lbl">個別高さ(px / 0=自動)</label><input type="number" id="eV58H" class="inp" min="0" max="240" step="4" placeholder="0 (自動)"></div>
+      <div><label class="lbl">個別文字倍率(% / 空=継承)</label><input type="number" id="eV58Fs" class="inp" min="50" max="140" step="5" placeholder="継承"></div>
+    </div>
+    <div class="g2">
+      <div>
+        <label class="lbl">個別1行詰め</label>
+        <select id="eV58OneLine" class="sel"><option value="">全体設定を継承</option><option value="on">常に1行に詰める</option><option value="off">1行詰めを無効</option></select>
+      </div>
+      <div>
+        <label class="lbl">個別時刻表示</label>
+        <select id="eV58Tm" class="sel"><option value="">全体設定を継承</option><option value="start-only">開始時刻のみ</option><option value="start-dur">開始＋所要分</option><option value="keep">開始–終了</option><option value="hide">時刻を非表示</option></select>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="v59TplFbar">
+  <span id="fbV58Wrap" style="display:none;align-items:center;gap:2px;">
+    <span class="fb-v58-sep"></span>
+    <button type="button" class="fb-btn ic-only" data-fb-v58="h+" title="枠を拡大 (+8px)"><svg class="ui-ic xs" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button>
+    <button type="button" class="fb-btn ic-only" data-fb-v58="h-" title="枠を縮小 (-8px)"><svg class="ui-ic xs" viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg></button>
+    <button type="button" class="fb-btn" data-fb-v58="1l" title="1行詰め切替" style="font-size:9px;font-weight:800;padding:0 4px;">1行</button>
+    <button type="button" class="fb-btn ic-only" data-fb-v58="rst" title="自動に戻す"><svg class="ui-ic xs" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+  </span>
+</template>
+
+<template id="v59TplShPrev">
+  <div class="v58-prev-lbl"><span>20分イベントの見え方プレビュー</span><span>09:00–11:00</span></div>
+  <div class="v58-prev-grid">
+    <div class="dc" data-dt="2026-12-10" data-sm="540" data-tm="120" style="position:relative;height:76px;width:100%;border:none;">
+      <div class="ev" data-eid="v58_p1" style="position:absolute;top:2px;height:14px;left:2px;right:2px;font-size:10px;border:1px solid rgba(37,99,235,.35);border-left:3px solid #2563eb;background:rgba(37,99,235,.12);border-radius:4px;overflow:hidden;pointer-events:none;">
+        <div class="ev-tm">09:00–09:20</div>
+        <div class="ev-t" style="font-weight:800;">朝礼・小テスト確認</div>
+        <div class="ev-bd"><span class="ev-l">302教室</span><span class="ev-tc">川口先生</span></div>
+      </div>
+      <div class="ev" data-eid="v58_p2" style="position:absolute;top:22px;height:50px;left:2px;right:2px;font-size:10px;padding:2px 4px;border:1px solid rgba(5,150,105,.35);border-left:3px solid #059669;background:rgba(5,150,105,.12);border-radius:4px;overflow:hidden;pointer-events:none;">
+        <div class="ev-tm">09:30–11:00</div>
+        <div class="ev-t" style="font-weight:800;">通常の講義（90分）</div>
+        <div class="ev-bd"><span class="ev-l">大講義室</span></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="v59TplClPrev">
+  <div class="v58-prev-lbl"><span>時間軸 08:00〜20:00 のはみ出し表示</span><span>実時刻明記</span></div>
+  <div class="v58-prev-grid" style="height:86px;">
+    <div class="dc" data-dt="2026-12-10" data-sm="480" data-tm="720" style="position:relative;height:86px;width:100%;border:none;">
+      <div class="ev" data-eid="v58_c1" style="position:absolute;top:0;height:36px;left:2px;right:2px;font-size:9.5px;padding:2px 4px;border:1px solid rgba(37,99,235,.38);border-left:3px solid #2563eb;background:rgba(37,99,235,.12);border-radius:4px;overflow:hidden;pointer-events:none;">
+        <div class="ev-tm">07:15–09:30</div>
+        <div class="ev-t" style="font-weight:800;">午前ミーティング</div>
+      </div>
+      <div class="ev" data-eid="v58_c2" style="position:absolute;bottom:0;height:34px;left:2px;right:2px;font-size:9.5px;padding:2px 4px;border:1px solid rgba(124,58,237,.38);border-left:3px solid #7c3aed;background:rgba(124,58,237,.12);border-radius:4px;overflow:hidden;pointer-events:none;">
+        <div class="ev-tm">19:00–22:30</div>
+        <div class="ev-t" style="font-weight:800;">夜間ゼミ</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V59ShortAndOor';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V58_DEFAULTS = {
+  shMode: 'smart', shThresh: 45, shDetectOvf: true, shTimeMode: 'start-only',
+  shOneLine: true, shOneLineSub: 'loc', shEllipsis: true,
+  shFontScale: 92, shAutoShrink: true, shMinFontScale: 68,
+  shPadY: 1, shPadX: 3, shLineH: 1.05,
+  shMinH: 20, shAutoExpand: true, shMaxExpandH: 72, shExpandFloat: true,
+  clipShowTime: 'badge', clipForceTime: true, clipEdgeStyle: 'dashed',
+  oorMode: 'lane', oorTimeFmt: 'arrow-range', oorLaneStyle: 'tinted', oorShowOverMin: false
+};
+
+WP.ensureV58Defaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.v) WP.S.v = {};
+  var v = WP.S.v, def = WP.V58_DEFAULTS, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(v[ks[i]] === undefined) v[ks[i]] = def[ks[i]];
+  }
+};
+
+WP.v58Util = {
+  pTm: function(t){
+    if(window.WP && typeof window.WP.pTm === 'function'){
+      try { return window.WP.pTm(t); } catch(e){}
+    }
+    var m = String(t || '').match(/(\d{1,2}):(\d{2})/);
+    return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : 540;
+  },
+  fTm: function(min){
+    if(window.WP && typeof window.WP.fTm === 'function'){
+      try { return window.WP.fTm(min); } catch(e){}
+    }
+    var n = Math.max(0, Math.round(Number(min) || 0));
+    var h = Math.floor(n / 60), mm = n % 60;
+    return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm;
+  },
+  evColor: function(ev, state){
+    if(ev && ev.col) return ev.col;
+    var cals = (state && Array.isArray(state.cals)) ? state.cals : [];
+    for(var i = 0; i < cals.length; i++){
+      if(cals[i] && cals[i].id === (ev && ev.cal) && cals[i].color) return cals[i].color;
+    }
+    return (state && state.d && state.d.ac) || '#2563eb';
+  },
+  fmtOorTime: function(rs, re, fmt, isEarly){
+    var arrow = isEarly ? '▲' : '▼';
+    var sStr = this.fTm(rs), eStr = this.fTm(re);
+    if(fmt === 'start') return arrow + sStr + '〜';
+    if(fmt === 'range') return sStr + '–' + eStr;
+    return arrow + sStr + '–' + eStr;
+  },
+  directByClass: function(parent, cls){
+    var out = [];
+    if(!parent || !parent.children) return out;
+    for(var i = 0; i < parent.children.length; i++){
+      var ch = parent.children[i];
+      if(ch && ch.classList && ch.classList.contains(cls)) out.push(ch);
+    }
+    return out;
+  }
+};
+
+WP.applyV58ShortAndOor = function(root, state, isPrint){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+  var S = state || (window.WP && window.WP.S) || {};
+  var v = Object.assign({}, WP.V58_DEFAULTS, (S.v || {}));
+  var U = WP.v58Util;
+  var NL = String.fromCharCode(10);
+
+  var dcList = elRoot.querySelectorAll('.dc[data-dt]');
+  if(!dcList || !dcList.length) return;
+
+  var visCal = {}, hasCalList = Array.isArray(S.cals) && S.cals.length > 0;
+  if(hasCalList){
+    for(var ci = 0; ci < S.cals.length; ci++){
+      if(S.cals[ci]) visCal[S.cals[ci].id] = (S.cals[ci].vis !== false);
+    }
+  }
+  var evMap = {}, byDate = {};
+  if(Array.isArray(S.evs)){
+    for(var ei = 0; ei < S.evs.length; ei++){
+      var eItem = S.evs[ei];
+      if(!eItem || !eItem.id) continue;
+      evMap[eItem.id] = eItem;
+      if(hasCalList && eItem.cal && visCal[eItem.cal] === false) continue;
+      if(eItem.date){
+        if(!byDate[eItem.date]) byDate[eItem.date] = [];
+        byDate[eItem.date].push(eItem);
+      }
+    }
+  }
+
+  var firstDc = dcList[0];
+  var sMin = parseFloat(firstDc.dataset.sm);
+  var totMin = parseFloat(firstDc.dataset.tm);
+  if(isNaN(sMin)) sMin = (Number(v.sh) || 7) * 60;
+  if(isNaN(totMin) || totMin <= 0) totMin = Math.max(60, ((Number(v.eh) || 21) * 60) - sMin);
+  var eMin = sMin + totMin;
+
+  /* 1. Completely Out-of-Range (Early / Late) Events */
+  var cg = firstDc.closest ? firstDc.closest('.cg') : null;
+  var earlyByDate = {}, lateByDate = {}, hasEarly = false, hasLate = false;
+  for(var dIdx = 0; dIdx < dcList.length; dIdx++){
+    var dtKey = dcList[dIdx].dataset.dt;
+    var dayEvs = byDate[dtKey] || [];
+    earlyByDate[dtKey] = [];
+    lateByDate[dtKey] = [];
+    for(var k = 0; k < dayEvs.length; k++){
+      var ev0 = dayEvs[k];
+      if(ev0.all || ev0.type === 'transit') continue;
+      var rs0 = U.pTm(ev0.s), re0 = Math.max(rs0 + 15, U.pTm(ev0.e));
+      if(re0 <= sMin){ earlyByDate[dtKey].push({ ev: ev0, rs: rs0, re: re0 }); hasEarly = true; }
+      else if(rs0 >= eMin){ lateByDate[dtKey].push({ ev: ev0, rs: rs0, re: re0 }); hasLate = true; }
+    }
+    earlyByDate[dtKey].sort(function(a, b){ return a.rs - b.rs; });
+    lateByDate[dtKey].sort(function(a, b){ return a.rs - b.rs; });
+  }
+
+  var existEarlyRow = null, existLateRow = null, tlRow = null;
+  if(cg){
+    var grRows = U.directByClass(cg, 'gr');
+    for(var gi = 0; gi < grRows.length; gi++){
+      var gr = grRows[gi];
+      if(gr.classList.contains('tl')){ tlRow = gr; continue; }
+      var ccs = U.directByClass(gr, 'cc');
+      if(!ccs.length) continue;
+      var cTxt = (ccs[0].textContent || '').trim();
+      if(/^〜\s*\d/.test(cTxt) || /早朝/.test(cTxt)) existEarlyRow = gr;
+      else if(/\d.*〜$/.test(cTxt) || /深夜|以降/.test(cTxt)) existLateRow = gr;
+    }
+  }
+
+  function fillLaneChip(chipEl, evObj, rs, re, isEarly){
+    chipEl.textContent = '';
+    var spTm = document.createElement('span');
+    spTm.className = 'v58-lane-tm';
+    spTm.textContent = U.fmtOorTime(rs, re, v.oorTimeFmt, isEarly);
+    chipEl.appendChild(spTm);
+    chipEl.appendChild(document.createTextNode(evObj.title || ''));
+    if(v.oorShowOverMin){
+      var diff = isEarly ? (sMin - rs) : (re - eMin);
+      if(diff > 0){
+        var spOv = document.createElement('span');
+        spOv.className = 'v58-lane-ov';
+        spOv.textContent = '(' + (isEarly ? '-' : '+') + diff + 'm)';
+        chipEl.appendChild(spOv);
+      }
+    }
+    chipEl.title = U.fTm(rs) + '–' + U.fTm(re) + ' ' + (evObj.title || '');
+  }
+
+  function enhanceLaneRow(rowEl, isEarly){
+    if(!rowEl) return;
+    rowEl.classList.remove('v58-oor-hidden', 'v58-oor-lane-tinted', 'v58-oor-lane-clean', 'v58-oor-lane-compact');
+    rowEl.classList.add('v58-oor-lane-' + (v.oorLaneStyle || 'tinted'));
+    var chips = rowEl.querySelectorAll('.lch[data-eid]');
+    for(var i = 0; i < chips.length; i++){
+      var evObj = evMap[chips[i].dataset.eid];
+      if(!evObj) continue;
+      var rs = U.pTm(evObj.s), re = Math.max(rs + 15, U.pTm(evObj.e));
+      fillLaneChip(chips[i], evObj, rs, re, isEarly);
+    }
+  }
+
+  function buildLaneRow(isEarly, mapByDate){
+    if(!cg || !tlRow) return null;
+    var row = document.createElement('div');
+    row.className = 'gr v58-gen-oor-row v58-oor-lane-' + (v.oorLaneStyle || 'tinted');
+    if(!isEarly) row.style.borderTop = '1px solid var(--s-gr, #cbd5e1)';
+    var tlChildren = tlRow.children;
+    for(var ti = 0; ti < tlChildren.length; ti++){
+      var ch = tlChildren[ti];
+      if(ch.classList && ch.classList.contains('dc')){
+        var items = mapByDate[ch.dataset.dt] || [];
+        var cell = document.createElement('div');
+        cell.className = 'lc';
+        for(var ii = 0; ii < items.length; ii++){
+          var it = items[ii];
+          var lch = document.createElement('div');
+          lch.className = 'lch';
+          lch.dataset.eid = it.ev.id;
+          lch.style.border = '1px solid #cbd5e1';
+          lch.style.borderLeft = '3px solid ' + U.evColor(it.ev, S);
+          lch.style.background = 'rgba(255,255,255,.92)';
+          fillLaneChip(lch, it.ev, it.rs, it.re, isEarly);
+          cell.appendChild(lch);
+        }
+        row.appendChild(cell);
+      } else {
+        var cc = document.createElement('div');
+        cc.className = 'cc';
+        if(ti === 0) cc.textContent = isEarly ? ('〜' + U.fTm(sMin)) : (U.fTm(eMin) + '〜');
+        row.appendChild(cc);
+      }
+    }
+    return row;
+  }
+
+  var oldGen = elRoot.querySelectorAll('.v58-gen-oor-row, .v58-oor-dock');
+  for(var oi = 0; oi < oldGen.length; oi++){
+    if(oldGen[oi] && oldGen[oi].parentNode) oldGen[oi].parentNode.removeChild(oldGen[oi]);
+  }
+
+  var oorMode = v.oorMode || 'lane';
+  if(oorMode === 'hide'){
+    if(existEarlyRow) existEarlyRow.classList.add('v58-oor-hidden');
+    if(existLateRow)  existLateRow.classList.add('v58-oor-hidden');
+  } else if(oorMode === 'lane'){
+    if(existEarlyRow) enhanceLaneRow(existEarlyRow, true);
+    else if(hasEarly && cg && tlRow){
+      var ne = buildLaneRow(true, earlyByDate);
+      if(ne) cg.insertBefore(ne, tlRow);
+    }
+    if(existLateRow) enhanceLaneRow(existLateRow, false);
+    else if(hasLate && cg && tlRow){
+      var nl = buildLaneRow(false, lateByDate);
+      if(nl) cg.appendChild(nl);
+    }
+  } else if(oorMode === 'pin-edge' || oorMode === 'badge-only'){
+    if(existEarlyRow) existEarlyRow.classList.add('v58-oor-hidden');
+    if(existLateRow)  existLateRow.classList.add('v58-oor-hidden');
+    for(var pi = 0; pi < dcList.length; pi++){
+      var dcP = dcList[pi], dtP = dcP.dataset.dt;
+      var pairs = [[earlyByDate[dtP] || [], true], [lateByDate[dtP] || [], false]];
+      for(var px0 = 0; px0 < 2; px0++){
+        var arr = pairs[px0][0], isE = pairs[px0][1];
+        if(!arr.length) continue;
+        var dock = document.createElement('div');
+        dock.className = 'v58-oor-dock ' + (isE ? 'is-top' : 'is-bot');
+        if(oorMode === 'badge-only'){
+          var sumBtn = document.createElement('div');
+          sumBtn.className = 'v58-oor-sum';
+          sumBtn.dataset.eid = (isE ? arr[0] : arr[arr.length - 1]).ev.id;
+          sumBtn.textContent = (isE ? '▲ 早朝 ' : '▼ 深夜 ') + arr.length + '件 (' + U.fTm(arr[0].rs) + '〜)';
+          sumBtn.title = arr.map(function(x){ return U.fTm(x.rs) + '–' + U.fTm(x.re) + ' ' + (x.ev.title || ''); }).join(NL);
+          dock.appendChild(sumBtn);
+        } else {
+          for(var ai = 0; ai < arr.length; ai++){
+            var it2 = arr[ai];
+            var chip = document.createElement('div');
+            chip.className = 'v58-oor-chip';
+            chip.dataset.eid = it2.ev.id;
+            chip.style.setProperty('--oor-ac', U.evColor(it2.ev, S));
+            var cTm = document.createElement('span');
+            cTm.className = 'v58-oor-tm';
+            cTm.textContent = U.fmtOorTime(it2.rs, it2.re, v.oorTimeFmt, isE);
+            var cTt = document.createElement('span');
+            cTt.className = 'v58-oor-ttl';
+            cTt.textContent = it2.ev.title || '';
+            chip.appendChild(cTm);
+            chip.appendChild(cTt);
+            if(v.oorShowOverMin){
+              var df2 = isE ? (sMin - it2.rs) : (it2.re - eMin);
+              if(df2 > 0){
+                var cOv = document.createElement('span');
+                cOv.className = 'v58-oor-ov';
+                cOv.textContent = (isE ? '-' : '+') + df2 + 'm';
+                chip.appendChild(cOv);
+              }
+            }
+            chip.title = U.fTm(it2.rs) + '–' + U.fTm(it2.re) + ' ' + (it2.ev.title || '');
+            dock.appendChild(chip);
+          }
+        }
+        dcP.appendChild(dock);
+      }
+    }
+  }
+
+  /* 2. Clipped & Short Events (Idempotent: Saves & Restores Original Geometry/Text) */
+  var shMode = v.shMode || 'smart';
+  var shThresh = Math.max(10, Number(v.shThresh) || 45);
+  var clipShow = v.clipShowTime || 'badge';
+  var clipEdge = v.clipEdgeStyle || 'dashed';
+
+  for(var dci = 0; dci < dcList.length; dci++){
+    var dc = dcList[dci], colH = dc.clientHeight || 400;
+    var evEls = U.directByClass(dc, 'ev');
+    for(var j = 0; j < evEls.length; j++){
+      var el = evEls[j];
+      if(!el.dataset || !el.dataset.eid) continue;
+      var ev = evMap[el.dataset.eid];
+      if(!ev || ev.type === 'transit') continue;
+
+      /* Snapshot & Restore Original Inline Styles so Re-Runs Are Always Accurate */
+      if(el.dataset.v59OrigH === undefined)   el.dataset.v59OrigH = el.style.height || '';
+      if(el.dataset.v59OrigTop === undefined) el.dataset.v59OrigTop = el.style.top || '';
+      if(el.dataset.v59OrigFs === undefined)  el.dataset.v59OrigFs = el.style.fontSize || '';
+      el.style.height   = el.dataset.v59OrigH;
+      el.style.top      = el.dataset.v59OrigTop;
+      el.style.fontSize = el.dataset.v59OrigFs;
+
+      var oldB = el.querySelectorAll('.ev-v58-clip-badge, .ev-v59-forced-tm');
+      for(var bi = 0; bi < oldB.length; bi++){
+        if(oldB[bi] && oldB[bi].parentNode) oldB[bi].parentNode.removeChild(oldB[bi]);
+      }
+      el.classList.remove(
+        'ev-v58-short', 'ev-v58-oneline', 'v58-ellip', 'v58-sub-hide', 'v58-sub-loc', 'v58-sub-loctc',
+        'ev-v58-expanded', 'v58-float', 'v58-tm-hide', 'ev-v58-clip-top', 'ev-v58-clip-bot',
+        'clip-dashed', 'clip-saw', 'clip-bar'
+      );
+
+      var tmEl = el.querySelector('.ev-tm');
+      if(tmEl){
+        if(tmEl.dataset.v59OrigTm === undefined) tmEl.dataset.v59OrigTm = tmEl.textContent || '';
+        else tmEl.textContent = tmEl.dataset.v59OrigTm;
+      }
+
+      var rs = U.pTm(ev.s), re = Math.max(rs + 15, U.pTm(ev.e)), dur = re - rs;
+      var visDur = Math.max(0, Math.min(re, eMin) - Math.max(rs, sMin));
+      var clippedTop = (rs < sMin && re > sMin);
+      var clippedBot = (re > eMin && rs < eMin);
+
+      var evIns = U.directByClass(el, 'ev-in');
+      var container = evIns.length ? evIns[0] : el;
+
+      if(clippedTop || clippedBot){
+        if(clippedTop) el.classList.add('ev-v58-clip-top');
+        if(clippedBot) el.classList.add('ev-v58-clip-bot');
+        if(clipEdge && clipEdge !== 'none') el.classList.add('clip-' + clipEdge);
+
+        var startStr = U.fTm(rs), endStr = U.fTm(re);
+        if(clipShow === 'inline' || clipShow === 'both'){
+          var inlineStr = (clippedTop ? ('▲' + startStr) : startStr) + '–' + (clippedBot ? (endStr + '▼') : endStr);
+          if(tmEl){
+            tmEl.textContent = inlineStr;
+            tmEl.style.display = '';
+          } else if(v.clipForceTime !== false){
+            var forcedTm = document.createElement('div');
+            forcedTm.className = 'ev-tm ev-v59-forced-tm';
+            forcedTm.textContent = inlineStr;
+            container.insertBefore(forcedTm, container.firstChild);
+            tmEl = forcedTm;
+          }
+        }
+        if(clipShow === 'badge' || clipShow === 'both' || (clipShow !== 'off' && !tmEl && v.clipForceTime !== false)){
+          if(clippedTop){
+            var topB = document.createElement('div');
+            topB.className = 'ev-v58-clip-badge is-top';
+            topB.textContent = '▲ ' + startStr + '〜';
+            container.insertBefore(topB, container.firstChild);
+          }
+          if(clippedBot){
+            var botB = document.createElement('div');
+            botB.className = 'ev-v58-clip-badge is-bot';
+            botB.textContent = '〜' + endStr + ' ▼';
+            container.appendChild(botB);
+          }
+        }
+      }
+
+      var ov = (ev.shOv && typeof ev.shOv === 'object') ? ev.shOv : {};
+      var hasMan = !!((ov.h && Number(ov.h) > 0) || (ov.fs && Number(ov.fs) > 0) || ov.oneLine || ov.tm);
+      var origH = el.offsetHeight || ((visDur / totMin) * colH);
+      var isShort = (visDur <= shThresh || dur <= shThresh);
+      var isOvf = !!(v.shDetectOvf && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 2 && origH < 52);
+
+      var applyShort = (shMode === 'manual') ? hasMan : (shMode !== 'off' && (isShort || isOvf || hasMan));
+      if(!applyShort) continue;
+
+      el.classList.add('ev-v58-short');
+      el.style.setProperty('--v58-py', ((v.shPadY != null) ? Number(v.shPadY) : 1) + 'px');
+      el.style.setProperty('--v58-px', ((v.shPadX != null) ? Number(v.shPadX) : 3) + 'px');
+      el.style.setProperty('--v58-lh', String((v.shLineH != null) ? Number(v.shLineH) : 1.05));
+
+      var effTm = ov.tm || v.shTimeMode || 'start-only';
+      if(!(clippedTop || clippedBot) || clipShow === 'off'){
+        if(effTm === 'hide') el.classList.add('v58-tm-hide');
+        else if(tmEl && effTm === 'start-only') tmEl.textContent = U.fTm(rs);
+        else if(tmEl && effTm === 'start-dur') tmEl.textContent = U.fTm(rs) + ' (' + dur + 'm)';
+      }
+
+      var effOne = (ov.oneLine === 'on') ? true : (ov.oneLine === 'off' ? false : (shMode === 'expand' ? false : !!v.shOneLine));
+      if(effOne){
+        el.classList.add('ev-v58-oneline');
+        if(v.shEllipsis !== false) el.classList.add('v58-ellip');
+        var subM = v.shOneLineSub || 'loc';
+        if(subM === 'hide' || subM === 'loc' || subM === 'loctc') el.classList.add('v58-sub-' + subM);
+      }
+
+      var basePct = (ov.fs && Number(ov.fs) > 0) ? Number(ov.fs) : (Number(v.shFontScale) || 92);
+      var basePx = parseFloat(el.dataset.v58BaseFs || '') || parseFloat(window.getComputedStyle ? window.getComputedStyle(el).fontSize : '10') || 10;
+      el.dataset.v58BaseFs = String(basePx);
+      if(basePct !== 100) el.style.fontSize = (basePx * (basePct / 100)).toFixed(2) + 'px';
+
+      var curH = el.offsetHeight || origH, targetH = curH, didExp = false;
+      if(ov.h && Number(ov.h) > 0){
+        targetH = Number(ov.h);
+        didExp = targetH > curH + 1;
+      } else if(v.shMinH && Number(v.shMinH) > 0 && shMode !== 'compact' && curH < Number(v.shMinH)){
+        targetH = Number(v.shMinH);
+        didExp = true;
+      }
+      if(didExp){
+        el.style.height = Math.round(targetH) + 'px';
+        el.classList.add('ev-v58-expanded');
+        if(v.shExpandFloat !== false) el.classList.add('v58-float');
+      }
+
+      var minPct = Math.max(50, Math.min(100, Number(v.shMinFontScale) || 68));
+      if(v.shAutoShrink && !(ov.fs && Number(ov.fs) > 0) && shMode !== 'expand' && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1){
+        var curPct = basePct;
+        while(curPct > minPct && el.scrollHeight > el.clientHeight + 1){
+          curPct = Math.max(minPct, curPct - 6);
+          el.style.fontSize = (basePx * (curPct / 100)).toFixed(2) + 'px';
+        }
+      }
+
+      if((shMode === 'expand' || (shMode === 'smart' && v.shAutoExpand !== false)) && !(ov.h && Number(ov.h) > 0) && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1){
+        var maxH = Math.max(24, Number(v.shMaxExpandH) || 72);
+        var needH = Math.min(maxH, Math.ceil(el.scrollHeight + 2));
+        if(needH > el.clientHeight){
+          el.style.height = needH + 'px';
+          el.classList.add('ev-v58-expanded');
+          if(v.shExpandFloat !== false) el.classList.add('v58-float');
+        }
+      }
+
+      if(el.classList.contains('ev-v58-expanded') && colH > 40){
+        var finalH = el.offsetHeight;
+        if(el.offsetTop + finalH > colH - 1){
+          el.style.top = Math.round(Math.max(1, colH - finalH - 1)) + 'px';
+        }
+      }
+    }
+  }
+};
+
+/* ===== UI Wiring ===== */
+var lastEvId = '';
+
+function cloneTpl(tplId){
+  var tpl = getEl(tplId);
+  return (tpl && tpl.content) ? tpl.content.cloneNode(true) : null;
+}
+
+function renderPreviews(){
+  if(!WP.S || !WP.S.v) return;
+  WP.ensureV58Defaults();
+  var calCol = (WP.S.cals && WP.S.cals[0] && WP.S.cals[0].color) || '#2563eb';
+  var calId = (WP.S.cals && WP.S.cals[0] && WP.S.cals[0].id) || 'c1';
+
+  var shPrev = getEl('v58ShortPrev');
+  var f1 = cloneTpl('v59TplShPrev');
+  if(shPrev && f1){
+    shPrev.textContent = '';
+    shPrev.appendChild(f1);
+    var m1 = {
+      v: WP.S.v, d: WP.S.d || { ac: calCol }, cals: [{ id: calId, color: calCol, vis: true }],
+      evs: [
+        { id: 'v58_p1', type: 'normal', cal: calId, col: calCol, title: '朝礼・小テスト確認', date: '2026-12-10', s: '09:00', e: '09:20', loc: '302教室', tc: '川口先生' },
+        { id: 'v58_p2', type: 'normal', cal: calId, col: '#059669', title: '通常の講義（90分）', date: '2026-12-10', s: '09:30', e: '11:00', loc: '大講義室' }
+      ]
+    };
+    try { WP.applyV58ShortAndOor(shPrev, m1, false); } catch(e){}
+  }
+
+  var clPrev = getEl('v58ClipPrev');
+  var f2 = cloneTpl('v59TplClPrev');
+  if(clPrev && f2){
+    clPrev.textContent = '';
+    clPrev.appendChild(f2);
+    var m2 = {
+      v: WP.S.v, d: WP.S.d || { ac: calCol }, cals: [{ id: calId, color: calCol, vis: true }],
+      evs: [
+        { id: 'v58_c0', type: 'normal', cal: calId, col: '#d97706', title: '早朝ランニング', date: '2026-12-10', s: '06:00', e: '07:00' },
+        { id: 'v58_c1', type: 'normal', cal: calId, col: calCol, title: '午前ミーティング', date: '2026-12-10', s: '07:15', e: '09:30' },
+        { id: 'v58_c2', type: 'normal', cal: calId, col: '#7c3aed', title: '夜間ゼミ', date: '2026-12-10', s: '19:00', e: '22:30' }
+      ]
+    };
+    try { WP.applyV58ShortAndOor(clPrev, m2, false); } catch(e){}
+  }
+}
+
+function syncControls(){
+  if(!WP.S || !WP.S.v) return;
+  WP.ensureV58Defaults();
+  var v = WP.S.v;
+  var ins = document.querySelectorAll('[data-v58]');
+  for(var i = 0; i < ins.length; i++){
+    var el = ins[i], val = v[el.dataset.v58];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  }
+  var rds = document.querySelectorAll('[data-v58-val]');
+  for(var j = 0; j < rds.length; j++){
+    var rEl = rds[j], rv = v[rEl.dataset.v58Val];
+    if(rv === undefined) continue;
+    var s = (typeof rv === 'number' && !Number.isInteger(rv)) ? rv.toFixed(2).replace(/0$/, '').replace(/\.0$/, '') : String(rv);
+    rEl.textContent = s + (rEl.dataset.u || '');
+  }
+  var tog = function(elId, on){ var e = getEl(elId); if(e) e.style.display = on ? '' : 'none'; };
+  tog('v58OneLineOpts', !!v.shOneLine);
+  tog('v58ShrinkOpts',  !!v.shAutoShrink);
+  tog('v58ExpandOpts',  v.shMode === 'smart' || v.shMode === 'expand');
+  tog('v58LaneOpts',    v.oorMode === 'lane');
+  tog('v58OorFmtOpts',  v.oorMode !== 'hide');
+  renderPreviews();
+}
+
+function injectSidebar(){
+  var pDisp = getEl('p-disp');
+  if(!pDisp) return;
+  WP.ensureV58Defaults();
+  if(!getEl('v58OorSec')){
+    var fOor = cloneTpl('v59TplOorSec');
+    if(fOor){
+      pDisp.insertBefore(fOor, pDisp.firstChild);
+      var oorSec = getEl('v58OorSec');
+      if(oorSec) oorSec.addEventListener('toggle', function(){ if(oorSec.open) renderPreviews(); });
+    }
+  }
+  if(!getEl('v58ShortSec')){
+    var fSh = cloneTpl('v59TplShortSec');
+    if(fSh){
+      pDisp.insertBefore(fSh, pDisp.firstChild);
+      var shSec = getEl('v58ShortSec');
+      if(shSec) shSec.addEventListener('toggle', function(){ if(shSec.open) renderPreviews(); });
+    }
+  }
+}
+
+function injectModal(){
+  var nb = getEl('eNormBox');
+  if(!nb || getEl('v58EvOvBox')) return;
+  var fm = cloneTpl('v59TplModal');
+  if(fm) nb.appendChild(fm);
+}
+
+function injectFbar(){
+  var fbar = getEl('fbar');
+  if(!fbar || getEl('fbV58Wrap')) return;
+  var ff = cloneTpl('v59TplFbar');
+  if(!ff) return;
+  var dup = fbar.querySelector('[data-fb="dup"]');
+  if(dup && dup.parentNode === fbar) fbar.insertBefore(ff, dup);
+  else fbar.appendChild(ff);
+}
+
+function findEvDom(evId){
+  var list = document.querySelectorAll('#a4 .ev[data-eid]');
+  for(var i = 0; i < list.length; i++){
+    if(list[i].dataset && list[i].dataset.eid === evId) return list[i];
+  }
+  return null;
+}
+
+function findEvObj(evId){
+  if(!WP.S || !Array.isArray(WP.S.evs)) return null;
+  for(var i = 0; i < WP.S.evs.length; i++){
+    if(WP.S.evs[i] && WP.S.evs[i].id === evId) return WP.S.evs[i];
+  }
+  return null;
+}
+
+function refreshFbar(evId){
+  var wrap = getEl('fbV58Wrap');
+  if(!wrap) return;
+  var ev = findEvObj(evId);
+  if(!ev || ev.type === 'transit' || ev.all){ wrap.style.display = 'none'; return; }
+  wrap.style.display = 'inline-flex';
+  var b1 = wrap.querySelector('[data-fb-v58="1l"]');
+  if(b1) b1.classList.toggle('v58-on', !!(ev.shOv && ev.shOv.oneLine === 'on'));
+}
+
+function setV58Opt(key, val){
+  if(!WP.S) return;
+  WP.ensureV58Defaults();
+  WP.S.v[key] = val;
+  if(key === 'oorMode') WP.S.v.ot = (val === 'lane') ? 'auto' : 'off';
+  syncControls();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+/* ===== Lifecycle Hooks ===== */
+var origRenderV59 = WP.renderSheet;
+if(typeof origRenderV59 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV58Defaults();
+    var res = origRenderV59.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4){
+      try { WP.applyV58ShortAndOor(a4, WP.S, false); } catch(e){}
+      if(typeof WP.applySplitFonts === 'function'){ try { WP.applySplitFonts(a4); } catch(e){} }
+      if(typeof WP.positionAttachedTransits === 'function'){ try { WP.positionAttachedTransits(a4); } catch(e){} }
+    }
+    return res;
+  };
+}
+
+var origPrintV59 = WP.buildPrintDocument;
+if(typeof origPrintV59 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV58Defaults();
+    var out = origPrintV59.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var cssEl = getEl('wp-v59-style');
+    var v59Css = cssEl ? cssEl.textContent : '';
+    var pEvs = [];
+    if(WP.S && Array.isArray(WP.S.evs)){
+      for(var i = 0; i < WP.S.evs.length; i++){
+        var e = WP.S.evs[i];
+        var row = {};
+        row.id = e.id; row.type = e.type; row.cal = e.cal; row.col = e.col;
+        row.title = e.title; row.date = e.date; row.s = e.s; row.e = e.e;
+        row.all = !!e.all; row.shOv = e.shOv || null;
+        pEvs.push(row);
+      }
+    }
+    var pState = {
+      v: WP.S ? WP.S.v : {},
+      d: WP.S ? { ac: WP.S.d && WP.S.d.ac } : {},
+      cals: WP.S ? WP.S.cals : [],
+      evs: pEvs
+    };
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var WP=window.WP=window.WP||{};' +
+      'WP.V58_DEFAULTS=' + JSON.stringify(WP.V58_DEFAULTS) + ';' +
+      'WP.v58Util={pTm:' + WP.v58Util.pTm.toString() + ',fTm:' + WP.v58Util.fTm.toString() +
+      ',evColor:' + WP.v58Util.evColor.toString() + ',fmtOorTime:' + WP.v58Util.fmtOorTime.toString() +
+      ',directByClass:' + WP.v58Util.directByClass.toString() + '};' +
+      'WP.applyV58ShortAndOor=' + WP.applyV58ShortAndOor.toString() + ';' +
+      'var ST=' + JSON.stringify(pState) + ';' +
+      'window.addEventListener("load",function(){var ps=document.querySelectorAll(".pr-page");' +
+      'for(var i=0;i<ps.length;i++){try{WP.applyV58ShortAndOor(ps[i],ST,true);}catch(e){}}});})();' + closeTag;
+    if(v59Css) out.doc = out.doc.replace('</head>', '<style>' + v59Css + '</style></head>');
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+var origSbV59 = WP.buildSidebar;
+if(typeof origSbV59 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV58Defaults(); var r = origSbV59.apply(this, arguments); injectSidebar(); syncControls(); return r; };
+}
+var origSyncV59 = WP.syncUI;
+if(typeof origSyncV59 === 'function'){
+  WP.syncUI = function(){ WP.ensureV58Defaults(); var r = origSyncV59.apply(this, arguments); injectSidebar(); syncControls(); return r; };
+}
+var origOpenV59 = WP.openEvM;
+if(typeof origOpenV59 === 'function'){
+  WP.openEvM = function(ev){
+    var r = origOpenV59.apply(this, arguments);
+    injectModal();
+    var ov = (ev && ev.shOv && typeof ev.shOv === 'object') ? ev.shOv : {};
+    var eH = getEl('eV58H'), eF = getEl('eV58Fs'), eO = getEl('eV58OneLine'), eT = getEl('eV58Tm');
+    if(eH) eH.value = ov.h ? String(ov.h) : '';
+    if(eF) eF.value = ov.fs ? String(ov.fs) : '';
+    if(eO) eO.value = ov.oneLine || '';
+    if(eT) eT.value = ov.tm || '';
+    return r;
+  };
+}
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v58) return;
+  if(el.type === 'checkbox' || el.tagName === 'SELECT') return;
+  var ty = el.dataset.ty;
+  var val = (ty === 'i') ? parseInt(el.value, 10) : (ty === 'f' ? parseFloat(el.value) : el.value);
+  setV58Opt(el.dataset.v58, val);
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v58) return;
+  setV58Opt(el.dataset.v58, (el.type === 'checkbox') ? !!el.checked : el.value);
+});
+
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t) return;
+  var evEl = t.closest ? t.closest('#a4 [data-eid]') : null;
+  if(evEl && evEl.dataset && evEl.dataset.eid){
+    lastEvId = evEl.dataset.eid;
+    setTimeout(function(){ refreshFbar(lastEvId); }, 10);
+  }
+  var fbBtn = t.closest ? t.closest('[data-fb-v58]') : null;
+  if(fbBtn){
+    e.preventDefault();
+    e.stopPropagation();
+    var selEl = document.querySelector('#a4 .ev.sel[data-eid]');
+    var tid = (selEl && selEl.dataset.eid) || lastEvId;
+    var ev = findEvObj(tid);
+    if(!ev) return;
+    var act = fbBtn.dataset.fbV58;
+    ev.shOv = Object.assign({}, ev.shOv || {});
+    var domEl = findEvDom(tid);
+    var curH = (ev.shOv.h && Number(ev.shOv.h) > 0) ? Number(ev.shOv.h) : (domEl ? domEl.offsetHeight : 24);
+    if(act === 'h+') ev.shOv.h = Math.min(240, Math.round(curH + 8));
+    else if(act === 'h-') ev.shOv.h = Math.max(14, Math.round(curH - 8));
+    else if(act === '1l') ev.shOv.oneLine = (ev.shOv.oneLine === 'on') ? 'off' : 'on';
+    else if(act === 'rst') delete ev.shOv;
+    if(typeof WP.save === 'function') WP.save(true);
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    refreshFbar(tid);
+    return;
+  }
+  if(t.id === 'bV58ShRst'){
+    WP.ensureV58Defaults();
+    Object.keys(WP.V58_DEFAULTS).forEach(function(k){ if(k.indexOf('sh') === 0) WP.S.v[k] = WP.V58_DEFAULTS[k]; });
+    syncControls();
+    if(typeof WP.save === 'function') WP.save();
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    if(typeof WP.toast === 'function') WP.toast('短時間イベント設定を標準に戻しました');
+  } else if(t.id === 'bV58ClrOv' && WP.S && Array.isArray(WP.S.evs)){
+    WP.S.evs.forEach(function(ev){ if(ev && ev.shOv) delete ev.shOv; });
+    if(typeof WP.save === 'function') WP.save();
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    if(typeof WP.toast === 'function') WP.toast('全予定の個別高さを解除しました');
+  } else if(t.id === 'bV58OorRst'){
+    WP.ensureV58Defaults();
+    ['clipShowTime', 'clipForceTime', 'clipEdgeStyle', 'oorMode', 'oorTimeFmt', 'oorLaneStyle', 'oorShowOverMin'].forEach(function(k){ WP.S.v[k] = WP.V58_DEFAULTS[k]; });
+    WP.S.v.ot = 'auto';
+    syncControls();
+    if(typeof WP.save === 'function') WP.save();
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    if(typeof WP.toast === 'function') WP.toast('時間外・はみ出し設定を標準に戻しました');
+  } else if(t.id === 'eV58OvClr'){
+    ['eV58H', 'eV58Fs', 'eV58OneLine', 'eV58Tm'].forEach(function(k){ var x = getEl(k); if(x) x.value = ''; });
+  }
+});
+
+function bootV59(){
+  WP.ensureV58Defaults();
+  injectSidebar();
+  injectModal();
+  injectFbar();
+  syncControls();
+  var a4 = getEl('a4');
+  if(a4 && WP.S){ try { WP.applyV58ShortAndOor(a4, WP.S, false); } catch(e){} }
+
+  var savBtn = getEl('eSav');
+  if(savBtn && !savBtn._v58Bound){
+    savBtn._v58Bound = true;
+    var origSav = savBtn.onclick;
+    savBtn.onclick = function(e){
+      var prevLen = (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.length : 0;
+      var targetId = getEl('eId') ? getEl('eId').value : '';
+      var hRaw = getEl('eV58H') ? getEl('eV58H').value.trim() : '';
+      var fsRaw = getEl('eV58Fs') ? getEl('eV58Fs').value.trim() : '';
+      var olVal = getEl('eV58OneLine') ? getEl('eV58OneLine').value : '';
+      var tmVal = getEl('eV58Tm') ? getEl('eV58Tm').value : '';
+      if(typeof origSav === 'function') origSav.call(this, e);
+      if(!WP.S || !Array.isArray(WP.S.evs)) return;
+      var savedEv = targetId ? findEvObj(targetId) : (WP.S.evs.length > prevLen ? WP.S.evs[WP.S.evs.length - 1] : null);
+      if(!savedEv || savedEv.type === 'transit') return;
+      var nextOv = {};
+      var hN = parseInt(hRaw, 10), fN = parseInt(fsRaw, 10);
+      if(isFinite(hN) && hN > 0) nextOv.h = Math.max(12, Math.min(240, hN));
+      if(isFinite(fN) && fN >= 50) nextOv.fs = Math.max(50, Math.min(140, fN));
+      if(olVal) nextOv.oneLine = olVal;
+      if(tmVal) nextOv.tm = tmVal;
+      if(Object.keys(nextOv).length) savedEv.shOv = nextOv;
+      else delete savedEv.shOv;
+      if(typeof WP.save === 'function') WP.save(true);
+      if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    };
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  bootV59();
+  setTimeout(bootV59, 150);
+});
+})();
+window.__wpDone = 'V59ShortAndOor';
+</script>

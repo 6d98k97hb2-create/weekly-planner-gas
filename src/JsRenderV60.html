@@ -1,89 +1,317 @@
+<style id="wp-v60-font-style">
+#a4,.pr-page{font-family:var(--f-jp,sans-serif)!important;}
+#a4 .wp-en,.pr-page .wp-en{font-family:var(--f-en,var(--f-jp,sans-serif))!important;}
+:is(#a4,.pr-page) :is(.s-ttl,.s-sub,.s-hd){font-family:var(--f-hd-jp,var(--f-jp,sans-serif))!important;}
+:is(#a4,.pr-page) :is(.s-ttl,.s-sub,.s-hd) .wp-en{font-family:var(--f-hd-en,var(--f-en,sans-serif))!important;}
+:is(#a4,.pr-page) :is(.dh,.dh-dow,.dh-num,.dh-hol,.mcal){font-family:var(--f-dw-jp,var(--f-jp,sans-serif))!important;}
+:is(#a4,.pr-page) :is(.dh,.dh-dow,.dh-num,.dh-hol,.mcal) .wp-en{font-family:var(--f-dw-en,var(--f-en,sans-serif))!important;}
+:is(#a4,.pr-page) :is(.ax,.cc,.pl-blk,.ev-tm,.tr-tm,.tr-st-times,.tr-fare,.tr-fare-pill,.tr-lf,.tr-walk-min,.tr-vtm){font-family:var(--f-ax-jp,var(--f-jp,sans-serif))!important;}
+:is(#a4,.pr-page) :is(.ax,.cc,.pl-blk,.ev-tm,.tr-tm,.tr-st-times,.tr-fare,.tr-fare-pill,.tr-lf,.tr-walk-min,.tr-vtm) .wp-en{font-family:var(--f-ax-en,var(--f-en,sans-serif))!important;}
+:is(#a4,.pr-page) :is(.ev-t,.lch,.mce,.tr-stn,.tr-st-name){font-family:var(--f-tt-jp,var(--f-jp,sans-serif))!important;}
+:is(#a4,.pr-page) :is(.ev-t,.lch,.mce,.tr-stn,.tr-st-name) .wp-en{font-family:var(--f-tt-en,var(--f-en,sans-serif))!important;}
+:is(#a4,.pr-page) :is(.ev-bd,.ev-l,.ev-tc,.ev-m,.tr-card,.tr-head,.tr-leg-sub,.tr-pl,.tr-st-plat){font-family:var(--f-dt-jp,var(--f-jp,sans-serif))!important;}
+:is(#a4,.pr-page) :is(.ev-bd,.ev-l,.ev-tc,.ev-m,.tr-card,.tr-head,.tr-leg-sub,.tr-pl,.tr-st-plat) .wp-en{font-family:var(--f-dt-en,var(--f-en,sans-serif))!important;}
+:is(#a4,.pr-page) :is(.f-memo,.f-memo textarea,.f-todo,.f-todo input,.ds textarea){font-family:var(--f-ft-jp,var(--f-jp,sans-serif))!important;}
+:is(#a4,.pr-page) :is(.f-memo,.f-todo) .wp-en{font-family:var(--f-ft-en,var(--f-en,sans-serif))!important;}
+</style>
 <script>
-window.__wpStart = 'JsRenderV61';
+window.__wpStart = 'JsRenderV60';
 (function(){
 'use strict';
 var WP = window.WP = window.WP || {};
 
-/* Osaka & Osaka-Mono CSS Font Stacks (Covers macOS English/Japanese Family Names) */
-var OSAKA_STACK = '"Osaka", "Osaka-Regular", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif';
-var OSAKA_MONO_STACK = '"Osaka-Mono", "Osaka\u2212\u7b49\u5e45", "Osaka\uff0d\u7b49\u5e45", "Osaka-\u7b49\u5e45", "Osaka\u7b49\u5e45", "Osaka", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+function getEl(elId){ return document.getElementById(elId); }
 
-/* Insert Osaka & Osaka-Mono Right After 'system' in Both JP_FONTS and EN_FONTS */
-function registerOsakaFonts(list){
-  if(!Array.isArray(list)) return;
-  var hasKey = function(k){
-    for(var i = 0; i < list.length; i++){
-      var it = list[i];
-      var key = Array.isArray(it) ? it[0] : (it && (it.id || it.key || it.value));
-      if(key === k) return true;
+WP.SYS_JP_STACK = WP.SYS_JP_STACK || 'system-ui,-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif';
+WP.SYS_EN_STACK = WP.SYS_EN_STACK || 'system-ui,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
+
+var OS_ALIAS = {
+  'hiragino':'"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif',
+  'hiragino-g':'"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif',
+  'hiragino-m':'"Hiragino Mincho ProN","Yu Mincho",serif',
+  'hiragino-maru':'"Hiragino Maru Gothic ProN","Rounded Mplus 1c",sans-serif',
+  'yugothic':'"Yu Gothic","YuGothic","Hiragino Sans",sans-serif',
+  'yumincho':'"Yu Mincho","YuMincho","Hiragino Mincho ProN",serif',
+  'meiryo':'"Meiryo","Hiragino Sans",sans-serif',
+  'os-gothic':'"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif',
+  'os-mincho':'"Hiragino Mincho ProN","Yu Mincho","MS PMincho",serif',
+  'os-maru':'"Hiragino Maru Gothic ProN","Yu Gothic",sans-serif',
+  'os-mono':'ui-monospace,"SF Mono",Menlo,Consolas,monospace',
+  'sans':'"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif',
+  'serif':'"Hiragino Mincho ProN","Yu Mincho",Georgia,serif',
+  'mono':'ui-monospace,"SF Mono",Menlo,Consolas,monospace',
+  'rounded':'ui-rounded,"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",sans-serif'
+};
+
+var GENERIC_RE = /^(?:sans-serif|serif|monospace|cursive|fantasy|system-ui|-apple-system|BlinkMacSystemFont|ui-sans-serif|ui-serif|ui-monospace|ui-rounded|inherit|initial)$/i;
+
+/* Compact Verified Google Fonts Registry */
+var GF_MAP = {};
+(
+  'Noto Sans JP|Noto Serif JP|BIZ UDPGothic|BIZ UDPMincho|BIZ UDGothic|BIZ UDMincho|' +
+  'M PLUS 1p|M PLUS 1|M PLUS 2|M PLUS 1 Code|M PLUS Rounded 1c|' +
+  'Zen Kaku Gothic New|Zen Kaku Gothic Antique|Zen Maru Gothic|Zen Old Mincho|' +
+  'Shippori Mincho|Shippori Mincho B1|IBM Plex Sans JP|Kaisei Opti|Kaisei Decol|' +
+  'Kaisei Tokumin|Kaisei HarunoUmi|Murecho|Tsukimi Rounded|' +
+  'Inter|Roboto|Roboto Condensed|Roboto Mono|Open Sans|Lato|Montserrat|Poppins|Oswald|' +
+  'Barlow|Barlow Condensed|JetBrains Mono|Fira Code|Source Code Pro|IBM Plex Mono|IBM Plex Sans|' +
+  'Playfair Display|Merriweather|Lora|DM Sans|Plus Jakarta Sans|Outfit|Space Grotesk|Space Mono|' +
+  'Manrope|Nunito|Quicksand|Work Sans|Archivo Narrow|Source Sans 3|Ubuntu|Inconsolata|' +
+  'PT Sans|PT Serif|EB Garamond|Cormorant Garamond|Libre Baskerville|Rubik|Jost|Figtree|' +
+  'Raleway|Lexend|Urbanist|Sora|Comfortaa|Josefin Sans|Karla|Mulish|Titillium Web|Overpass|' +
+  'Red Hat Display|Red Hat Mono|Bitter|Crimson Pro|Spectral|Fraunces|Cinzel|Caveat|Dancing Script'
+).split('|').forEach(function(n){ GF_MAP[n.toLowerCase()] = { name: n, w: '400;700' }; });
+
+(
+  'Kosugi Maru|Kosugi|Sawarabi Gothic|Sawarabi Mincho|Yomogi|Hachi Maru Pop|Yusei Magic|' +
+  'Zen Kurenaido|Hina Mincho|Yuji Syuku|Yuji Mai|Yuji Boku|DotGothic16|Dela Gothic One|' +
+  'New Tegomin|Mochiy Pop One|Mochiy Pop P One|Zen Antique|Zen Antique Soft|RocknRoll One|' +
+  'Reggae One|Potta One|Stick|Train One|Rampart One|Shippori Antique|Shippori Antique B1|' +
+  'Cherry Bomb One|Darumadrop One|Bebas Neue|Anton|Abril Fatface|Pacifico'
+).split('|').forEach(function(n){ GF_MAP[n.toLowerCase()] = { name: n, w: '' }; });
+
+GF_MAP['klee one'] = { name: 'Klee One', w: '400;600' };
+GF_MAP['kiwi maru'] = { name: 'Kiwi Maru', w: '300;400;500' };
+GF_MAP['dm mono'] = { name: 'DM Mono', w: '400;500' };
+
+var loadedGF = {};
+
+function firstFam(stack){
+  return String(stack || '').split(',')[0].replace(/^['"\s]+|['"\s]+$/g, '');
+}
+
+function isGfSpec(val){
+  if(typeof val !== 'string') return false;
+  var t = val.trim();
+  if(!t) return false;
+  return /^https?:\/\/fonts\.googleapis\.com\//i.test(t) ||
+    /^[A-Za-z0-9\+\s\-]+:(?:wght|ital)@[0-9;,\.]+$/i.test(t) ||
+    /^[A-Za-z0-9]+\+[A-Za-z0-9\+]+$/.test(t);
+}
+
+function inspectCatalog(fontKey, kind){
+  var lists = (kind === 'en') ? [WP.EN_FONTS, WP.JP_FONTS] : [WP.JP_FONTS, WP.EN_FONTS];
+  var target = String(fontKey || '').trim();
+  if(!target) return null;
+  for(var li = 0; li < lists.length; li++){
+    var arr = lists[li];
+    if(!Array.isArray(arr)) continue;
+    for(var i = 0; i < arr.length; i++){
+      var it = arr[i];
+      if(!it) continue;
+      if(Array.isArray(it) && String(it[0] || '') === target){
+        var out = { css: '', gf: '', isGf: false };
+        for(var j = 2; j < it.length; j++){
+          var v = it[j];
+          if(v === true || v === 1) out.isGf = true;
+          else if(isGfSpec(v)) out.gf = v.trim();
+          else if(typeof v === 'string' && v.indexOf(',') !== -1) out.css = v.trim();
+        }
+        return out;
+      } else if(typeof it === 'object' && !Array.isArray(it)){
+        var k = String(it.id || it.key || it.val || it.value || it.name || '');
+        if(k === target){
+          var rawGf = it.gf || it.gfont || it.google || it.url;
+          return {
+            css: (typeof it.css === 'string' && it.css.trim()) ? it.css.trim() : ((typeof it.stack === 'string') ? it.stack.trim() : ''),
+            gf: isGfSpec(rawGf) ? String(rawGf).trim() : '',
+            isGf: !!(it.isGFont || it.web || it.google === true)
+          };
+        }
+      }
     }
-    return false;
+  }
+  return null;
+}
+
+WP.ensureGFontV60 = function(familyName, explicitSpec, allowAscii){
+  var fam = String(familyName || '').replace(/^['"\s]+|['"\s]+$/g, '');
+  var known = fam ? GF_MAP[fam.toLowerCase()] : null;
+  var url = '', cKey = '';
+
+  if(explicitSpec && isGfSpec(explicitSpec)){
+    cKey = 'spec:' + explicitSpec;
+    url = /^https?:\/\//i.test(explicitSpec)
+      ? explicitSpec
+      : ('https://fonts.googleapis.com/css2?family=' + explicitSpec.replace(/\s+/g, '+') + '&display=swap');
+  } else if(known){
+    cKey = 'known:' + known.name;
+    var enc = encodeURIComponent(known.name).replace(/%20/g, '+');
+    url = known.w
+      ? ('https://fonts.googleapis.com/css2?family=' + enc + ':wght@' + known.w + '&display=swap')
+      : ('https://fonts.googleapis.com/css2?family=' + enc + '&display=swap');
+  } else if(allowAscii && fam && /^[A-Za-z][A-Za-z0-9\s\-]{1,40}$/.test(fam) && !GENERIC_RE.test(fam)){
+    cKey = 'ascii:' + fam;
+    url = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(fam).replace(/%20/g, '+') + '&display=swap';
+  } else {
+    return;
+  }
+
+  if(loadedGF[cKey]) return;
+  loadedGF[cKey] = true;
+
+  var ex = document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis.com"]');
+  for(var i = 0; i < ex.length; i++){ if(ex[i].href === url) return; }
+
+  var lk = document.createElement('link');
+  lk.rel = 'stylesheet';
+  lk.href = url;
+  lk.onload = function(){
+    var a4 = getEl('a4');
+    if(!a4) return;
+    if(typeof WP.fitCondensedText === 'function'){ try { WP.fitCondensedText(a4); } catch(e){} }
+    if(typeof WP.positionAttachedTransits === 'function'){ try { WP.positionAttachedTransits(a4); } catch(e){} }
   };
-  var insertAt = 0;
-  if(list.length > 0){
-    var firstKey = Array.isArray(list[0]) ? list[0][0] : (list[0] && list[0].id);
-    if(firstKey === 'system' || firstKey === 'system-ui') insertAt = 1;
+  document.head.appendChild(lk);
+};
+
+WP.loadGFont = function(fontKey){
+  var info = inspectCatalog(fontKey, 'jp');
+  var fam = firstFam((info && info.css) || fontKey);
+  WP.ensureGFontV60(fam, info ? info.gf : '', !!(info && info.isGf));
+};
+
+WP.resolveSingleFontStack = function(fontKey, kind, localFont){
+  var fb = (kind === 'en') ? WP.SYS_EN_STACK : WP.SYS_JP_STACK;
+  var pre = (localFont && String(localFont).trim()) ? ('"' + String(localFont).trim().replace(/"/g, '') + '", ') : '';
+  var raw = String(fontKey || '').trim();
+  var low = raw.toLowerCase();
+  if(!low || low === 'system' || low === 'system-ui' || low === 'default') return pre + fb;
+  if(OS_ALIAS[low]) return pre + OS_ALIAS[low];
+
+  var info = inspectCatalog(raw, kind);
+  if(info){
+    if(info.css){
+      WP.ensureGFontV60(firstFam(info.css), info.gf, info.isGf);
+      return pre + info.css;
+    }
+    if(info.gf){
+      var fGf = info.gf.split(':')[0].replace(/\+/g, ' ').trim();
+      WP.ensureGFontV60(fGf, info.gf, true);
+      if(fGf && !/^https?:\/\//i.test(fGf)) return pre + '"' + fGf + '", ' + fb;
+    }
   }
-  var toAdd = [];
-  if(!hasKey('osaka')) toAdd.push(['osaka', 'Osaka（OS標準）']);
-  if(!hasKey('osaka-mono')) toAdd.push(['osaka-mono', 'Osaka等幅（OS標準・等幅）']);
-  for(var j = toAdd.length - 1; j >= 0; j--){
-    list.splice(insertAt, 0, toAdd[j]);
+  if(raw.indexOf(',') !== -1){
+    WP.ensureGFontV60(firstFam(raw), '', !!(info && info.isGf));
+    return pre + raw;
   }
+  var clean = raw.replace(/^['"]+|['"]+$/g, '');
+  if(GENERIC_RE.test(clean)) return pre + clean;
+  WP.ensureGFontV60(clean, '', !!(info && info.isGf));
+  return pre + '"' + clean + '", ' + fb;
+};
+
+WP.buildFontCss = function(en, jp, local){
+  return WP.resolveSingleFontStack(jp, 'jp', local);
+};
+
+function computeVars(state){
+  var g = (state && state.d) ? state.d : {};
+  var jpKey = (g.fJp !== undefined && g.fJp !== '') ? g.fJp : (g.fBase || 'system');
+  var enKey = (g.fEn !== undefined && g.fEn !== '') ? g.fEn : 'system';
+  var locF = g.fLocal || '';
+  var baseJp = WP.resolveSingleFontStack(jpKey, 'jp', locF);
+  var baseEn = WP.resolveSingleFontStack(enKey, 'en', locF);
+  var vars = { '--f-jp': baseJp, '--f-en': baseEn };
+  var slots = [['hd','fHd'],['dw','fDw'],['ax','fAx'],['tt','fTt'],['dt','fDt'],['ft','fFt']];
+  for(var i = 0; i < slots.length; i++){
+    var k = slots[i][0], fk = slots[i][1];
+    var sl = (g.slots && g.slots[k]) ? g.slots[k] : {};
+    var jk = sl.jp || sl.fJp || g[fk + 'Jp'] || g[fk] || sl.font || sl.f || '';
+    var ek = sl.en || sl.fEn || g[fk + 'En'] || '';
+    var js = jk ? WP.resolveSingleFontStack(jk, 'jp', locF) : baseJp;
+    var es = ek ? WP.resolveSingleFontStack(ek, 'en', locF) : baseEn;
+    vars['--f-' + k] = js;
+    vars['--f-' + k + '-jp'] = js;
+    vars['--f-' + k + '-en'] = es;
+  }
+  return { baseJp: baseJp, vars: vars };
 }
 
-registerOsakaFonts(WP.JP_FONTS);
-registerOsakaFonts(WP.EN_FONTS);
+WP.applyV60Fonts = function(root, state){
+  var elRoot = root || getEl('a4');
+  if(!elRoot) return;
+  var c = computeVars(state || WP.S);
+  var ks = Object.keys(c.vars);
+  for(var i = 0; i < ks.length; i++) elRoot.style.setProperty(ks[i], c.vars[ks[i]]);
+  elRoot.style.fontFamily = c.baseJp;
+};
 
-function matchOsakaKind(val){
-  var s = String(val || '').replace(/^['"\s]+|['"\s]+$/g, '').toLowerCase();
-  if(!s) return '';
-  if(s === 'osaka-mono' || s === 'osakamono' || s === 'osaka\u2212\u7b49\u5e45' || s === 'osaka\uff0d\u7b49\u5e45' || s === 'osaka-\u7b49\u5e45' || s === 'osaka\u7b49\u5e45' || s === 'osaka \u7b49\u5e45'){
-    return 'mono';
-  }
-  if(s === 'osaka' || s === 'osaka-regular'){
-    return 'prop';
-  }
-  return '';
-}
-
-function formatLocalPrefix(localFont){
-  var raw = String(localFont || '').trim();
-  if(!raw) return '';
-  var kind = matchOsakaKind(raw);
-  if(kind === 'mono') return '"Osaka-Mono", "Osaka\u2212\u7b49\u5e45", "Osaka\uff0d\u7b49\u5e45", "Osaka-\u7b49\u5e45", ';
-  if(kind === 'prop') return '"Osaka", ';
-  return '"' + raw.replace(/"/g, '') + '", ';
-}
-
-/* Wrap WP.resolveSingleFontStack so Osaka / Osaka-Mono Resolve Without Google Fonts Requests */
-var origResolveV61 = WP.resolveSingleFontStack;
-if(typeof origResolveV61 === 'function'){
-  WP.resolveSingleFontStack = function(fontKey, kind, localFont){
-    var oKind = matchOsakaKind(fontKey);
-    if(oKind === 'mono'){
-      return formatLocalPrefix(localFont) + OSAKA_MONO_STACK;
-    }
-    if(oKind === 'prop'){
-      return formatLocalPrefix(localFont) + OSAKA_STACK;
-    }
-    var locKind = matchOsakaKind(localFont);
-    if(locKind){
-      var base = origResolveV61.call(this, fontKey, kind, '');
-      return formatLocalPrefix(localFont) + base;
-    }
-    return origResolveV61.apply(this, arguments);
+var origBsm = WP.buildSheetModel;
+if(typeof origBsm === 'function'){
+  WP.buildSheetModel = function(){
+    var m = origBsm.apply(this, arguments);
+    if(!m) return m;
+    var c = computeVars(WP.S);
+    m.baseF = c.baseJp;
+    m.vars = m.vars || {};
+    var ks = Object.keys(c.vars);
+    for(var i = 0; i < ks.length; i++) m.vars[ks[i]] = c.vars[ks[i]];
+    return m;
   };
 }
+
+var origRs = WP.renderSheet;
+if(typeof origRs === 'function'){
+  WP.renderSheet = function(){
+    var r = origRs.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4) WP.applyV60Fonts(a4, WP.S);
+    return r;
+  };
+}
+
+var origRp = WP.renderPreviews;
+if(typeof origRp === 'function'){
+  WP.renderPreviews = function(){
+    if(WP.S && WP.S.d) computeVars(WP.S);
+    return origRp.apply(this, arguments);
+  };
+}
+
+var origPr = WP.buildPrintDocument;
+if(typeof origPr === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    var c = computeVars(WP.S);
+    var out = origPr.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var stEl = getEl('wp-v60-font-style');
+    var css = stEl ? stEl.textContent : '';
+    var links = '', seen = {};
+    var lks = document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis.com"]');
+    for(var i = 0; i < lks.length; i++){
+      var hr = lks[i].href;
+      if(!hr || seen[hr] || out.doc.indexOf(hr) !== -1) continue;
+      seen[hr] = true;
+      links += '<link rel="stylesheet" href="' + hr.replace(/"/g, '&quot;') + '">';
+    }
+    var ks = Object.keys(c.vars), vl = '';
+    for(var j = 0; j < ks.length; j++) vl += ks[j] + ':' + c.vars[ks[j]] + ';';
+    var vCss = '.pr-page,#a4{' + vl + 'font-family:' + c.baseJp + '!important;}';
+    out.doc = out.doc.replace('</head>', links + '<style>' + css + vCss + '</style></head>');
+    return out;
+  };
+}
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.b) return;
+  var b = el.dataset.b;
+  if(b.indexOf('d.f') === 0 || b.indexOf('d.slots.') === 0 || b === 'v.fontSymMode'){
+    setTimeout(function(){
+      var a4 = getEl('a4');
+      if(a4 && WP.S) WP.applyV60Fonts(a4, WP.S);
+      if(typeof WP.renderPreviews === 'function') WP.renderPreviews();
+    }, 20);
+  }
+});
 
 document.addEventListener('DOMContentLoaded', function(){
   setTimeout(function(){
-    var a4 = document.getElementById('a4');
-    if(a4 && WP.S && typeof WP.applyV60Fonts === 'function'){
-      WP.applyV60Fonts(a4, WP.S);
-    }
-  }, 80);
+    var a4 = getEl('a4');
+    if(a4 && WP.S) WP.applyV60Fonts(a4, WP.S);
+  }, 60);
 });
 })();
-window.__wpDone = 'JsRenderV61';
+window.__wpDone = 'JsRenderV60';
 </script>

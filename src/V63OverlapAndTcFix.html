@@ -1,0 +1,381 @@
+<style id="wp-v63-style">
+/* 1. Fix Spurious Ellipsis When Inline Teacher Wraps to Next Line */
+.ev:not(.ev-v58-oneline) .ev-t.v63-has-tc,
+.ev:not(.ev-v58-oneline) .ev-t:has(.ev-tc),
+.ev:not(.ev-v58-oneline) .ev-t:has(.tc-tag),
+.ev:not(.ev-v58-oneline) .ev-t-row .ev-t {
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  -webkit-box-orient: initial !important;
+  text-overflow: clip !important;
+  overflow: visible !important;
+  white-space: normal !important;
+}
+.ev:not(.ev-v58-oneline) .ev-t .ev-tc,
+.ev:not(.ev-v58-oneline) .ev-t .tc-tag,
+.ev:not(.ev-v58-oneline) .ev-t-row .ev-tc,
+.ev:not(.ev-v58-oneline) .ev-t-row .tc-tag {
+  text-overflow: clip !important;
+  overflow: visible !important;
+  max-width: 100% !important;
+}
+.ev:not(.ev-v58-oneline) .ev-t-row {
+  overflow: visible !important;
+}
+
+/* 2. Visual Depth When Transit & Event Overlap Horizontally */
+.v63-ovl-shadow {
+  box-shadow: -2px 2px 7px rgba(15, 23, 42, 0.18) !important;
+  outline: 1px solid rgba(255, 255, 255, 0.92);
+}
+@media print {
+  .v63-ovl-shadow { outline: none !important; }
+  .a4.p-nosh .v63-ovl-shadow,
+  .pr-page.p-nosh .v63-ovl-shadow { box-shadow: none !important; }
+}
+</style>
+
+<template id="v63TplOvlBox">
+  <div id="v63OvlBox" class="subbox" style="margin-top:4px;">
+    <div class="ctitle"><span>移動と予定が被ったときの横ずらし・帯保護（v63）</span></div>
+    <div>
+      <label class="lbl">表示上で被ったときの回避方式</label>
+      <select class="sel" data-v63="trOvlShiftMode">
+        <option value="shift-transit">移動を右へずらし予定の帯を見せる（推奨）</option>
+        <option value="shift-event">予定を右へずらし移動の帯を見せる</option>
+        <option value="split-side">左右に並べて完全に被らないようにする</option>
+        <option value="off">オフ（従来どおり重ねる）</option>
+      </select>
+    </div>
+    <div id="v63ShiftPxRow">
+      <div class="rng-h"><span>横ずらし幅（帯を見せる幅）</span><span class="rng-v" data-v63-val="trOvlShiftPx" data-u="px"></span></div>
+      <input type="range" min="4" max="36" step="1" data-v63="trOvlShiftPx" data-ty="i">
+    </div>
+    <div id="v63FrontRow">
+      <label class="lbl">重なり時の前面表示</label>
+      <select class="sel" data-v63="trOvlFront">
+        <option value="transit">移動を前面に表示</option>
+        <option value="event">予定を前面に表示</option>
+      </select>
+    </div>
+    <label class="sw-r" id="v63ShRow"><span>重なり時に軽い影と白縁をつけて視認性アップ</span><span class="sw"><input type="checkbox" data-v63="trOvlShadow"><i></i></span></label>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V63OverlapAndTcFix';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V63_DEFAULTS = {
+  trOvlShiftMode: 'shift-transit', /* shift-transit | shift-event | split-side | off */
+  trOvlShiftPx: 10,                /* 4..36 px */
+  trOvlFront: 'transit',           /* transit | event */
+  trOvlShadow: true
+};
+
+WP.ensureV63Defaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.v) WP.S.v = {};
+  var v = WP.S.v, def = WP.V63_DEFAULTS, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(v[ks[i]] === undefined) v[ks[i]] = def[ks[i]];
+  }
+};
+
+/* Mark Inline Teacher Titles (Fallback for Older WebKit Without :has()) */
+WP.fixInlineTeacherEllipsisV63 = function(root){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+  var titles = elRoot.querySelectorAll('.ev .ev-t');
+  for(var i = 0; i < titles.length; i++){
+    var t = titles[i];
+    var hasTc = !!(t.querySelector('.ev-tc, .tc-tag'));
+    t.classList.toggle('v63-has-tc', hasTc);
+  }
+};
+
+/* Resolve Visual Overlap Between Transit Cards & Normal Events Within Each Day Column */
+WP.resolveTransitEventOverlapV63 = function(root, opts){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+  var S = (opts && opts.S) || (window.WP && window.WP.S) || {};
+  var v = Object.assign({}, WP.V63_DEFAULTS, (opts && opts.v) || S.v || {});
+  var mode = v.trOvlShiftMode || 'shift-transit';
+  var shiftPx = Math.max(4, Math.min(48, Number(v.trOvlShiftPx) || 10));
+  var front = v.trOvlFront || 'transit';
+  var useShadow = (v.trOvlShadow !== false);
+
+  function snapAndRestore(el){
+    if(el.dataset.v63OrigL === undefined) el.dataset.v63OrigL = el.style.left || '';
+    if(el.dataset.v63OrigW === undefined) el.dataset.v63OrigW = el.style.width || '';
+    if(el.dataset.v63OrigR === undefined) el.dataset.v63OrigR = el.style.right || '';
+    if(el.dataset.v63OrigZ === undefined) el.dataset.v63OrigZ = el.style.zIndex || '';
+    el.style.left   = el.dataset.v63OrigL;
+    el.style.width  = el.dataset.v63OrigW;
+    el.style.right  = el.dataset.v63OrigR;
+    el.style.zIndex = el.dataset.v63OrigZ;
+    el.classList.remove('v63-ovl-shadow');
+  }
+
+  function applyShiftRight(el, colW, px){
+    var origL = el.offsetLeft;
+    var origW = el.offsetWidth || Math.max(20, colW - 2);
+    var safePx = Math.min(px, Math.max(4, Math.floor(origW * 0.42)));
+    var nextL = origL + safePx;
+    var nextW = Math.max(20, origW - safePx);
+    if(nextL + nextW > colW - 1) nextW = Math.max(20, colW - 1 - nextL);
+    el.style.right = 'auto';
+    el.style.left = Math.round(nextL) + 'px';
+    el.style.width = Math.round(nextW) + 'px';
+  }
+
+  var dcs = elRoot.querySelectorAll('.dc');
+  for(var di = 0; di < dcs.length; di++){
+    var dc = dcs[di];
+    var colW = dc.clientWidth;
+    if(!colW || colW < 30) continue;
+
+    var kids = dc.children || [];
+    var evs = [], trs = [];
+    for(var ki = 0; ki < kids.length; ki++){
+      var ch = kids[ki];
+      if(!ch || !ch.classList) continue;
+      if(ch.classList.contains('tr-card') && ch.dataset && ch.dataset.eid){
+        snapAndRestore(ch);
+        trs.push(ch);
+      } else if(ch.classList.contains('ev') && ch.dataset && ch.dataset.eid){
+        snapAndRestore(ch);
+        evs.push(ch);
+      }
+    }
+    if(!trs.length || !evs.length || mode === 'off') continue;
+
+    /* Measure Current Vertical & Horizontal Geometry */
+    var evBox = [], trBox = [];
+    for(var ei = 0; ei < evs.length; ei++){
+      var e = evs[ei];
+      evBox.push({ el: e, top: e.offsetTop, bot: e.offsetTop + (e.offsetHeight || 16), left: e.offsetLeft, right: e.offsetLeft + (e.offsetWidth || colW), hit: false });
+    }
+    for(var ti = 0; ti < trs.length; ti++){
+      var t = trs[ti];
+      trBox.push({ el: t, top: t.offsetTop, bot: t.offsetTop + (t.offsetHeight || 24), left: t.offsetLeft, right: t.offsetLeft + (t.offsetWidth || colW), hit: false });
+    }
+
+    /* Detect Pairs That Visually Overlap */
+    var anyHit = false;
+    for(var a = 0; a < trBox.length; a++){
+      for(var b = 0; b < evBox.length; b++){
+        var tb = trBox[a], eb = evBox[b];
+        var vOvl = (tb.top < eb.bot - 1) && (tb.bot > eb.top + 1);
+        var hOvl = (tb.left < eb.right - 1) && (tb.right > eb.left + 1);
+        if(vOvl && hOvl){
+          tb.hit = true;
+          eb.hit = true;
+          anyHit = true;
+        }
+      }
+    }
+    if(!anyHit) continue;
+
+    if(mode === 'shift-transit'){
+      for(var i1 = 0; i1 < trBox.length; i1++){
+        if(!trBox[i1].hit) continue;
+        applyShiftRight(trBox[i1].el, colW, shiftPx);
+        trBox[i1].el.style.zIndex = (front === 'event') ? '10' : '18';
+        if(useShadow && front !== 'event') trBox[i1].el.classList.add('v63-ovl-shadow');
+      }
+      if(front === 'event'){
+        for(var j1 = 0; j1 < evBox.length; j1++){
+          if(!evBox[j1].hit) continue;
+          evBox[j1].el.style.zIndex = '18';
+          if(useShadow) evBox[j1].el.classList.add('v63-ovl-shadow');
+        }
+      }
+    } else if(mode === 'shift-event'){
+      for(var j2 = 0; j2 < evBox.length; j2++){
+        if(!evBox[j2].hit) continue;
+        applyShiftRight(evBox[j2].el, colW, shiftPx);
+        evBox[j2].el.style.zIndex = (front === 'event') ? '18' : '10';
+        if(useShadow && front === 'event') evBox[j2].el.classList.add('v63-ovl-shadow');
+      }
+      for(var i2 = 0; i2 < trBox.length; i2++){
+        if(!trBox[i2].hit) continue;
+        trBox[i2].el.style.zIndex = (front === 'event') ? '10' : '18';
+        if(useShadow && front !== 'event') trBox[i2].el.classList.add('v63-ovl-shadow');
+      }
+    } else if(mode === 'split-side'){
+      var gapX = 2;
+      var evW = Math.max(24, Math.floor((colW - 2 - gapX) * 0.5));
+      var trL = 1 + evW + gapX;
+      var trW = Math.max(24, colW - 1 - trL);
+      for(var j3 = 0; j3 < evBox.length; j3++){
+        if(!evBox[j3].hit) continue;
+        evBox[j3].el.style.right = 'auto';
+        evBox[j3].el.style.left = '1px';
+        evBox[j3].el.style.width = evW + 'px';
+      }
+      for(var i3 = 0; i3 < trBox.length; i3++){
+        if(!trBox[i3].hit) continue;
+        trBox[i3].el.style.right = 'auto';
+        trBox[i3].el.style.left = trL + 'px';
+        trBox[i3].el.style.width = trW + 'px';
+      }
+    }
+  }
+};
+
+/* Sidebar Controls Wiring */
+function injectV63Controls(){
+  WP.ensureV63Defaults();
+  if(getEl('v63OvlBox')) return;
+  var tpl = getEl('v63TplOvlBox');
+  if(!tpl || !tpl.content) return;
+  var frag = tpl.content.cloneNode(true);
+
+  var host = getEl('v44AttBox') || getEl('v40TrBox');
+  if(host && host.parentNode){
+    host.parentNode.insertBefore(frag, host.nextSibling);
+    return;
+  }
+  var pDisp = getEl('p-disp');
+  if(pDisp){
+    var targetSec = getEl('v58OorSec');
+    if(targetSec && targetSec.nextSibling) pDisp.insertBefore(frag, targetSec.nextSibling);
+    else pDisp.appendChild(frag);
+  }
+}
+
+function syncV63Controls(){
+  if(!WP.S || !WP.S.v) return;
+  WP.ensureV63Defaults();
+  var v = WP.S.v;
+  var ins = document.querySelectorAll('[data-v63]');
+  for(var i = 0; i < ins.length; i++){
+    var el = ins[i], val = v[el.dataset.v63];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  }
+  var rds = document.querySelectorAll('[data-v63-val]');
+  for(var j = 0; j < rds.length; j++){
+    var rEl = rds[j], rv = v[rEl.dataset.v63Val];
+    if(rv !== undefined) rEl.textContent = String(rv) + (rEl.dataset.u || '');
+  }
+  var m = v.trOvlShiftMode || 'shift-transit';
+  var isShift = (m === 'shift-transit' || m === 'shift-event');
+  var r1 = getEl('v63ShiftPxRow'), r2 = getEl('v63FrontRow'), r3 = getEl('v63ShRow');
+  if(r1) r1.style.display = isShift ? '' : 'none';
+  if(r2) r2.style.display = isShift ? '' : 'none';
+  if(r3) r3.style.display = isShift ? '' : 'none';
+}
+
+function setV63Opt(key, val){
+  if(!WP.S) return;
+  WP.ensureV63Defaults();
+  WP.S.v[key] = val;
+  syncV63Controls();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+/* Hook positionAttachedTransits so Overlap Resolution Always Runs Right After Placement */
+var origPosV63 = WP.positionAttachedTransits;
+if(typeof origPosV63 === 'function'){
+  WP.positionAttachedTransits = function(root, opts){
+    var res = origPosV63.apply(this, arguments);
+    try { WP.resolveTransitEventOverlapV63(root, opts); } catch(e){}
+    return res;
+  };
+}
+
+/* Hook renderSheet */
+var origRenderV63 = WP.renderSheet;
+if(typeof origRenderV63 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV63Defaults();
+    var res = origRenderV63.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4){
+      try { WP.fixInlineTeacherEllipsisV63(a4); } catch(e){}
+      try { WP.resolveTransitEventOverlapV63(a4); } catch(e){}
+    }
+    return res;
+  };
+}
+
+/* Hook Standalone Print / PDF Document */
+var origPrintV63 = WP.buildPrintDocument;
+if(typeof origPrintV63 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV63Defaults();
+    var out = origPrintV63.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var stEl = getEl('wp-v63-style');
+    var css = stEl ? stEl.textContent : '';
+    var v = (WP.S && WP.S.v) || {};
+    var cfg = {
+      v: {
+        trOvlShiftMode: v.trOvlShiftMode || 'shift-transit',
+        trOvlShiftPx: v.trOvlShiftPx != null ? Number(v.trOvlShiftPx) : 10,
+        trOvlFront: v.trOvlFront || 'transit',
+        trOvlShadow: v.trOvlShadow !== false
+      }
+    };
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var WP=window.WP=window.WP||{};' +
+      'WP.V63_DEFAULTS=' + JSON.stringify(WP.V63_DEFAULTS) + ';' +
+      'WP.fixInlineTeacherEllipsisV63=' + WP.fixInlineTeacherEllipsisV63.toString() + ';' +
+      'WP.resolveTransitEventOverlapV63=' + WP.resolveTransitEventOverlapV63.toString() + ';' +
+      'var C=' + JSON.stringify(cfg) + ';' +
+      'window.addEventListener("load",function(){setTimeout(function(){' +
+        'var ps=document.querySelectorAll(".pr-page");' +
+        'for(var i=0;i<ps.length;i++){try{WP.fixInlineTeacherEllipsisV63(ps[i]);WP.resolveTransitEventOverlapV63(ps[i],C);}catch(e){}}' +
+      '},80);});})();' + closeTag;
+    if(css) out.doc = out.doc.replace('</head>', '<style>' + css + '</style></head>');
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+var origSbV63 = WP.buildSidebar;
+if(typeof origSbV63 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV63Defaults(); var r = origSbV63.apply(this, arguments); injectV63Controls(); syncV63Controls(); return r; };
+}
+var origSyncV63 = WP.syncUI;
+if(typeof origSyncV63 === 'function'){
+  WP.syncUI = function(){ WP.ensureV63Defaults(); var r = origSyncV63.apply(this, arguments); injectV63Controls(); syncV63Controls(); return r; };
+}
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v63) return;
+  if(el.type === 'checkbox' || el.tagName === 'SELECT') return;
+  var val = (el.dataset.ty === 'i') ? parseInt(el.value, 10) : el.value;
+  setV63Opt(el.dataset.v63, val);
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v63) return;
+  setV63Opt(el.dataset.v63, (el.type === 'checkbox') ? !!el.checked : el.value);
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV63Defaults();
+  injectV63Controls();
+  syncV63Controls();
+  setTimeout(function(){
+    var a4 = getEl('a4');
+    if(a4){
+      try { WP.fixInlineTeacherEllipsisV63(a4); } catch(e){}
+      try { WP.resolveTransitEventOverlapV63(a4); } catch(e){}
+    }
+  }, 160);
+});
+})();
+window.__wpDone = 'V63OverlapAndTcFix';
+</script>

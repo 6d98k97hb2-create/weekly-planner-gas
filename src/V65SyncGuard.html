@@ -1,0 +1,567 @@
+<style id="wp-v65-sync-style">
+.v65-dup-stat{font-size:10px;font-weight:700;color:#334155;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:5px 7px;line-height:1.45;}
+.v65-dup-stat.warn{background:#fffbeb;border-color:#f59e0b;color:#92400e;}
+.v65-dup-stat.ok{background:#ecfdf5;border-color:#6ee7b7;color:#065f46;}
+</style>
+
+<template id="v65TplSyncCard">
+  <div id="v65DupBox" class="subbox" style="margin-top:6px;">
+    <div class="ctitle"><span>同期の増殖防止＆重複予定クリーンアップ（v65）</span></div>
+    <div id="v65DupStat" class="v65-dup-stat">ID保護・直列同期キュー稼働中（タイトル変更・連続保存での増殖を防止します）</div>
+    <div class="g2" style="margin-top:4px;">
+      <button type="button" id="bV65ScanDup" class="btn btn-xs">重複をスキャン</button>
+      <button type="button" id="bV65CleanLoc" class="btn btn-xs">ローカル重複を整理</button>
+    </div>
+    <button type="button" id="bV65CleanGas" class="btn btn-d btn-xs" style="margin-top:4px;width:100%;">Googleカレンダーの重複も削除（1件残して整理）</button>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V65SyncGuard';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+var LEDGER_KEY = 'wp_v65_sync_ledger';
+var DEL_KEY = 'wp_v65_deleted_gcals';
+
+function loadJson(key, fb){
+  try {
+    var raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fb;
+  } catch(e){ return fb; }
+}
+function saveJson(key, obj){
+  try { localStorage.setItem(key, JSON.stringify(obj)); } catch(e){}
+}
+
+var ledger = loadJson(LEDGER_KEY, {});
+var delLog = loadJson(DEL_KEY, {});
+
+function pruneDelLog(){
+  var now = Date.now(), changed = false;
+  var ks = Object.keys(delLog);
+  for(var i = 0; i < ks.length; i++){
+    if(now - delLog[ks[i]] > 180000){ delete delLog[ks[i]]; changed = true; }
+  }
+  if(changed) saveJson(DEL_KEY, delLog);
+}
+
+function makeUid(){
+  return 'wp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+}
+
+function ensureEvUid(ev){
+  if(!ev) return '';
+  if(!ev.wpUid) ev.wpUid = ev.id || makeUid();
+  return ev.wpUid;
+}
+
+function recordLedger(ev){
+  if(!ev || !ev.gcalId) return;
+  var entry = { gcalId: ev.gcalId, calendarId: ev.calendarId || '', ts: Date.now() };
+  if(ev.id) ledger[ev.id] = entry;
+  if(ev.wpUid) ledger[ev.wpUid] = entry;
+  var ks = Object.keys(ledger);
+  if(ks.length > 1500){
+    ks.sort(function(a, b){ return (ledger[a].ts || 0) - (ledger[b].ts || 0); });
+    for(var i = 0; i < ks.length - 1200; i++) delete ledger[ks[i]];
+  }
+  saveJson(LEDGER_KEY, ledger);
+}
+
+function resolveValidGasCalId(preferred, fallbackCal){
+  var S = WP.S || {};
+  var gCals = (S.gas && Array.isArray(S.gas.calendars)) ? S.gas.calendars : [];
+  var isValid = function(cid){
+    if(!cid) return false;
+    for(var i = 0; i < gCals.length; i++){
+      if(gCals[i] && gCals[i].id === cid) return true;
+    }
+    return String(cid).indexOf('@') !== -1;
+  };
+  if(isValid(preferred)) return preferred;
+  if(isValid(fallbackCal)) return fallbackCal;
+  if(S.gas && isValid(S.gas.writeCalId)) return S.gas.writeCalId;
+  for(var j = 0; j < gCals.length; j++){
+    if(gCals[j] && gCals[j].isPrimary) return gCals[j].id;
+  }
+  return gCals.length ? gCals[0].id : (preferred || '');
+}
+
+function findEvInState(evId, gcalId, wpUid){
+  if(!WP.S || !Array.isArray(WP.S.evs)) return null;
+  var list = WP.S.evs;
+  for(var i = 0; i < list.length; i++){
+    var e = list[i];
+    if(!e) continue;
+    if(evId && e.id === evId) return e;
+    if(wpUid && e.wpUid === wpUid) return e;
+    if(gcalId && e.gcalId === gcalId) return e;
+  }
+  return null;
+}
+
+function normTitle(s){
+  return String(s || '').replace(/[\s\u3000]+/g, ' ').trim();
+}
+
+function contentSig(ev){
+  return [
+    ev.calendarId || ev.cal || '',
+    ev.date || '',
+    ev.all ? 'ALL' : (ev.s || ''),
+    ev.all ? 'ALL' : (ev.e || ''),
+    ev.type || 'normal',
+    normTitle(ev.title)
+  ].join('|');
+}
+
+function richScore(ev){
+  var sc = 0;
+  if(ev.gcalId) sc += 100;
+  if(ev.stations && ev.stations.length) sc += 30 + ev.stations.length;
+  if(ev.legs && ev.legs.length) sc += 15;
+  if(ev.trOv && Object.keys(ev.trOv).length) sc += 20;
+  if(ev.shOv && Object.keys(ev.shOv).length) sc += 10;
+  if(ev.tc) sc += 5;
+  if(ev.loc) sc += 3;
+  if(ev.memo) sc += 3;
+  return sc;
+}
+
+function mergeRichExtras(dst, src){
+  if(!dst || !src || dst === src) return;
+  if(!dst.wpUid && src.wpUid) dst.wpUid = src.wpUid;
+  if(!dst.trOv && src.trOv) dst.trOv = Object.assign({}, src.trOv);
+  if(!dst.shOv && src.shOv) dst.shOv = Object.assign({}, src.shOv);
+  if(!dst.v55BgMode && src.v55BgMode){
+    dst.v55BgMode = src.v55BgMode;
+    dst.v55BgCol = src.v55BgCol;
+    dst.v55BgOp = src.v55BgOp;
+  }
+  if(!dst.tc && src.tc) dst.tc = src.tc;
+  if(!dst.imp && src.imp) dst.imp = src.imp;
+  if(!dst.stOv && src.stOv) dst.stOv = src.stOv;
+  if(!dst.col && src.col) dst.col = src.col;
+  if(dst.type === 'transit'){
+    if((!dst.stations || !dst.stations.length) && src.stations && src.stations.length) dst.stations = src.stations;
+    if((!dst.legs || !dst.legs.length) && src.legs && src.legs.length) dst.legs = src.legs;
+    if(!dst.dur && src.dur) dst.dur = src.dur;
+    if(!dst.fare && src.fare) dst.fare = src.fare;
+  }
+}
+
+/* Snapshot Edit Target Metadata so Renaming Title / Changing Time NEVER Drops gcalId */
+WP._v65EditSnap = null;
+var origOpenV65 = WP.openEvM;
+if(typeof origOpenV65 === 'function'){
+  WP.openEvM = function(ev){
+    if(ev && ev.id){
+      ensureEvUid(ev);
+      var lRec = ledger[ev.id] || ledger[ev.wpUid] || null;
+      WP._v65EditSnap = {
+        id: ev.id,
+        wpUid: ev.wpUid,
+        gcalId: ev.gcalId || (lRec ? lRec.gcalId : ''),
+        calendarId: ev.calendarId || (lRec ? lRec.calendarId : ''),
+        cal: ev.cal || '',
+        trOv: ev.trOv ? Object.assign({}, ev.trOv) : null,
+        shOv: ev.shOv ? Object.assign({}, ev.shOv) : null,
+        v55BgMode: ev.v55BgMode || '',
+        v55BgCol: ev.v55BgCol || '',
+        v55BgOp: ev.v55BgOp
+      };
+    } else {
+      WP._v65EditSnap = null;
+    }
+    return origOpenV65.apply(this, arguments);
+  };
+}
+
+/* Restore Preserved Metadata Immediately After #eSav Runs */
+function restoreSnapAfterSave(targetId){
+  var snap = WP._v65EditSnap;
+  if(!WP.S || !Array.isArray(WP.S.evs)) return;
+  var ev = targetId ? findEvInState(targetId, snap && snap.gcalId, snap && snap.wpUid) : WP.S.evs[WP.S.evs.length - 1];
+  if(!ev) return;
+  ensureEvUid(ev);
+  if(snap && (snap.id === ev.id || !targetId)){
+    if(!ev.wpUid && snap.wpUid) ev.wpUid = snap.wpUid;
+    if(!ev.gcalId && snap.gcalId) ev.gcalId = snap.gcalId;
+    var oldGasCal = snap.calendarId || resolveValidGasCalId('', snap.cal);
+    var newGasCal = resolveValidGasCalId(ev.calendarId, ev.cal);
+    if(oldGasCal && newGasCal && oldGasCal !== newGasCal){
+      ev.prevCalendarId = oldGasCal;
+      ev.calendarId = newGasCal;
+    } else {
+      ev.calendarId = newGasCal || oldGasCal || '';
+    }
+    if(!ev.trOv && snap.trOv) ev.trOv = Object.assign({}, snap.trOv);
+    if(!ev.shOv && snap.shOv) ev.shOv = Object.assign({}, snap.shOv);
+    if(!ev.v55BgMode && snap.v55BgMode){
+      ev.v55BgMode = snap.v55BgMode;
+      ev.v55BgCol = snap.v55BgCol;
+      ev.v55BgOp = snap.v55BgOp;
+    }
+  } else {
+    ev.calendarId = resolveValidGasCalId(ev.calendarId, ev.cal);
+  }
+  if(ev.gcalId) recordLedger(ev);
+  WP._v65LastSavedId = ev.id;
+}
+
+/* Serialized Single-Flight Queue + 80ms Coalescing for apiSaveEvent / apiDeleteEvent / syncGas */
+var syncChain = Promise.resolve();
+var pendingSaves = {};
+var activeSyncPromise = null;
+
+function enqueueOp(fn){
+  var next = syncChain.then(fn, fn);
+  syncChain = next.then(function(){}, function(){});
+  return next;
+}
+
+var origCallGasV65 = WP.callGas;
+if(typeof origCallGasV65 === 'function'){
+  WP.callGas = function(fn){
+    var args = Array.prototype.slice.call(arguments, 1);
+
+    if(fn === 'apiSaveEvent' && args[0] && typeof args[0] === 'object'){
+      var rawPayload = args[0];
+      var key = String(rawPayload.wpUid || rawPayload.id || rawPayload.gcalId || WP._v65LastSavedId || makeUid());
+
+      if(pendingSaves[key]){
+        pendingSaves[key].latestPayload = rawPayload;
+        return pendingSaves[key].promise;
+      }
+
+      var holder = { latestPayload: rawPayload, promise: null };
+      holder.promise = new Promise(function(resolve, reject){
+        setTimeout(function(){
+          delete pendingSaves[key];
+          var p = Object.assign({}, holder.latestPayload);
+          var locEv = findEvInState(p.id, p.gcalId, p.wpUid) || findEvInState(WP._v65LastSavedId, '', '');
+          var snap = WP._v65EditSnap;
+
+          if(locEv){
+            ensureEvUid(locEv);
+            var lRec = ledger[locEv.id] || ledger[locEv.wpUid] || null;
+            if(!locEv.gcalId && lRec && lRec.gcalId) locEv.gcalId = lRec.gcalId;
+            if(!locEv.gcalId && snap && snap.id === locEv.id && snap.gcalId) locEv.gcalId = snap.gcalId;
+            p.gcalId = p.gcalId || locEv.gcalId || '';
+            p.calendarId = resolveValidGasCalId(p.calendarId || locEv.calendarId, locEv.cal);
+            if(locEv.prevCalendarId && locEv.prevCalendarId !== p.calendarId){
+              p.prevCalendarId = locEv.prevCalendarId;
+            }
+            p.title = locEv.title || p.title || '(無題)';
+            p.date = locEv.date || p.date;
+            p.startTime = locEv.s || p.startTime || '09:00';
+            p.endTime = locEv.e || p.endTime || '10:00';
+            p.isAllDay = (locEv.all !== undefined) ? !!locEv.all : !!p.isAllDay;
+            p.location = (locEv.loc !== undefined) ? locEv.loc : (p.location || '');
+            p.note = (locEv.memo !== undefined) ? locEv.memo : (p.note || '');
+            p.teacher = (locEv.tc !== undefined) ? locEv.tc : (p.teacher || '');
+            p.type = locEv.type || p.type || 'normal';
+            if(p.type === 'transit'){
+              p.stations = locEv.stations || p.stations || [];
+              p.legs = locEv.legs || p.legs || [];
+              p.duration = Number(locEv.dur || p.duration || 0);
+              p.fare = Number(locEv.fare || p.fare || 0);
+            }
+          } else {
+            var lRec2 = ledger[p.id] || ledger[p.wpUid] || null;
+            if(!p.gcalId && lRec2 && lRec2.gcalId) p.gcalId = lRec2.gcalId;
+            p.calendarId = resolveValidGasCalId(p.calendarId, p.cal);
+          }
+
+          enqueueOp(function(){
+            return origCallGasV65.call(WP, 'apiSaveEvent', p).then(function(res){
+              if(res && res.ok && res.gcalId){
+                var target = findEvInState(p.id, res.gcalId, locEv && locEv.wpUid) || locEv;
+                if(target){
+                  target.gcalId = res.gcalId;
+                  target.calendarId = res.calendarId || p.calendarId;
+                  delete target.prevCalendarId;
+                  recordLedger(target);
+                  if(typeof WP.save === 'function') WP.save(true);
+                }
+              }
+              return res;
+            });
+          }).then(resolve, reject);
+        }, 80);
+      });
+      pendingSaves[key] = holder;
+      return holder.promise;
+    }
+
+    if(fn === 'apiDeleteEvent'){
+      var delCalId = args[0], delGcalId = args[1];
+      if(delGcalId){
+        delLog[delGcalId] = Date.now();
+        saveJson(DEL_KEY, delLog);
+      }
+      return enqueueOp(function(){
+        return origCallGasV65.apply(WP, ['apiDeleteEvent', delCalId, delGcalId]);
+      });
+    }
+
+    return origCallGasV65.apply(WP, arguments);
+  };
+}
+
+/* Reconcile & Deduplicate Local Events Safely After Sync */
+WP.reconcileAndDedupeV65 = function(prevSnap){
+  if(!WP.S || !Array.isArray(WP.S.evs)) return { removed: 0 };
+  pruneDelLog();
+
+  /* Map previous local metadata by gcalId & contentSig */
+  var prevByGcal = {}, prevBySig = {};
+  if(Array.isArray(prevSnap)){
+    for(var p = 0; p < prevSnap.length; p++){
+      var pe = prevSnap[p];
+      if(!pe) continue;
+      if(pe.gcalId){
+        prevByGcal[pe.gcalId + '|' + (pe.date || '') + '|' + (pe.s || '')] = pe;
+        if(!prevByGcal[pe.gcalId]) prevByGcal[pe.gcalId] = pe;
+      }
+      prevBySig[contentSig(pe)] = pe;
+    }
+  }
+
+  /* Restore local rich extras & filter recently deleted events */
+  var list = [];
+  for(var i = 0; i < WP.S.evs.length; i++){
+    var ev = WP.S.evs[i];
+    if(!ev) continue;
+    if(ev.gcalId && delLog[ev.gcalId]) continue;
+    ensureEvUid(ev);
+    var prev = (ev.gcalId && (prevByGcal[ev.gcalId + '|' + (ev.date || '') + '|' + (ev.s || '')] || prevByGcal[ev.gcalId])) || prevBySig[contentSig(ev)];
+    if(prev) mergeRichExtras(ev, prev);
+    if(ev.gcalId) recordLedger(ev);
+    list.push(ev);
+  }
+
+  /* Pass 1: Deduplicate identical gcalId + date + start */
+  var byGcalSlot = {}, afterGcal = [];
+  for(var g = 0; g < list.length; g++){
+    var e1 = list[g];
+    if(e1.gcalId){
+      var gk = e1.gcalId + '|' + (e1.date || '') + '|' + (e1.s || '');
+      if(byGcalSlot[gk]){
+        mergeRichExtras(byGcalSlot[gk], e1);
+        continue;
+      }
+      byGcalSlot[gk] = e1;
+    }
+    afterGcal.push(e1);
+  }
+
+  /* Pass 2: Drop unsynced local duplicates when an identical synced event exists (or duplicate unsynced) */
+  var syncedBySig = {};
+  for(var s = 0; s < afterGcal.length; s++){
+    if(afterGcal[s].gcalId){
+      var sg = contentSig(afterGcal[s]);
+      if(!syncedBySig[sg]) syncedBySig[sg] = afterGcal[s];
+    }
+  }
+
+  var seenUnsynced = {}, finalList = [];
+  for(var u = 0; u < afterGcal.length; u++){
+    var e2 = afterGcal[u];
+    if(e2.gcalId){
+      finalList.push(e2);
+    } else {
+      var sig = contentSig(e2);
+      if(syncedBySig[sig]){
+        mergeRichExtras(syncedBySig[sig], e2);
+        continue;
+      }
+      if(seenUnsynced[sig]){
+        mergeRichExtras(seenUnsynced[sig], e2);
+        continue;
+      }
+      seenUnsynced[sig] = e2;
+      finalList.push(e2);
+    }
+  }
+
+  var removed = WP.S.evs.length - finalList.length;
+  WP.S.evs = finalList;
+  return { removed: removed };
+};
+
+/* Scan Duplicate Groups (Both Local & Different-gcalId Google Calendar Duplicates) */
+WP.scanDuplicatesV65 = function(){
+  if(!WP.S || !Array.isArray(WP.S.evs)) return { localDups: [], gasDups: [] };
+  var groups = {};
+  for(var i = 0; i < WP.S.evs.length; i++){
+    var ev = WP.S.evs[i];
+    if(!ev) continue;
+    var sig = contentSig(ev);
+    if(!groups[sig]) groups[sig] = [];
+    groups[sig].push(ev);
+  }
+  var localDups = [], gasDups = [];
+  var ks = Object.keys(groups);
+  for(var j = 0; j < ks.length; j++){
+    var arr = groups[ks[j]];
+    if(arr.length <= 1) continue;
+    arr.sort(function(a, b){ return richScore(b) - richScore(a); });
+    var master = arr[0];
+    for(var m = 1; m < arr.length; m++){
+      var dup = arr[m];
+      if(dup.gcalId && master.gcalId && dup.gcalId !== master.gcalId){
+        gasDups.push({ master: master, dup: dup });
+      } else {
+        localDups.push({ master: master, dup: dup });
+      }
+    }
+  }
+  return { localDups: localDups, gasDups: gasDups };
+};
+
+/* Wrap WP.syncGas so Sync Waits for Pending Saves & Runs Deduplication Automatically */
+var origSyncGasV65 = WP.syncGas;
+if(typeof origSyncGasV65 === 'function'){
+  WP.syncGas = function(){
+    if(activeSyncPromise) return activeSyncPromise;
+    var callArgs = arguments;
+    activeSyncPromise = enqueueOp(function(){
+      var prevSnap = (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.map(function(e){ return Object.assign({}, e); }) : [];
+      var ret = origSyncGasV65.apply(WP, callArgs);
+      if(ret && typeof ret.then === 'function'){
+        return ret.then(function(out){
+          var r = WP.reconcileAndDedupeV65(prevSnap);
+          if(r.removed > 0 || prevSnap.length){
+            if(typeof WP.save === 'function') WP.save(true);
+            if(typeof WP.renderAll === 'function') WP.renderAll();
+          }
+          return out;
+        });
+      }
+      WP.reconcileAndDedupeV65(prevSnap);
+      return ret;
+    }).then(function(v){ activeSyncPromise = null; return v; }, function(err){ activeSyncPromise = null; return Promise.reject(err); });
+    return activeSyncPromise;
+  };
+}
+
+function updateDupStat(msg, cls){
+  var el = getEl('v65DupStat');
+  if(!el) return;
+  el.textContent = msg;
+  el.className = 'v65-dup-stat' + (cls ? (' ' + cls) : '');
+}
+
+function injectSyncCard(){
+  var pPrn = getEl('p-prn');
+  if(!pPrn || getEl('v65DupBox')) return;
+  var tpl = getEl('v65TplSyncCard');
+  if(!tpl || !tpl.content) return;
+  var anchor = getEl('gasInfo');
+  if(anchor && anchor.parentNode) anchor.parentNode.appendChild(tpl.content.cloneNode(true));
+  else pPrn.appendChild(tpl.content.cloneNode(true));
+}
+
+var origSbV65S = WP.buildSidebar;
+if(typeof origSbV65S === 'function'){
+  WP.buildSidebar = function(){ var r = origSbV65S.apply(this, arguments); injectSyncCard(); return r; };
+}
+
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t) return;
+
+  if(t.id === 'bV65ScanDup'){
+    var res = WP.scanDuplicatesV65();
+    var lCnt = res.localDups.length, gCnt = res.gasDups.length;
+    if(!lCnt && !gCnt){
+      updateDupStat('重複予定は見つかりませんでした（0件）', 'ok');
+    } else {
+      updateDupStat('重複を検出: ローカル ' + lCnt + '件 / Googleカレンダー ' + gCnt + '件', 'warn');
+    }
+    return;
+  }
+
+  if(t.id === 'bV65CleanLoc'){
+    var r1 = WP.reconcileAndDedupeV65(WP.S && WP.S.evs ? WP.S.evs : []);
+    var scan = WP.scanDuplicatesV65();
+    var dropIds = {};
+    for(var i = 0; i < scan.localDups.length; i++){
+      mergeRichExtras(scan.localDups[i].master, scan.localDups[i].dup);
+      dropIds[scan.localDups[i].dup.id] = true;
+    }
+    if(WP.S && Array.isArray(WP.S.evs)){
+      WP.S.evs = WP.S.evs.filter(function(ev){ return !dropIds[ev.id]; });
+    }
+    var total = r1.removed + scan.localDups.length;
+    if(typeof WP.save === 'function') WP.save();
+    if(typeof WP.renderAll === 'function') WP.renderAll();
+    updateDupStat(total ? ('ローカル重複 ' + total + '件を整理しました') : '整理対象のローカル重複はありませんでした', 'ok');
+    if(typeof WP.toast === 'function') WP.toast('ローカル重複 ' + total + '件を整理しました');
+    return;
+  }
+
+  if(t.id === 'bV65CleanGas'){
+    var sc = WP.scanDuplicatesV65();
+    var gDups = sc.gasDups;
+    if(!gDups.length){
+      updateDupStat('Googleカレンダー上の重複予定は見つかりませんでした', 'ok');
+      if(typeof WP.toast === 'function') WP.toast('Googleカレンダーに重複予定はありません');
+      return;
+    }
+    if(!window.confirm('同一日時・同一タイトルのGoogleカレンダー重複予定 ' + gDups.length + '件を削除し、各1件だけを残します。実行しますか？')){
+      return;
+    }
+    updateDupStat('Googleカレンダーの重複 ' + gDups.length + '件を削除中...', 'warn');
+    var p = Promise.resolve();
+    var doneCnt = 0;
+    var dropSet = {};
+    gDups.forEach(function(pair){
+      mergeRichExtras(pair.master, pair.dup);
+      p = p.then(function(){
+        var cid = resolveValidGasCalId(pair.dup.calendarId, pair.dup.cal);
+        return WP.callGas('apiDeleteEvent', cid, pair.dup.gcalId).then(function(){
+          dropSet[pair.dup.id] = true;
+          doneCnt++;
+        }, function(){});
+      });
+    });
+    p.then(function(){
+      if(WP.S && Array.isArray(WP.S.evs)){
+        WP.S.evs = WP.S.evs.filter(function(ev){ return !dropSet[ev.id]; });
+      }
+      WP.reconcileAndDedupeV65(WP.S && WP.S.evs ? WP.S.evs : []);
+      if(typeof WP.save === 'function') WP.save();
+      if(typeof WP.renderAll === 'function') WP.renderAll();
+      updateDupStat('Googleカレンダー重複 ' + doneCnt + '件を削除し、同期データを整理しました', 'ok');
+      if(typeof WP.toast === 'function') WP.toast('重複 ' + doneCnt + '件を削除しました');
+    });
+  }
+});
+
+/* Wrap #eSav in DOMContentLoaded to Guarantee gcalId Preservation on Every Save */
+document.addEventListener('DOMContentLoaded', function(){
+  injectSyncCard();
+  if(WP.S && Array.isArray(WP.S.evs)){
+    WP.S.evs.forEach(function(ev){ ensureEvUid(ev); if(ev.gcalId) recordLedger(ev); });
+  }
+  var savBtn = getEl('eSav');
+  if(savBtn && !savBtn._v65SyncBound){
+    savBtn._v65SyncBound = true;
+    var origSav = savBtn.onclick;
+    savBtn.onclick = function(e){
+      var targetId = getEl('eId') ? getEl('eId').value : '';
+      if(typeof origSav === 'function') origSav.call(this, e);
+      restoreSnapAfterSave(targetId);
+      if(typeof WP.save === 'function') WP.save(true);
+    };
+  }
+});
+})();
+window.__wpDone = 'V65SyncGuard';
+</script>

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Weekly Planner">
+<meta name="description" content="Weekly Planner A4">
+<title>Weekly Planner A4 — v65</title>
+<script>
+window.__wpLoading = 'head';
+window.__wpStart = 'head';
+window.__wpDone = 'head';
+window.__isExternalScriptErr = function(msg, filename, lineno, errObj){
+  var m = String(msg || '');
+  if((m === 'Script error.' || m === 'Script error') && !filename && !lineno && !errObj) return true;
+  if(filename && String(filename).indexOf('safari-web-extension://') === 0) return true;
+  if(filename && String(filename).indexOf('webkit-masked-url') !== -1) return true;
+  return false;
+};
+window.__wpShowErr = function(msg, line){
+  var bar = document.getElementById('errBar');
+  var el = document.getElementById('errMsg');
+  if(!bar || !el) return;
+  var mod = window.__wpLoading || window.__wpStart || '?';
+  var tag = '[' + mod + (line ? (':L' + line) : '') + '] ';
+  el.textContent = tag + (msg || ('スクリプトエラー (完了:' + window.__wpDone + ')'));
+  bar.style.display = 'flex';
+};
+window.addEventListener('error', function(e){
+  if(e && e.target && e.target !== window) return;
+  var msg = e && e.message;
+  var file = e && e.filename;
+  var line = e && e.lineno;
+  var errObj = e && e.error;
+  if(window.__isExternalScriptErr(msg, file, line, errObj)){
+    if(e && e.stopImmediatePropagation) e.stopImmediatePropagation();
+    return;
+  }
+  window.__wpShowErr(msg, line);
+}, true);
+</script>
+<style id="dynPrint">@page{size:A4 landscape;margin:0;}</style>
+<?!= include('Styles'); ?>
+<?!= include('StylesV39'); ?>
+<?!= include('StylesV45'); ?>
+<?!= include('StylesV52'); ?>
+<?!= include('StylesV53'); ?>
+<?!= include('StylesV55'); ?>
+</head>
+<body>
+<div id="wpTopBlurGuard" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+  <defs>
+    <pattern id="pat-diag-r" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#1e293b" stroke-width="1.5"/></pattern>
+    <pattern id="pat-diag-l" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#1e293b" stroke-width="1.5"/></pattern>
+    <pattern id="pat-dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.35" fill="#1e293b"/></pattern>
+    <pattern id="pat-cross" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8M8 0L0 8" stroke="#1e293b" stroke-width="1.05"/></pattern>
+    <pattern id="pat-horiz" width="8" height="6" patternUnits="userSpaceOnUse"><line x1="0" y1="3" x2="8" y2="3" stroke="#1e293b" stroke-width="1.4"/></pattern>
+    <pattern id="pat-vert" width="6" height="8" patternUnits="userSpaceOnUse"><line x1="3" y1="0" x2="3" y2="8" stroke="#1e293b" stroke-width="1.4"/></pattern>
+    <pattern id="pat-grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M8 0H0V8" fill="none" stroke="#1e293b" stroke-width="1"/></pattern>
+    <pattern id="pat-dense" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#1e293b" stroke-width="1.4"/></pattern>
+  </defs>
+</svg>
+
+<div id="errBar">
+  <span id="errMsg">エラーが発生しました。</span>
+  <button type="button" id="errReset" class="btn btn-d btn-sm">設定をリセットして復旧</button>
+</div>
+
+<div class="shell">
+  <header class="topbar">
+    <div class="tb-g">
+      <button type="button" id="bSb" class="btn btn-i" title="サイドバー開閉" aria-label="サイドバー開閉">
+        <svg class="ui-ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <span id="syncPill" class="sync-pill local">
+        <svg class="ui-ic sm" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <span>ローカル</span>
+      </span>
+      <button type="button" id="bSync" class="btn btn-i hm" title="Googleカレンダーと同期" aria-label="同期">
+        <svg class="ui-ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+      </button>
+      <span class="tb-sep hm"></span>
+      <div class="seg" id="vSeg">
+        <button type="button" data-view="day">日</button>
+        <button type="button" data-view="week" class="on">週</button>
+        <button type="button" data-view="month">月</button>
+        <button type="button" data-view="custom">Custom</button>
+      </div>
+      <div class="seg" id="ttSeg">
+        <button type="button" data-tt="off">時間軸</button>
+        <button type="button" data-tt="overlay" class="on">ハイブリッド</button>
+        <button type="button" data-tt="grid">コマ表</button>
+      </div>
+    </div>
+
+    <div class="tb-g">
+      <div class="seg">
+        <button type="button" id="bPrev" title="前へ" aria-label="前へ"><svg class="ui-ic sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button type="button" id="bToday">今日</button>
+        <button type="button" id="bNext" title="次へ" aria-label="次へ"><svg class="ui-ic sm" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+      <span id="tbPeriod" class="tb-lbl hm"></span>
+    </div>
+
+    <div class="tb-g">
+      <button type="button" id="bUndo" class="btn btn-i" title="元に戻す" aria-label="元に戻す" disabled>
+        <svg class="ui-ic" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+      </button>
+      <button type="button" id="bBulkMode" class="btn btn-i" title="複数選択モード" aria-label="複数選択モード">
+        <svg class="ui-ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
+      </button>
+      <button type="button" id="bAddTop" class="btn btn-i btn-p" title="予定・移動を追加" aria-label="予定・移動を追加">
+        <svg class="ui-ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <span class="tb-sep hm"></span>
+      <button type="button" id="bPP" class="btn btn-i hm" title="印刷プレビュー切替" aria-label="印刷プレビュー切替">
+        <svg class="ui-ic" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button type="button" id="bPrint" class="btn btn-i" title="印刷 / PDF保存" aria-label="印刷 / PDF保存">
+        <svg class="ui-ic" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div id="dbd" class="dbd"></div>
+    <aside id="sb" class="sb">
+      <nav class="sb-tabs" id="sbTabs">
+        <button type="button" data-tab="ev" class="on">予定・経路</button>
+        <button type="button" data-tab="disp">表示・時間割</button>
+        <button type="button" data-tab="look">見た目・字</button>
+        <button type="button" data-tab="prn">印刷・同期</button>
+      </nav>
+      <div class="sb-body">
+        <div id="p-ev" class="pane on"></div>
+        <div id="p-disp" class="pane"></div>
+        <div id="p-look" class="pane"></div>
+        <div id="p-prn" class="pane"></div>
+      </div>
+    </aside>
+
+    <main id="stage" class="stage">
+      <div id="scaler" class="scaler"><div id="a4" class="a4"></div></div>
+      <div class="zbar">
+        <button type="button" id="zOut" class="btn btn-i btn-sm" title="縮小" aria-label="縮小">
+          <svg class="ui-ic sm" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+        </button>
+        <span id="zVal" class="zval">自動</span>
+        <button type="button" id="zIn" class="btn btn-i btn-sm" title="拡大" aria-label="拡大">
+          <svg class="ui-ic sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button type="button" id="zFit" class="btn btn-sm">フィット</button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="bulkBar" class="bulk-bar">
+  <span id="bulkCntLbl">0件選択中</span>
+  <button type="button" id="bBulkOpen" class="btn btn-p btn-sm">一括編集</button>
+  <button type="button" id="bBulkClr" class="btn btn-sm" style="color:#0f172a;">解除</button>
+  <button type="button" id="bBulkExit" class="btn btn-i btn-sm" title="終了" aria-label="終了" style="color:#0f172a;">
+    <svg class="ui-ic sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+  </button>
+</div>
+
+<div id="fbar" class="fbar">
+  <select id="fbStyle" style="display:none;"></select>
+  <span id="fbCols" style="display:none;"></span>
+  <button type="button" class="fb-btn ic-only" data-fb="insp" title="右パネルで詳細・操作"><svg class="ui-ic xs" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg></button>
+  <button type="button" class="fb-btn ic-only" data-fb="edit" title="編集"><svg class="ui-ic xs" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+  <button type="button" class="fb-btn ic-only" data-fb="star" title="重要マーク切替"><svg class="ui-ic xs" viewBox="0 0 24 24"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg></button>
+  <button type="button" class="fb-btn ic-only" data-fb="trH+" id="fbTrP" style="display:none;" title="移動枠を拡大"><svg class="ui-ic xs" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button>
+  <button type="button" class="fb-btn ic-only" data-fb="trH-" id="fbTrM" style="display:none;" title="移動枠を縮小"><svg class="ui-ic xs" viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg></button>
+  <button type="button" class="fb-btn ic-only" data-fb="trAuto" id="fbTrA" style="display:none;" title="移動高さを自動に戻す"><svg class="ui-ic xs" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+  <button type="button" class="fb-btn ic-only" data-fb="rev" id="fbRev" style="display:none;" title="復路を作成"><svg class="ui-ic xs" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
+  <button type="button" class="fb-btn ic-only" data-fb="dup" title="複製"><svg class="ui-ic xs" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+  <button type="button" class="fb-btn ic-only" data-fb="del" title="削除" style="color:#fca5a5;"><svg class="ui-ic xs" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+</div>
+
+<div id="evMbg" class="mbg"><div class="mdl">
+  <div class="m-h"><span id="evMTtl" class="m-h-ttl">予定・移動の編集</span><button type="button" id="evMX" class="btn btn-i btn-sm" aria-label="閉じる"><svg class="ui-ic sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="m-b">
+    <input type="hidden" id="eId">
+    <div class="g2">
+      <button type="button" id="mNorm" class="btn btn-p btn-sm"><svg class="ui-ic sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>通常予定・授業</button>
+      <button type="button" id="mTran" class="btn btn-sm"><svg class="ui-ic sm" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M12 3v8M8 15h.01M16 15h.01M7 18l-2 3M17 18l2 3"/></svg>移動（経路・のりば）</button>
+    </div>
+    <div><label class="lbl">タイトル</label><input id="eTtl" class="inp" placeholder="予定名を入力"></div>
+    <div class="g3">
+      <div><label class="lbl">カレンダー</label><select id="eCal" class="sel"></select></div>
+      <div><label class="lbl">日付</label><input type="date" id="eDate" class="inp"></div>
+      <div><label class="lbl">重要マーク</label>
+        <select id="eImp" class="sel"><option value="">なし</option><option value="★">★</option><option value="!">!</option><option value="★重要">★重要</option></select>
+      </div>
+    </div>
+    <label class="sw-r"><span>終日予定</span><span class="sw"><input type="checkbox" id="eAll"><i></i></span></label>
+    <div id="eTRow" class="g2">
+      <div><label class="lbl">開始（25:00可）</label><input id="eS" class="inp" placeholder="09:00"></div>
+      <div><label class="lbl">終了（25:30可）</label><input id="eE" class="inp" placeholder="10:30"></div>
+    </div>
+    <div id="eNormBox" style="display:flex;flex-direction:column;gap:7px;">
+      <div class="g2">
+        <div><label class="lbl">場所・教室</label><input id="eLoc" class="inp" placeholder="302教室など"></div>
+        <div><label class="lbl">担当教員</label><input id="eTc" class="inp" placeholder="川口 理志 / 高橋 健一先生"></div>
+      </div>
+      <div><label class="lbl">メモ（"講師：〇〇" や "川口　理志" の単独行を自動分離）</label><textarea id="eMemo" class="ta"></textarea></div>
+    </div>
+    <div id="eTranBox" style="display:none;flex-direction:column;gap:7px;">
+      <div class="subbox">
+        <div class="ctitle"><span class="ctitle-in"><svg class="ui-ic xs" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>乗換案内テキスト解析</span><button type="button" id="eParseBtn" class="btn btn-p btn-xs">解析反映</button></div>
+        <textarea id="eRawTr" class="ta" rows="2" placeholder="乗換案内のテキストを貼付..."></textarea>
+      </div>
+      <div class="g3">
+        <div><label class="lbl">所要時間(分)</label><input type="number" id="eDur" class="inp"></div>
+        <div><label class="lbl">運賃(円)</label><input type="number" id="eFare" class="inp"></div>
+        <div><label class="lbl">個別高さ(px / 0=自動)</label><input type="number" id="eTrH" class="inp" min="0" max="300" step="10"></div>
+      </div>
+      <div class="ctitle"><span class="ctitle-in"><svg class="ui-ic xs" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>駅・のりば・路線・区間運賃</span><button type="button" id="eAddSt" class="btn btn-xs">＋ 駅追加</button></div>
+      <div id="eStList" style="display:flex;flex-direction:column;gap:5px;"></div>
+    </div>
+    <details class="sec">
+      <summary><span class="sum-lbl"><svg class="ui-ic sm" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20 2.5 2.5 0 0 0 2.5-2.5c0-.6-.2-1.1-.6-1.5a1.5 1.5 0 0 1 1.1-2.5H17a5 5 0 0 0 5-5c0-4.4-4.5-8.5-10-8.5Z"/></svg>この予定だけの個別ブロックデザイン</span></summary>
+      <div class="sec-in">
+        <div class="live-box" id="eLivePrev" style="min-height:54px;"></div>
+        <div class="g2">
+          <div><label class="lbl">個別カードスタイル</label><select id="eStOv" class="sel"></select></div>
+          <div><label class="lbl">枠線種</label>
+            <select id="eBdSt" class="sel"><option value="">全体継承</option><option value="solid">実線</option><option value="dashed">破線</option><option value="dotted">点線</option><option value="double">二重線</option></select>
+          </div>
+        </div>
+        <div class="g3">
+          <div><label class="lbl">個別カラー</label><div style="display:flex;gap:3px;"><input type="color" id="eCol" style="flex:1;"><button type="button" id="eColClr" class="btn btn-xs">解除</button></div><input type="hidden" id="eColUse"></div>
+          <div><label class="lbl">個別文字色</label><div style="display:flex;gap:3px;"><input type="color" id="eTxCol" style="flex:1;"><button type="button" id="eTxClr" class="btn btn-xs">解除</button></div><input type="hidden" id="eTxUse"></div>
+          <div><label class="lbl">角丸(px / 空=継承)</label><input type="number" id="eRad" class="inp" min="0" max="16" placeholder="継承"></div>
+        </div>
+      </div>
+    </details>
+  </div>
+  <div class="m-f">
+    <div style="display:flex;gap:5px;">
+      <button type="button" id="eDel" class="btn btn-d btn-sm">削除</button>
+      <button type="button" id="eDup" class="btn btn-sm">複製</button>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button type="button" id="eCan" class="btn">キャンセル</button>
+      <button type="button" id="eSav" class="btn btn-p">保存</button>
+    </div>
+  </div>
+</div></div>
+
+<div id="bulkMbg" class="mbg"><div class="mdl" style="max-width:620px;">
+  <div class="m-h"><span class="m-h-ttl"><svg class="ui-ic sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m9 12 2 2 4-4"/></svg>予定の複数一括編集（授業名⇔講師対応）</span><button type="button" id="bmMX" class="btn btn-i btn-sm" aria-label="閉じる"><svg class="ui-ic sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="m-b">
+    <div class="subbox">
+      <div class="g2">
+        <input id="bmQ" class="inp" placeholder="授業名・場所・メモで絞り込み...">
+        <select id="bmCalF" class="sel"></select>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <label class="chk-pill"><input type="checkbox" id="bmNoTc">講師未設定のみ</label>
+          <label class="chk-pill"><input type="checkbox" id="bmVisOnly">表示期間のみ</label>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button type="button" id="bmSelAll" class="btn btn-xs">表示中を全選択</button>
+          <button type="button" id="bmSelNone" class="btn btn-xs">選択解除</button>
+        </div>
+      </div>
+      <div id="bmList" class="bulk-list"></div>
+      <div id="bmStat" style="font-size:10.5px;font-weight:700;color:#2563eb;"></div>
+    </div>
+
+    <div class="subbox">
+      <div class="ctitle"><span>一括変更する項目（「変更しない」は元の値を維持）</span></div>
+      <div class="g2">
+        <div>
+          <label class="lbl">担当教員の変更方式</label>
+          <select id="bmTcAct" class="sel">
+            <option value="keep">変更しない</option>
+            <option value="set">指定の講師名に統一</option>
+            <option value="map-fill">授業名対応表から補完（空欄のみ）</option>
+            <option value="map-over">授業名対応表で上書き</option>
+            <option value="clear">講師名をクリア</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">統一する講師名（指定時）</label>
+          <input id="bmTcVal" class="inp" placeholder="例: 川口 理志">
+        </div>
+      </div>
+      <div class="g2">
+        <div>
+          <label class="lbl">場所・教室</label>
+          <div style="display:flex;gap:4px;">
+            <select id="bmLocAct" class="sel" style="width:94px;"><option value="keep">変更なし</option><option value="set">統一</option><option value="clear">クリア</option></select>
+            <input id="bmLocVal" class="inp" placeholder="302教室">
+          </div>
+        </div>
+        <div>
+          <label class="lbl">所属カレンダー</label>
+          <select id="bmCalSet" class="sel"></select>
+        </div>
+      </div>
+      <div class="g3">
+        <div>
+          <label class="lbl">重要マーク</label>
+          <select id="bmImpSet" class="sel"><option value="__keep__">変更しない</option><option value="">なし</option><option value="★">★</option><option value="!">!</option><option value="★重要">★重要</option></select>
+        </div>
+        <div>
+          <label class="lbl">個別ブロックデザイン</label>
+          <select id="bmStSet" class="sel"></select>
+        </div>
+        <div>
+          <label class="lbl">個別カラー</label>
+          <div style="display:flex;gap:3px;">
+            <select id="bmColAct" class="sel" style="width:74px;"><option value="keep">なし</option><option value="set">指定</option><option value="clear">解除</option></select>
+            <input type="color" id="bmColVal" value="#2563eb" style="flex:1;">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="m-f">
+    <button type="button" id="bmDel" class="btn btn-d btn-sm">選択を一括削除</button>
+    <div style="display:flex;gap:6px;">
+      <button type="button" id="bmCan" class="btn btn-sm">閉じる</button>
+      <button type="button" id="bmApply" class="btn btn-p btn-sm">選択予定へ一括適用</button>
+    </div>
+  </div>
+</div></div>
+
+<div id="calMbg" class="mbg"><div class="mdl" style="max-width:350px;">
+  <div class="m-h"><span class="m-h-ttl">カレンダー設定</span><button type="button" id="cMX" class="btn btn-i btn-sm" aria-label="閉じる"><svg class="ui-ic sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="m-b">
+    <input type="hidden" id="cId">
+    <div><label class="lbl">カレンダー名</label><input id="cNm" class="inp"></div>
+    <div class="g2">
+      <div><label class="lbl">カラー</label><input type="color" id="cCol"></div>
+      <div><label class="lbl">網掛けパターン</label><select id="cHat" class="sel"></select></div>
+    </div>
+  </div>
+  <div class="m-f">
+    <button type="button" id="cDel" class="btn btn-d btn-sm">削除</button>
+    <button type="button" id="cSav" class="btn btn-p">保存</button>
+  </div>
+</div></div>
+
+<div id="tmMbg" class="mbg"><div class="mdl" style="max-width:580px;">
+  <div class="m-h"><span class="m-h-ttl"><svg class="ui-ic sm" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>ターム・学期別 時限＆土日祝無視設定</span><button type="button" id="tmMX" class="btn btn-i btn-sm" aria-label="閉じる"><svg class="ui-ic sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="m-b" id="tmBody"></div>
+  <div class="m-f">
+    <button type="button" id="tmAdd" class="btn btn-sm">＋ 新規ターム追加</button>
+    <button type="button" id="tmSav" class="btn btn-p btn-sm">保存して閉じる</button>
+  </div>
+</div></div>
+
+<div id="toasts" class="toasts"></div>
+
+<script>window.__wpLoading='JsData';</script>
+<?!= include('JsData'); ?>
+<script>window.__wpLoading='JsIconsV39';</script>
+<?!= include('JsIconsV39'); ?>
+<script>window.__wpLoading='JsLogic';</script>
+<?!= include('JsLogic'); ?>
+<script>window.__wpLoading='V51SafeErrorGuard';</script>
+<?!= include('V51SafeErrorGuard'); ?>
+<script>
+window.onerror = function(msg, src, line, col, err){
+  if(typeof window.__isExternalScriptErr === 'function' && window.__isExternalScriptErr(msg, src, line, err)) return true;
+  if(typeof window.__wpShowErr === 'function') window.__wpShowErr(msg, line);
+  return true;
+};
+</script>
+<script>window.__wpLoading='JsRenderV39';</script>
+<?!= include('JsRenderV39'); ?>
+<script>window.__wpLoading='JsRenderV40';</script>
+<?!= include('JsRenderV40'); ?>
+<script>window.__wpLoading='JsRenderV41';</script>
+<?!= include('JsRenderV41'); ?>
+<script>window.__wpLoading='JsRenderV42';</script>
+<?!= include('JsRenderV42'); ?>
+<script>window.__wpLoading='JsRenderV43';</script>
+<?!= include('JsRenderV43'); ?>
+<script>window.__wpLoading='JsRenderV45';</script>
+<?!= include('JsRenderV45'); ?>
+<script>window.__wpLoading='JsRenderV46';</script>
+<?!= include('JsRenderV46'); ?>
+<script>window.__wpLoading='JsRenderV47';</script>
+<?!= include('JsRenderV47'); ?>
+<script>window.__wpLoading='JsUIV39';</script>
+<?!= include('JsUIV39'); ?>
+<script>window.__wpLoading='JsUIV45';</script>
+<?!= include('JsUIV45'); ?>
+<script>window.__wpLoading='JsUIV46';</script>
+<?!= include('JsUIV46'); ?>
+<script>window.__wpLoading='JsUIV47';</script>
+<?!= include('JsUIV47'); ?>
+<script>window.__wpLoading='V50WeekendWidth';</script>
+<?!= include('V50WeekendWidth'); ?>
+<script>window.__wpLoading='JsUIV52';</script>
+<?!= include('JsUIV52'); ?>
+<script>window.__wpLoading='JsRenderV54';</script>
+<?!= include('JsRenderV54'); ?>
+<script>window.__wpLoading='JsRenderV55';</script>
+<?!= include('JsRenderV55'); ?>
+<script>window.__wpLoading='JsUIV55';</script>
+<?!= include('JsUIV55'); ?>
+<script>window.__wpLoading='JsRenderV60';</script>
+<?!= include('JsRenderV60'); ?>
+<script>window.__wpLoading='JsRenderV61';</script>
+<?!= include('JsRenderV61'); ?>
+<script>window.__wpLoading='V59ShortAndOor';</script>
+<?!= include('V59ShortAndOor'); ?>
+<script>window.__wpLoading='JsRenderV62';</script>
+<?!= include('JsRenderV62'); ?>
+<script>window.__wpLoading='V63OverlapAndTcFix';</script>
+<?!= include('V63OverlapAndTcFix'); ?>
+<script>window.__wpLoading='V64BoxDesign';</script>
+<?!= include('V64BoxDesign'); ?>
+<script>window.__wpLoading='V65SyncGuard';</script>
+<?!= include('V65SyncGuard'); ?>
+<script>window.__wpLoading='V65TransitPro';</script>
+<?!= include('V65TransitPro'); ?>
+</body>
+</html>

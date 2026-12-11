@@ -1,0 +1,89 @@
+<script>
+window.__wpStart = 'JsRenderV61';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+/* Osaka & Osaka-Mono CSS Font Stacks (Covers macOS English/Japanese Family Names) */
+var OSAKA_STACK = '"Osaka", "Osaka-Regular", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif';
+var OSAKA_MONO_STACK = '"Osaka-Mono", "Osaka\u2212\u7b49\u5e45", "Osaka\uff0d\u7b49\u5e45", "Osaka-\u7b49\u5e45", "Osaka\u7b49\u5e45", "Osaka", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+/* Insert Osaka & Osaka-Mono Right After 'system' in Both JP_FONTS and EN_FONTS */
+function registerOsakaFonts(list){
+  if(!Array.isArray(list)) return;
+  var hasKey = function(k){
+    for(var i = 0; i < list.length; i++){
+      var it = list[i];
+      var key = Array.isArray(it) ? it[0] : (it && (it.id || it.key || it.value));
+      if(key === k) return true;
+    }
+    return false;
+  };
+  var insertAt = 0;
+  if(list.length > 0){
+    var firstKey = Array.isArray(list[0]) ? list[0][0] : (list[0] && list[0].id);
+    if(firstKey === 'system' || firstKey === 'system-ui') insertAt = 1;
+  }
+  var toAdd = [];
+  if(!hasKey('osaka')) toAdd.push(['osaka', 'Osaka（OS標準）']);
+  if(!hasKey('osaka-mono')) toAdd.push(['osaka-mono', 'Osaka等幅（OS標準・等幅）']);
+  for(var j = toAdd.length - 1; j >= 0; j--){
+    list.splice(insertAt, 0, toAdd[j]);
+  }
+}
+
+registerOsakaFonts(WP.JP_FONTS);
+registerOsakaFonts(WP.EN_FONTS);
+
+function matchOsakaKind(val){
+  var s = String(val || '').replace(/^['"\s]+|['"\s]+$/g, '').toLowerCase();
+  if(!s) return '';
+  if(s === 'osaka-mono' || s === 'osakamono' || s === 'osaka\u2212\u7b49\u5e45' || s === 'osaka\uff0d\u7b49\u5e45' || s === 'osaka-\u7b49\u5e45' || s === 'osaka\u7b49\u5e45' || s === 'osaka \u7b49\u5e45'){
+    return 'mono';
+  }
+  if(s === 'osaka' || s === 'osaka-regular'){
+    return 'prop';
+  }
+  return '';
+}
+
+function formatLocalPrefix(localFont){
+  var raw = String(localFont || '').trim();
+  if(!raw) return '';
+  var kind = matchOsakaKind(raw);
+  if(kind === 'mono') return '"Osaka-Mono", "Osaka\u2212\u7b49\u5e45", "Osaka\uff0d\u7b49\u5e45", "Osaka-\u7b49\u5e45", ';
+  if(kind === 'prop') return '"Osaka", ';
+  return '"' + raw.replace(/"/g, '') + '", ';
+}
+
+/* Wrap WP.resolveSingleFontStack so Osaka / Osaka-Mono Resolve Without Google Fonts Requests */
+var origResolveV61 = WP.resolveSingleFontStack;
+if(typeof origResolveV61 === 'function'){
+  WP.resolveSingleFontStack = function(fontKey, kind, localFont){
+    var oKind = matchOsakaKind(fontKey);
+    if(oKind === 'mono'){
+      return formatLocalPrefix(localFont) + OSAKA_MONO_STACK;
+    }
+    if(oKind === 'prop'){
+      return formatLocalPrefix(localFont) + OSAKA_STACK;
+    }
+    var locKind = matchOsakaKind(localFont);
+    if(locKind){
+      var base = origResolveV61.call(this, fontKey, kind, '');
+      return formatLocalPrefix(localFont) + base;
+    }
+    return origResolveV61.apply(this, arguments);
+  };
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  setTimeout(function(){
+    var a4 = document.getElementById('a4');
+    if(a4 && WP.S && typeof WP.applyV60Fonts === 'function'){
+      WP.applyV60Fonts(a4, WP.S);
+    }
+  }, 80);
+});
+})();
+window.__wpDone = 'JsRenderV61';
+</script>

@@ -1,0 +1,337 @@
+<style id="wp-v62-style">
+.tr-card.att-before-next,
+.tr-card.att-after-prev {
+  z-index: 15;
+}
+.tr-card.att-before-next:hover,
+.tr-card.att-after-prev:hover,
+.tr-card.att-before-next.sel,
+.tr-card.att-after-prev.sel {
+  z-index: 29 !important;
+}
+</style>
+<script>
+window.__wpStart = 'JsRenderV62';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+/* 1. Ensure Transit Card Always Carries Fresh Time & Attach Metadata */
+var origRenderTrV62 = WP.renderTransitCard;
+if(typeof origRenderTrV62 === 'function'){
+  WP.renderTransitCard = function(ev, inGridStyle){
+    var html = origRenderTrV62.apply(this, arguments);
+    if(!html || !ev) return html;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    var card = tmp.firstElementChild;
+    if(card && card.classList && card.classList.contains('tr-card')){
+      if(typeof WP.pTm === 'function'){
+        var sM = WP.pTm(ev.s);
+        var eM = Math.max(sM + 15, WP.pTm(ev.e));
+        card.dataset.trs = String(sM);
+        card.dataset.tre = String(eM);
+      }
+      var ov = (ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+      if(ov.attach) card.dataset.trAttach = ov.attach;
+      else delete card.dataset.trAttach;
+      return tmp.innerHTML;
+    }
+    return html;
+  };
+}
+
+/* 2. Improved Relative Placement Engine (Self-Contained for Screen & Print/PDF) */
+WP.positionAttachedTransits = function(root, opts){
+  var elRoot = root || document;
+  var S = (opts && opts.S) || (window.WP && window.WP.S) || {};
+  var v = (opts && opts.v) || S.v || {};
+  var globalMode = v.trAttachMode || 'auto';
+  var gap = (v.trAttachGap != null && !isNaN(Number(v.trAttachGap))) ? Number(v.trAttachGap) : 2;
+  var showMark = (v.trAttachMark !== false);
+  var allowTight = (v.trAttachTight !== false);
+
+  function parseMin(t){
+    if(window.WP && typeof window.WP.pTm === 'function'){
+      try { return window.WP.pTm(t); } catch(e){}
+    }
+    var m = String(t || '').match(/(\d{1,2}):(\d{2})/);
+    return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : NaN;
+  }
+
+  var evMap = {};
+  if(Array.isArray(S.evs)){
+    for(var ei = 0; ei < S.evs.length; ei++){
+      var item0 = S.evs[ei];
+      if(item0 && item0.id) evMap[item0.id] = item0;
+    }
+  }
+
+  var dcs = elRoot.querySelectorAll('.dc');
+  for(var dci = 0; dci < dcs.length; dci++){
+    var dc = dcs[dci];
+    var colH = dc.clientHeight;
+    if(!colH || colH < 20) continue;
+
+    var sm = parseFloat(dc.dataset.sm);
+    var tm = parseFloat(dc.dataset.tm);
+    if(isNaN(sm)) sm = 420;
+    if(isNaN(tm) || tm <= 0) tm = 840;
+
+    /* Collect Direct Child Normal Events & Transit Cards Without :scope */
+    var evRects = [];
+    var trEls = [];
+    var kids = dc.children || [];
+    for(var ki = 0; ki < kids.length; ki++){
+      var ch = kids[ki];
+      if(!ch || !ch.classList) continue;
+      if(ch.classList.contains('tr-card') && ch.dataset && ch.dataset.eid){
+        trEls.push(ch);
+      } else if(ch.classList.contains('ev') && ch.dataset && ch.dataset.eid){
+        var eObj = evMap[ch.dataset.eid] || null;
+        if(eObj && eObj.type === 'transit') continue;
+        var eTop = ch.offsetTop;
+        var eH = ch.offsetHeight || 16;
+        var eS = eObj ? parseMin(eObj.s) : (sm + (eTop / colH) * tm);
+        var eE = eObj ? Math.max(eS + 15, parseMin(eObj.e)) : (sm + ((eTop + eH) / colH) * tm);
+        if(isNaN(eS)) eS = sm + (eTop / colH) * tm;
+        if(isNaN(eE)) eE = eS + 15;
+        evRects.push({ el: ch, top: eTop, bottom: eTop + eH, s: eS, e: eE });
+      }
+    }
+    if(!trEls.length) continue;
+
+    evRects.sort(function(a, b){ return (a.s - b.s) || (a.top - b.top); });
+
+    /* Resolve Time, Mode, Target Event & Direction for Each Transit */
+    var trItems = [];
+    for(var ti = 0; ti < trEls.length; ti++){
+      var el = trEls[ti];
+      var tObj = evMap[el.dataset.eid] || null;
+      var trS = tObj ? parseMin(tObj.s) : parseFloat(el.dataset.trs);
+      var trE = tObj ? Math.max(trS + 15, parseMin(tObj.e)) : parseFloat(el.dataset.tre);
+      if(isNaN(trS)) trS = sm + (el.offsetTop / colH) * tm;
+      if(isNaN(trE) || trE <= trS) trE = trS + 15;
+
+      var origS = ((Math.max(trS, sm) - sm) / tm) * colH;
+      var origE = ((Math.min(trE, sm + tm) - sm) / tm) * colH;
+
+      var ovAttach = (tObj && tObj.trOv && tObj.trOv.attach) ? tObj.trOv.attach : (el.dataset.trAttach || '');
+      var mode = ovAttach || globalMode;
+
+      /* Find Next Event (Tolerance for Arrival Overlap up to 25 min) */
+      var nextEv = null;
+      for(var ni = 0; ni < evRects.length; ni++){
+        var r1 = evRects[ni];
+        if(r1.s >= trE - 25 && r1.s >= trS - 5 && r1.e > trE - 5){
+          nextEv = r1;
+          break;
+        }
+      }
+      if(!nextEv){
+        for(var n2 = 0; n2 < evRects.length; n2++){
+          var r2 = evRects[n2];
+          if(r2.s >= trS && r2.e > trE){
+            nextEv = r2;
+            break;
+          }
+        }
+      }
+      if(!nextEv && mode === 'before-next'){
+        for(var n3 = 0; n3 < evRects.length; n3++){
+          if(evRects[n3].top >= origS - 8){
+            nextEv = evRects[n3];
+            break;
+          }
+        }
+      }
+
+      /* Find Previous Event (Tolerance for Departure Overlap up to 25 min) */
+      var prevEv = null;
+      for(var pi = evRects.length - 1; pi >= 0; pi--){
+        var p1 = evRects[pi];
+        if(p1.e <= trS + 25 && p1.s < trS + 5){
+          prevEv = p1;
+          break;
+        }
+      }
+      if(!prevEv){
+        for(var p2 = evRects.length - 1; p2 >= 0; p2--){
+          var rPrev = evRects[p2];
+          if(rPrev.s < trS && rPrev.e <= trE){
+            prevEv = rPrev;
+            break;
+          }
+        }
+      }
+
+      el.classList.remove('att-before-next', 'att-after-prev', 'tr-att-mark', 'tr-attach-tight');
+      if(mode === 'off') continue;
+
+      var h0 = el.offsetHeight || 40;
+      var dir = '';
+      if(mode === 'before-next'){
+        dir = nextEv ? 'before-next' : (prevEv ? 'after-prev' : '');
+      } else if(mode === 'after-prev'){
+        dir = prevEv ? 'after-prev' : (nextEv ? 'before-next' : '');
+      } else {
+        var dNextMin = nextEv ? Math.max(0, nextEv.s - trE) : Infinity;
+        var dPrevMin = prevEv ? Math.max(0, trS - prevEv.e) : Infinity;
+        var hitsNext = !!(nextEv && (origS + h0 + gap > nextEv.top));
+        var hitsPrev = !!(prevEv && (origS < prevEv.bottom + gap));
+        if(nextEv && (hitsNext || dNextMin <= dPrevMin)) dir = 'before-next';
+        else if(prevEv && (hitsPrev || dPrevMin < dNextMin)) dir = 'after-prev';
+      }
+
+      trItems.push({
+        el: el, trS: trS, trE: trE, origS: origS, origE: origE,
+        mode: mode, dir: dir, prevEv: prevEv, nextEv: nextEv
+      });
+    }
+
+    /* Place 'before-next' Items Latest-First so Multiple Transits Stack Upward in Time Order */
+    var beforeList = trItems.filter(function(x){ return x.dir === 'before-next'; })
+      .sort(function(a, b){ return (b.trE - a.trE) || (b.trS - a.trS); });
+    var otherList = trItems.filter(function(x){ return x.dir !== 'before-next'; })
+      .sort(function(a, b){ return (a.trS - b.trS) || (a.trE - b.trE); });
+
+    var placedTrs = [];
+
+    function placeOne(item){
+      var el = item.el;
+      var dir = item.dir;
+      var prevEv = item.prevEv;
+      var nextEv = item.nextEv;
+
+      var h = el.offsetHeight || 40;
+      var lowerBound = prevEv ? (prevEv.bottom + gap) : 1;
+      var upperBound = nextEv ? (nextEv.top - gap) : (colH - 1);
+
+      if(allowTight && prevEv && nextEv && (upperBound - lowerBound) < h){
+        el.classList.add('tr-attach-tight');
+        h = el.offsetHeight || h;
+      }
+
+      var newTop = item.origS;
+      if(dir === 'before-next' && nextEv){
+        /* Strictly Anchor Above Next Event (Never Push Down Onto Next Event) */
+        newTop = nextEv.top - h - gap;
+      } else if(dir === 'after-prev' && prevEv){
+        newTop = prevEv.bottom + gap;
+        if(nextEv && newTop + h > upperBound && item.mode === 'auto'){
+          newTop = Math.max(lowerBound, upperBound - h);
+        }
+      }
+
+      /* Resolve Collision With Already-Placed Transit Cards */
+      for(var cPass = 0; cPass < placedTrs.length; cPass++){
+        var pt = placedTrs[cPass];
+        if(newTop < pt.bottom + gap && newTop + h > pt.top - gap){
+          if(dir === 'before-next'){
+            var above = pt.top - h - gap;
+            if(above >= 1) newTop = above;
+          } else {
+            var below = pt.bottom + gap;
+            if(below + h <= colH - 1) newTop = below;
+          }
+        }
+      }
+
+      if(newTop < 1) newTop = 1;
+      if(newTop + h > colH - 1 && colH - h - 1 >= 1) newTop = colH - h - 1;
+
+      el.style.bottom = 'auto';
+      el.style.top = Math.round(newTop) + 'px';
+
+      if(dir){
+        el.classList.add(dir === 'before-next' ? 'att-before-next' : 'att-after-prev');
+        if(showMark) el.classList.add('tr-att-mark');
+      }
+      placedTrs.push({ top: newTop, bottom: newTop + h });
+    }
+
+    for(var bi = 0; bi < beforeList.length; bi++) placeOne(beforeList[bi]);
+    for(var oi = 0; oi < otherList.length; oi++) placeOne(otherList[oi]);
+  }
+};
+
+function scheduleAttachRefresh(){
+  var a4 = getEl('a4');
+  if(!a4) return;
+  try { WP.positionAttachedTransits(a4); } catch(e){}
+  if(window.requestAnimationFrame){
+    window.requestAnimationFrame(function(){
+      var el = getEl('a4');
+      if(el){ try { WP.positionAttachedTransits(el); } catch(e){} }
+    });
+  }
+}
+
+/* 3. Hook renderSheet (Runs After v59 Short Events & v60/v61 Fonts) */
+var origRenderV62 = WP.renderSheet;
+if(typeof origRenderV62 === 'function'){
+  WP.renderSheet = function(){
+    var res = origRenderV62.apply(this, arguments);
+    scheduleAttachRefresh();
+    return res;
+  };
+}
+
+/* 4. Hook Standalone Print / PDF Document so Print Layout Matches 100% */
+var origPrintV62 = WP.buildPrintDocument;
+if(typeof origPrintV62 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    var out = origPrintV62.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var stEl = getEl('wp-v62-style');
+    var v62Css = stEl ? stEl.textContent : '';
+    var v = (WP.S && WP.S.v) || {};
+    var pEvs = [];
+    if(WP.S && Array.isArray(WP.S.evs)){
+      for(var i = 0; i < WP.S.evs.length; i++){
+        var e = WP.S.evs[i];
+        pEvs.push({ id: e.id, type: e.type, s: e.s, e: e.e, trOv: e.trOv || null });
+      }
+    }
+    var cfg = {
+      v: {
+        trAttachMode: v.trAttachMode || 'auto',
+        trAttachGap: v.trAttachGap != null ? Number(v.trAttachGap) : 2,
+        trAttachMark: v.trAttachMark !== false,
+        trAttachTight: v.trAttachTight !== false
+      },
+      S: { evs: pEvs }
+    };
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var fn=' + WP.positionAttachedTransits.toString() +
+      ';var C=' + JSON.stringify(cfg) + ';' +
+      'window.addEventListener("load",function(){setTimeout(function(){' +
+      'var ps=document.querySelectorAll(".pr-page");' +
+      'for(var i=0;i<ps.length;i++){try{fn(ps[i],C);}catch(e){}}},40);});})();' + closeTag;
+    if(v62Css) out.doc = out.doc.replace('</head>', '<style>' + v62Css + '</style></head>');
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* 5. Re-Run After Web Fonts Finish Loading & on Window Resize */
+if(document.fonts && document.fonts.ready){
+  document.fonts.ready.then(function(){ scheduleAttachRefresh(); });
+}
+
+var resizeTmr = null;
+window.addEventListener('resize', function(){
+  if(resizeTmr) clearTimeout(resizeTmr);
+  resizeTmr = setTimeout(scheduleAttachRefresh, 120);
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  setTimeout(scheduleAttachRefresh, 120);
+  setTimeout(scheduleAttachRefresh, 300);
+});
+})();
+window.__wpDone = 'JsRenderV62';
+</script>

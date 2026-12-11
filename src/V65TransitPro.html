@@ -1,0 +1,796 @@
+<style id="wp-v65-tr-style">
+/* Station Editor Rows (Delete & Reorder) */
+.v65-st-item{border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:5px 6px;display:flex;flex-direction:column;gap:4px;}
+.v65-st-hd{display:flex;align-items:center;justify-content:space-between;gap:4px;}
+.v65-st-idx{font-size:9.5px;font-weight:800;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:99px;padding:0 6px;}
+.v65-st-acts{display:inline-flex;gap:3px;}
+.v65-st-acts button{height:20px;min-width:22px;padding:0 5px;font-size:10px;font-weight:800;}
+.v65-st-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:4px;}
+.v65-st-grid2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;}
+.v65-leg-item{margin:-1px 6px;padding:4px 6px;border-left:3px solid #0284c7;background:#f8fafc;border-radius:0 5px 5px 0;display:grid;grid-template-columns:1.8fr .75fr auto;gap:4px;align-items:center;}
+.v65-leg-item.is-walk{border-left-style:dashed;border-left-color:#64748b;}
+.v65-leg-wk{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:700;color:#475569;white-space:nowrap;}
+.v65-inp-sm{width:100%;border:1px solid #cbd5e1;border-radius:5px;background:#fff;padding:3px 5px;font-size:10.5px;outline:none;}
+.v65-inp-sm:focus{border-color:var(--ac,#2563eb);}
+.v65-tr-prev{background:repeating-conic-gradient(#f1f5f9 0% 25%,#fff 0% 50%) 50%/12px 12px;border:1px solid #cbd5e1;border-radius:6px;padding:6px;margin-bottom:5px;pointer-events:none;}
+</style>
+
+<!-- Unified Transit Shadow Option (Sidebar #p-look) -->
+<template id="v65TplShadowBox">
+  <div id="v65ShadowBox" class="subbox" style="margin-top:4px;">
+    <div class="ctitle"><span>移動ブロックの影の統一（v65）</span></div>
+    <label class="sw-r"><span>全移動カードの影を統一（重なり時だけ影が付くムラを防止）</span><span class="sw"><input type="checkbox" id="v65UnifySh"><i></i></span></label>
+  </div>
+</template>
+
+<!-- Per-Transit Full Display Settings Override (Modal #eTranBox) -->
+<template id="v65TplTrOvSec">
+  <details id="v65TrOvSec" class="sec" style="margin-top:4px;">
+    <summary><span class="sum-lbl"><svg class="ui-ic sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg><span>この移動だけの個別表示設定（種別・行先・ヘッダ等 / v65）</span></span></summary>
+    <div class="sec-in">
+      <div id="v65TrOvPrev" class="v65-tr-prev"></div>
+      <div class="g2">
+        <div>
+          <label class="lbl">ヘッダ表示</label>
+          <select class="sel" data-v65-ov="trHead">
+            <option value="">全体設定を継承</option>
+            <option value="on">表示する</option>
+            <option value="off">非表示にする</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">路線・種別・行先の表示</label>
+          <select class="sel" data-v65-ov="trLnMode">
+            <option value="">全体設定を継承</option>
+            <option value="line">路線名を表示</option>
+            <option value="type-dest">種別･行先を表示</option>
+            <option value="line-type-dest">路線名＋種別･行先</option>
+            <option value="type-only">種別のみ表示</option>
+            <option value="dest-only">行先のみ表示</option>
+            <option value="none">路線ラベルを非表示</option>
+          </select>
+        </div>
+      </div>
+      <div class="g3">
+        <div>
+          <label class="lbl">「行」を省略</label>
+          <select class="sel" data-v65-ov="trOmitYuki">
+            <option value="">継承</option><option value="on">省略する</option><option value="off">表示する</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">種別・行先カラー</label>
+          <select class="sel" data-v65-ov="trTypeColorOn">
+            <option value="">継承</option><option value="on">ON</option><option value="off">OFF</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">路線アイコン</label>
+          <select class="sel" data-v65-ov="trLeg">
+            <option value="">継承</option><option value="flat-svg">アイコン表示</option><option value="line-only">ラインのみ</option>
+          </select>
+        </div>
+      </div>
+      <div class="g2">
+        <div>
+          <label class="lbl">駅時刻の表示形式</label>
+          <select class="sel" data-v65-ov="trTime">
+            <option value="">全体設定を継承</option>
+            <option value="arr-dep">着・発（09:20/09:25）</option>
+            <option value="dep-only">発時刻のみ</option>
+            <option value="short">分のみ（20/25）</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">のりば表示</label>
+          <select class="sel" data-v65-ov="trPlat">
+            <option value="">全体設定を継承</option>
+            <option value="dep-only">発のりばのみ</option>
+            <option value="both">発・着のりば両方</option>
+            <option value="none">のりば非表示</option>
+          </select>
+        </div>
+      </div>
+      <div class="g3">
+        <div>
+          <label class="lbl">着/発の文字省略</label>
+          <select class="sel" data-v65-ov="trOmitArrDep">
+            <option value="">継承</option><option value="on">省略</option><option value="off">表示</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">時刻コロン省略</label>
+          <select class="sel" data-v65-ov="trOmitColon">
+            <option value="">継承</option><option value="on">省略</option><option value="off">表示</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">先頭0を省略</label>
+          <select class="sel" data-v65-ov="trTrimZero">
+            <option value="">継承</option><option value="on">省略</option><option value="off">表示</option>
+          </select>
+        </div>
+      </div>
+      <div class="g3">
+        <div>
+          <label class="lbl">のりば丸数字①</label>
+          <select class="sel" data-v65-ov="trPlatCircled">
+            <option value="">継承</option><option value="on">丸数字</option><option value="off">通常表記</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">同番線省略</label>
+          <select class="sel" data-v65-ov="trPlatSameOmit">
+            <option value="">継承</option>
+            <option value="off">省略しない</option>
+            <option value="both">駅・区間とも</option>
+            <option value="station">同一駅のみ</option>
+            <option value="leg">同一区間のみ</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">出口・改札表示</label>
+          <select class="sel" data-v65-ov="trExit">
+            <option value="">継承</option><option value="on">表示</option><option value="off">非表示</option>
+          </select>
+        </div>
+      </div>
+      <div class="g3">
+        <div>
+          <label class="lbl">運賃表示</label>
+          <select class="sel" data-v65-ov="trFareMode">
+            <option value="">継承</option>
+            <option value="both">合計＋区間</option>
+            <option value="total-only">合計のみ</option>
+            <option value="leg">区間のみ</option>
+            <option value="breakdown">合計＋内訳</option>
+            <option value="all">すべて</option>
+            <option value="none">非表示</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">密度</label>
+          <select class="sel" data-v65-ov="trDense">
+            <option value="">継承</option>
+            <option value="smart">スマート</option>
+            <option value="full">フル詳細</option>
+            <option value="compact">コンパクト</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">個別の影</label>
+          <select class="sel" data-v65-ov="trShMode">
+            <option value="">継承</option>
+            <option value="none">影なし</option>
+            <option value="soft">ふんわり</option>
+            <option value="std">標準</option>
+            <option value="crisp">くっきり</option>
+            <option value="brutal">ネオブルータル</option>
+          </select>
+        </div>
+      </div>
+      <div class="g2">
+        <div>
+          <label class="lbl">個別レイアウト</label>
+          <select class="sel" data-v65-ov="trLayout">
+            <option value="">全体設定を継承</option>
+            <option value="horiz">横並び（標準カード）</option>
+            <option value="horiz-flat">横並び・カードなし</option>
+            <option value="horiz-arrow">横並び・矢印連結</option>
+            <option value="horiz-map">横並び・連続路線図風</option>
+            <option value="vert">縦並びタイムライン</option>
+            <option value="vert-compact">縦並び・超省スペース</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">個別付帯配置</label>
+          <select class="sel" data-v65-ov="attach">
+            <option value="">全体設定を継承</option>
+            <option value="auto">自動（直後/直前）</option>
+            <option value="before-next">直後の予定の上</option>
+            <option value="after-prev">直前の予定の下</option>
+            <option value="off">絶対時刻配置</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" id="bV65TrOvRst" class="btn btn-xs" style="margin-top:3px;">この移動の個別表示設定をすべて継承に戻す</button>
+    </div>
+  </details>
+</template>
+
+<!-- Station Row Template -->
+<template id="v65TplStRow">
+  <div class="v65-st-item">
+    <div class="v65-st-hd">
+      <span class="v65-st-idx"></span>
+      <div class="v65-st-acts">
+        <button type="button" class="btn btn-xs" data-st-act="up" title="上へ移動">↑</button>
+        <button type="button" class="btn btn-xs" data-st-act="dn" title="下へ移動">↓</button>
+        <button type="button" class="btn btn-d btn-xs" data-st-act="del" title="この駅を削除">✕</button>
+      </div>
+    </div>
+    <div class="v65-st-grid">
+      <input class="v65-inp-sm" data-st-f="name" placeholder="駅・停留所名">
+      <input class="v65-inp-sm" data-st-f="arr" placeholder="着 09:20">
+      <input class="v65-inp-sm" data-st-f="dep" placeholder="発 09:25">
+    </div>
+    <div class="v65-st-grid2">
+      <input class="v65-inp-sm" data-st-f="arrP" placeholder="着のりば">
+      <input class="v65-inp-sm" data-st-f="depP" placeholder="発のりば">
+      <input class="v65-inp-sm" data-st-f="exit" placeholder="出口・改札">
+    </div>
+  </div>
+</template>
+
+<!-- Connecting Leg Row Template -->
+<template id="v65TplLegRow">
+  <div class="v65-leg-item">
+    <input class="v65-inp-sm" data-lg-f="ln" placeholder="路線名・種別・行先（例: 阪急急行 新開地行）">
+    <input type="number" class="v65-inp-sm" data-lg-f="fare" placeholder="運賃(円)" min="0" step="10">
+    <label class="v65-leg-wk"><input type="checkbox" data-lg-f="w">徒歩</label>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V65TransitPro';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+var BOOL_OV_KEYS = ['trHead','trOmitYuki','trTypeColorOn','trOmitArrDep','trOmitColon','trTrimZero','trPlatCircled','trExit'];
+var STR_OV_KEYS  = ['trLnMode','trTime','trPlat','trPlatSameOmit','trFareMode','trLeg','trDense','trLayout'];
+var ALL_OV_KEYS  = BOOL_OV_KEYS.concat(STR_OV_KEYS, ['trShMode', 'attach']);
+
+WP.ensureV65TransitDefaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.d) WP.S.d = {};
+  if(WP.S.d.v65UnifyTrShadow === undefined) WP.S.d.v65UnifyTrShadow = true;
+};
+
+/* ===== 1. Unified Transit Shadow Engine (Fixes Inconsistent Shadows Across Transit Cards) ===== */
+WP.applyV65TransitShadows = function(root, state, isPrint){
+  var elRoot = root || getEl('a4');
+  if(!elRoot) return;
+  var S = state || WP.S || {};
+  var d = S.d || {};
+  var unify = (d.v65UnifyTrShadow !== false);
+  var globalSh = d.trShMode || 'soft';
+  var noShPrint = !!(isPrint && S.p && S.p.noSh);
+
+  var evMap = {};
+  if(Array.isArray(S.evs)){
+    for(var i = 0; i < S.evs.length; i++){
+      if(S.evs[i] && S.evs[i].id) evMap[S.evs[i].id] = S.evs[i];
+    }
+  }
+
+  var shMap = {
+    'none':   'none',
+    'soft':   '0 1px 3px rgba(15,23,42,.10)',
+    'std':    '0 2px 6px rgba(15,23,42,.15)',
+    'crisp':  '0 3px 10px rgba(15,23,42,.23)',
+    'brutal': '2.5px 2.5px 0 #0f172a'
+  };
+
+  var cards = elRoot.querySelectorAll('.tr-card');
+  for(var c = 0; c < cards.length; c++){
+    var card = cards[c];
+    var ev = (card.dataset && card.dataset.eid) ? evMap[card.dataset.eid] : null;
+    var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+    var effStyle = ov.v55Style || d.trV55Style || 'default';
+    var effSh = ov.trShMode || ((effStyle === 'brutal') ? 'brutal' : globalSh);
+
+    if(noShPrint){
+      card.style.setProperty('box-shadow', 'none', 'important');
+      continue;
+    }
+    if(unify || ov.trShMode){
+      var cssVal = shMap[effSh] || shMap.soft;
+      card.style.setProperty('box-shadow', cssVal, 'important');
+    }
+  }
+};
+
+/* ===== 2. Per-Transit Full Display Settings Override Inside WP.renderTransitCard ===== */
+var origRenderTrV65 = WP.renderTransitCard;
+if(typeof origRenderTrV65 === 'function'){
+  WP.renderTransitCard = function(ev, inGridStyle){
+    var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : null;
+    var S = WP.S;
+    if(!ov || !S || !S.v){
+      return origRenderTrV65.apply(this, arguments);
+    }
+
+    var savedV = {};
+    var touchedV = [];
+    var setTempV = function(k, val){
+      if(!(k in savedV)){ savedV[k] = S.v[k]; touchedV.push(k); }
+      S.v[k] = val;
+    };
+
+    for(var i = 0; i < BOOL_OV_KEYS.length; i++){
+      var bk = BOOL_OV_KEYS[i];
+      if(ov[bk] === 'on') setTempV(bk, true);
+      else if(ov[bk] === 'off') setTempV(bk, false);
+    }
+    for(var j = 0; j < STR_OV_KEYS.length; j++){
+      var sk = STR_OV_KEYS[j];
+      if(ov[sk]) setTempV(sk, ov[sk]);
+    }
+    if(ov.trLnMode){
+      setTempV('trLn', ov.trLnMode !== 'none');
+    }
+
+    var hadShOv = !!(ov.trShMode && S.d);
+    var savedSh = hadShOv ? S.d.trShMode : undefined;
+    if(hadShOv) S.d.trShMode = ov.trShMode;
+
+    try {
+      return origRenderTrV65.apply(this, arguments);
+    } finally {
+      for(var r = 0; r < touchedV.length; r++){
+        var rk = touchedV[r];
+        S.v[rk] = savedV[rk];
+      }
+      if(hadShOv) S.d.trShMode = savedSh;
+    }
+  };
+}
+
+/* ===== 3. Station Editor (Delete, Reorder, Reverse, Live Preview) ===== */
+var edSts = [];
+var edLegs = [];
+var edEvId = '';
+
+function cloneArr(arr){
+  if(!Array.isArray(arr)) return [];
+  return arr.map(function(x){ return Object.assign({}, x || {}); });
+}
+
+function resolveLegVisual(lg){
+  var ln = String((lg && lg.ln) || '').trim();
+  var isW = !!(lg && lg.w) || /^徒歩/.test(ln);
+  if(isW){
+    lg.w = true;
+    lg.s = 'walk';
+    lg.col = '#64748b';
+    lg.c = '';
+    if(!ln) lg.ln = '徒歩';
+    return lg;
+  }
+  lg.w = false;
+  var matcher = (typeof WP.matchLine === 'function') ? WP.matchLine : (typeof WP.findLine === 'function' ? WP.findLine : null);
+  if(matcher && ln){
+    try {
+      var m = matcher(ln);
+      if(m){
+        if(m.col) lg.col = m.col;
+        if(m.c !== undefined) lg.c = m.c;
+        if(m.s) lg.s = m.s;
+      }
+    } catch(e){}
+  }
+  if(!lg.col) lg.col = '#0284c7';
+  return lg;
+}
+
+function syncLegsLength(){
+  var need = Math.max(0, edSts.length - 1);
+  while(edLegs.length < need){
+    edLegs.push({ ln: '', col: '#0284c7', c: '', s: 'rect', w: false, fare: 0 });
+  }
+  if(edLegs.length > need) edLegs.length = need;
+}
+
+function readOvFromModal(){
+  var out = {};
+  var sels = document.querySelectorAll('#v65TrOvSec [data-v65-ov]');
+  for(var i = 0; i < sels.length; i++){
+    var k = sels[i].dataset.v65Ov;
+    var v = sels[i].value;
+    if(v) out[k] = v;
+  }
+  if(out.trLayout) out.layout = out.trLayout;
+  return out;
+}
+
+function renderModalTrPreview(){
+  var prev = getEl('v65TrOvPrev');
+  if(!prev || typeof WP.renderTransitCard !== 'function') return;
+  var ov = readOvFromModal();
+  var sample = {
+    id: edEvId || 'tr_v65_mprev',
+    type: 'transit',
+    cal: getEl('eCal') ? getEl('eCal').value : '',
+    s: (getEl('eS') && getEl('eS').value) || '09:00',
+    e: (getEl('eE') && getEl('eE').value) || '09:30',
+    dur: parseInt(getEl('eDur') ? getEl('eDur').value : '0', 10) || 0,
+    fare: parseInt(getEl('eFare') ? getEl('eFare').value : '0', 10) || 0,
+    stations: edSts.length ? edSts : [
+      { name: '出発駅', arr: '', dep: '09:00', arrP: '', depP: '1番線', exit: '' },
+      { name: '到着駅', arr: '09:30', dep: '', arrP: '2番線', depP: '', exit: '' }
+    ],
+    legs: edSts.length > 1 ? edLegs.map(function(l){ return resolveLegVisual(Object.assign({}, l)); }) : [
+      { ln: '阪急宝塚本線急行 宝塚行', col: '#0068B7', c: 'HK', s: 'hankyu', w: false, fare: 240 }
+    ],
+    trOv: ov
+  };
+  prev.innerHTML = WP.renderTransitCard(sample, '');
+  if(typeof WP.applySplitFonts === 'function'){ try { WP.applySplitFonts(prev); } catch(e){} }
+  if(typeof WP.fitCondensedText === 'function'){ try { WP.fitCondensedText(prev); } catch(e){} }
+  if(typeof WP.markNonCharPlatformsV64 === 'function'){
+    var noBg = !!(WP.S && WP.S.d && WP.S.d.v64 && WP.S.d.v64.platNonCharNoBg !== false);
+    try { WP.markNonCharPlatformsV64(prev, noBg); } catch(e){}
+  }
+  WP.applyV65TransitShadows(prev, { d: WP.S && WP.S.d, p: WP.S && WP.S.p, evs: [sample] }, false);
+}
+
+function renderStEditor(){
+  var list = getEl('eStList');
+  var tplSt = getEl('v65TplStRow');
+  var tplLg = getEl('v65TplLegRow');
+  if(!list || !tplSt || !tplLg) return;
+
+  syncLegsLength();
+  list.textContent = '';
+
+  for(var i = 0; i < edSts.length; i++){
+    var st = edSts[i];
+    var fSt = tplSt.content.cloneNode(true);
+    var row = fSt.querySelector('.v65-st-item');
+    row.dataset.stIdx = String(i);
+    var idxBadge = row.querySelector('.v65-st-idx');
+    if(idxBadge) idxBadge.textContent = '#' + (i + 1) + (i === 0 ? ' 発' : (i === edSts.length - 1 ? ' 着' : ' 経由'));
+
+    var bUp = row.querySelector('[data-st-act="up"]');
+    var bDn = row.querySelector('[data-st-act="dn"]');
+    var bDl = row.querySelector('[data-st-act="del"]');
+    if(bUp) bUp.disabled = (i === 0);
+    if(bDn) bDn.disabled = (i === edSts.length - 1);
+    if(bDl) bDl.disabled = (edSts.length <= 1);
+
+    var ins = row.querySelectorAll('[data-st-f]');
+    for(var k = 0; k < ins.length; k++){
+      var fk = ins[k].dataset.stF;
+      ins[k].value = st[fk] || '';
+      ins[k].dataset.stIdx = String(i);
+    }
+    list.appendChild(fSt);
+
+    if(i < edLegs.length){
+      var lg = edLegs[i];
+      var fLg = tplLg.content.cloneNode(true);
+      var lRow = fLg.querySelector('.v65-leg-item');
+      lRow.dataset.lgIdx = String(i);
+      if(lg.w) lRow.classList.add('is-walk');
+      else if(lg.col) lRow.style.borderLeftColor = lg.col;
+      var lIns = lRow.querySelectorAll('[data-lg-f]');
+      for(var m = 0; m < lIns.length; m++){
+        var lk = lIns[m].dataset.lgF;
+        lIns[m].dataset.lgIdx = String(i);
+        if(lIns[m].type === 'checkbox') lIns[m].checked = !!lg[lk];
+        else lIns[m].value = (lg[lk] !== undefined && lg[lk] !== null && lg[lk] !== 0) ? String(lg[lk]) : '';
+      }
+      list.appendChild(fLg);
+    }
+  }
+  renderModalTrPreview();
+}
+
+function injectModalV65Ui(){
+  var trBox = getEl('eTranBox');
+  if(!trBox) return;
+
+  /* Add "Reverse Order" Button Next to #eAddSt */
+  var addBtn = getEl('eAddSt');
+  if(addBtn && addBtn.parentNode && !getEl('bV65RevSt')){
+    var revBtn = document.createElement('button');
+    revBtn.type = 'button';
+    revBtn.id = 'bV65RevSt';
+    revBtn.className = 'btn btn-xs';
+    revBtn.textContent = '⇅ 逆順';
+    revBtn.title = '駅の順番と路線を逆順に入れ替える';
+    addBtn.parentNode.insertBefore(revBtn, addBtn);
+  }
+
+  /* Inject Per-Transit Full Display Overrides Section */
+  if(!getEl('v65TrOvSec')){
+    var tpl = getEl('v65TplTrOvSec');
+    if(tpl && tpl.content) trBox.appendChild(tpl.content.cloneNode(true));
+  }
+}
+
+function injectShadowOption(){
+  var anchor = getEl('v55TrDesignSec');
+  if(!anchor || getEl('v65ShadowBox')) return;
+  var tpl = getEl('v65TplShadowBox');
+  if(!tpl || !tpl.content) return;
+  var secIn = anchor.querySelector('.sec-in');
+  if(secIn){
+    secIn.appendChild(tpl.content.cloneNode(true));
+    var chk = getEl('v65UnifySh');
+    if(chk) chk.checked = (WP.S && WP.S.d && WP.S.d.v65UnifyTrShadow !== false);
+  }
+}
+
+/* ===== Lifecycle Hooks ===== */
+var origOpenV65Tr = WP.openEvM;
+if(typeof origOpenV65Tr === 'function'){
+  WP.openEvM = function(ev){
+    var r = origOpenV65Tr.apply(this, arguments);
+    injectModalV65Ui();
+    edEvId = (ev && ev.id) ? ev.id : '';
+    edSts = (ev && Array.isArray(ev.stations) && ev.stations.length)
+      ? cloneArr(ev.stations)
+      : [{ name: '', arr: '', dep: '', arrP: '', depP: '', exit: '' }, { name: '', arr: '', dep: '', arrP: '', depP: '', exit: '' }];
+    edLegs = (ev && Array.isArray(ev.legs)) ? cloneArr(ev.legs) : [];
+
+    var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+    var sels = document.querySelectorAll('#v65TrOvSec [data-v65-ov]');
+    for(var i = 0; i < sels.length; i++){
+      var k = sels[i].dataset.v65Ov;
+      var val = ov[k];
+      if(k === 'trLayout' && !val && ov.layout) val = ov.layout;
+      sels[i].value = val || '';
+    }
+    renderStEditor();
+    return r;
+  };
+}
+
+var origRenderV65 = WP.renderSheet;
+if(typeof origRenderV65 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV65TransitDefaults();
+    var r = origRenderV65.apply(this, arguments);
+    WP.applyV65TransitShadows(getEl('a4'), WP.S, false);
+    return r;
+  };
+}
+
+var origOvlV65 = WP.resolveTransitEventOverlapV63;
+if(typeof origOvlV65 === 'function'){
+  WP.resolveTransitEventOverlapV63 = function(root, opts){
+    var r = origOvlV65.apply(this, arguments);
+    WP.applyV65TransitShadows(root || getEl('a4'), WP.S, false);
+    return r;
+  };
+}
+
+var origSbV65T = WP.buildSidebar;
+if(typeof origSbV65T === 'function'){
+  WP.buildSidebar = function(){
+    WP.ensureV65TransitDefaults();
+    var r = origSbV65T.apply(this, arguments);
+    injectShadowOption();
+    return r;
+  };
+}
+
+/* Standalone Print / PDF Unified Shadows */
+var origPrintV65 = WP.buildPrintDocument;
+if(typeof origPrintV65 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV65TransitDefaults();
+    var out = origPrintV65.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var pEvs = [];
+    if(WP.S && Array.isArray(WP.S.evs)){
+      for(var i = 0; i < WP.S.evs.length; i++){
+        var e = WP.S.evs[i];
+        if(e && e.type === 'transit') pEvs.push({ id: e.id, trOv: e.trOv || null });
+      }
+    }
+    var pSt = { d: WP.S ? WP.S.d : {}, p: WP.S ? WP.S.p : {}, evs: pEvs };
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var fn=' + WP.applyV65TransitShadows.toString() +
+      ';var ST=' + JSON.stringify(pSt) + ';' +
+      'window.addEventListener("load",function(){setTimeout(function(){' +
+        'var ps=document.querySelectorAll(".pr-page");' +
+        'for(var i=0;i<ps.length;i++){try{fn(ps[i],ST,true);}catch(e){}}' +
+      '},100);});})();' + closeTag;
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* ===== Delegated Event Handlers ===== */
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(!el || !el.dataset) return;
+  if(el.dataset.stF !== undefined){
+    var idx = parseInt(el.dataset.stIdx, 10);
+    if(edSts[idx]){ edSts[idx][el.dataset.stF] = el.value; renderModalTrPreview(); }
+  } else if(el.dataset.lgF !== undefined && el.type !== 'checkbox'){
+    var lIdx = parseInt(el.dataset.lgIdx, 10);
+    if(edLegs[lIdx]){
+      edLegs[lIdx][el.dataset.lgF] = (el.dataset.lgF === 'fare') ? (parseInt(el.value, 10) || 0) : el.value;
+      if(el.dataset.lgF === 'ln') resolveLegVisual(edLegs[lIdx]);
+      renderModalTrPreview();
+    }
+  } else if(el.id === 'eS' || el.id === 'eE' || el.id === 'eDur' || el.id === 'eFare'){
+    renderModalTrPreview();
+  }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el) return;
+  if(el.id === 'v65UnifySh'){
+    WP.ensureV65TransitDefaults();
+    WP.S.d.v65UnifyTrShadow = !!el.checked;
+    if(typeof WP.save === 'function') WP.save(true);
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    return;
+  }
+  if(el.dataset && el.dataset.lgF === 'w'){
+    var lIdx = parseInt(el.dataset.lgIdx, 10);
+    if(edLegs[lIdx]){
+      edLegs[lIdx].w = !!el.checked;
+      resolveLegVisual(edLegs[lIdx]);
+      renderStEditor();
+    }
+    return;
+  }
+  if(el.dataset && el.dataset.v65Ov !== undefined){
+    renderModalTrPreview();
+  }
+});
+
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t) return;
+
+  /* Add Station Button */
+  if(t.id === 'eAddSt' || (t.closest && t.closest('#eAddSt'))){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    edSts.push({ name: '', arr: '', dep: '', arrP: '', depP: '', exit: '' });
+    syncLegsLength();
+    renderStEditor();
+    return;
+  }
+
+  /* Reverse Stations & Legs */
+  if(t.id === 'bV65RevSt'){
+    e.preventDefault();
+    edSts.reverse();
+    edLegs.reverse();
+    for(var i = 0; i < edSts.length; i++){
+      var tmpP = edSts[i].arrP;
+      edSts[i].arrP = edSts[i].depP || '';
+      edSts[i].depP = tmpP || '';
+    }
+    renderStEditor();
+    if(typeof WP.toast === 'function') WP.toast('駅の順番を逆順に入れ替えました');
+    return;
+  }
+
+  /* Reorder / Delete Individual Station Row */
+  var actBtn = t.closest ? t.closest('#eStList [data-st-act]') : null;
+  if(actBtn){
+    e.preventDefault();
+    var row = actBtn.closest('.v65-st-item');
+    var idx = row ? parseInt(row.dataset.stIdx, 10) : -1;
+    if(isNaN(idx) || idx < 0 || idx >= edSts.length) return;
+    var act = actBtn.dataset.stAct;
+
+    if(act === 'up' && idx > 0){
+      var sw1 = edSts[idx - 1]; edSts[idx - 1] = edSts[idx]; edSts[idx] = sw1;
+      renderStEditor();
+    } else if(act === 'dn' && idx < edSts.length - 1){
+      var sw2 = edSts[idx + 1]; edSts[idx + 1] = edSts[idx]; edSts[idx] = sw2;
+      renderStEditor();
+    } else if(act === 'del' && edSts.length > 1){
+      edSts.splice(idx, 1);
+      if(edLegs.length){
+        var delLegIdx = (idx === 0) ? 0 : Math.min(idx, edLegs.length - 1);
+        edLegs.splice(delLegIdx, 1);
+      }
+      renderStEditor();
+    }
+    return;
+  }
+
+  /* Parse Transit Text Button: Capture Parsed Stations/Legs Into Our Editor */
+  if(t.id === 'eParseBtn' || (t.closest && t.closest('#eParseBtn'))){
+    var parseFn = (typeof WP.parseTransit === 'function') ? WP.parseTransit
+      : (typeof WP.parseTransitText === 'function' ? WP.parseTransitText : null);
+    var rawTxt = getEl('eRawTr') ? getEl('eRawTr').value : '';
+    if(parseFn && rawTxt.trim()){
+      var parsed = parseFn(rawTxt);
+      if(parsed && Array.isArray(parsed.stations) && parsed.stations.length){
+        edSts = cloneArr(parsed.stations);
+        edLegs = cloneArr(parsed.legs || []);
+        setTimeout(renderStEditor, 40);
+      }
+    }
+    return;
+  }
+
+  if(t.id === 'mTran'){
+    setTimeout(function(){
+      injectModalV65Ui();
+      if(!edSts.length) edSts = [{ name: '', arr: '', dep: '', arrP: '', depP: '', exit: '' }, { name: '', arr: '', dep: '', arrP: '', depP: '', exit: '' }];
+      renderStEditor();
+    }, 30);
+    return;
+  }
+
+  if(t.id === 'bV65TrOvRst'){
+    var sels = document.querySelectorAll('#v65TrOvSec [data-v65-ov]');
+    for(var s = 0; s < sels.length; s++) sels[s].value = '';
+    renderModalTrPreview();
+    if(typeof WP.toast === 'function') WP.toast('この移動の個別表示設定を継承に戻しました');
+  }
+}, true);
+
+/* Bind #eSav to Persist Reordered/Deleted Stations & Per-Transit Display Overrides */
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV65TransitDefaults();
+  injectModalV65Ui();
+  injectShadowOption();
+
+  var savBtn = getEl('eSav');
+  if(savBtn && !savBtn._v65TrBound){
+    savBtn._v65TrBound = true;
+    var origSav = savBtn.onclick;
+    savBtn.onclick = function(e){
+      var prevLen = (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.length : 0;
+      var targetId = getEl('eId') ? getEl('eId').value : '';
+      var isTranMode = !!(getEl('eTranBox') && getEl('eTranBox').style.display !== 'none');
+      var ovObj = readOvFromModal();
+      var cleanSts = edSts.filter(function(st){ return String(st.name || '').trim() || st.arr || st.dep; });
+      if(!cleanSts.length) cleanSts = cloneArr(edSts);
+      var cleanLegs = [];
+      for(var li = 0; li < Math.max(0, cleanSts.length - 1); li++){
+        cleanLegs.push(resolveLegVisual(Object.assign({}, edLegs[li] || { ln: '', fare: 0, w: false })));
+      }
+
+      if(typeof origSav === 'function') origSav.call(this, e);
+      if(!WP.S || !Array.isArray(WP.S.evs)) return;
+
+      var savedEv = null;
+      if(targetId){
+        for(var i = 0; i < WP.S.evs.length; i++){
+          if(WP.S.evs[i] && WP.S.evs[i].id === targetId){ savedEv = WP.S.evs[i]; break; }
+        }
+      } else if(WP.S.evs.length > prevLen){
+        savedEv = WP.S.evs[WP.S.evs.length - 1];
+      }
+      if(!savedEv || (!isTranMode && savedEv.type !== 'transit')) return;
+
+      /* Persist Edited Stations & Legs */
+      savedEv.stations = cleanSts;
+      savedEv.legs = cleanLegs;
+      savedEv.fareBreakdown = [];
+      for(var fi = 0; fi < cleanLegs.length; fi++){
+        if(Number(cleanLegs[fi].fare) > 0 && cleanSts[fi] && cleanSts[fi + 1]){
+          savedEv.fareBreakdown.push({ from: cleanSts[fi].name, to: cleanSts[fi + 1].name, fare: Number(cleanLegs[fi].fare) });
+        }
+      }
+
+      /* Merge Per-Transit Display Overrides Cleanly */
+      var nextOv = Object.assign({}, savedEv.trOv || {});
+      for(var k = 0; k < ALL_OV_KEYS.length; k++){
+        var ok = ALL_OV_KEYS[k];
+        if(ovObj[ok]) nextOv[ok] = ovObj[ok];
+        else delete nextOv[ok];
+      }
+      if(ovObj.trLayout) nextOv.layout = ovObj.trLayout;
+      else delete nextOv.layout;
+
+      if(Object.keys(nextOv).length) savedEv.trOv = nextOv;
+      else delete savedEv.trOv;
+
+      if(typeof WP.save === 'function') WP.save(true);
+      if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    };
+  }
+});
+})();
+window.__wpDone = 'V65TransitPro';
+</script>

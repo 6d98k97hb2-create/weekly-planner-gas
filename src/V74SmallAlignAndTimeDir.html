@@ -1,0 +1,764 @@
+<style id="wp-v74-style">
+/* ===== 1. Fix Spurious Line Breaks in Arrival/Departure Time (All Horizontal Layouts incl. horiz-flat) ===== */
+.tr-card .tr-tm,
+.tr-card .tr-st-times {
+  white-space: nowrap !important;
+}
+.tr-v74-tm-line {
+  display: inline-block !important;
+  white-space: nowrap !important;
+  line-height: 1.14;
+}
+.tr-v74-tm-stack {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1.06 !important;
+  gap: 0.5px;
+  white-space: nowrap !important;
+}
+.tr-v74-tm-r {
+  display: inline-block !important;
+  white-space: nowrap !important;
+}
+.tr-v74-tm-stack.has-div .tr-v74-tm-r:first-child {
+  border-bottom: 1px solid rgba(100, 116, 139, 0.38);
+  padding-bottom: 0.5px;
+  margin-bottom: 0.5px;
+}
+
+/* ===== 2. Per-Rule Small Station Substring Alignment (Top / Bottom / Middle / Stacked) ===== */
+.tr-v74-stn-line {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  gap: 0 !important;
+  max-width: 100%;
+}
+.tr-v74-big {
+  display: inline-flex !important;
+  align-items: center !important;
+  line-height: 1.05 !important;
+  white-space: nowrap;
+}
+.tr-v74-sm {
+  display: inline-flex !important;
+  line-height: 1 !important;
+  font-weight: 700;
+  white-space: nowrap;
+  position: relative;
+}
+.tr-v74-sm.pos-top {
+  align-self: flex-start !important;
+  align-items: flex-start !important;
+  top: var(--v74-top-oy, 0px);
+}
+.tr-v74-sm.pos-bottom {
+  align-self: flex-end !important;
+  align-items: flex-end !important;
+  top: var(--v74-bot-oy, 0px);
+}
+.tr-v74-sm.pos-middle {
+  align-self: center !important;
+  align-items: center !important;
+}
+.tr-v74-stn-stack {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1.02 !important;
+  gap: 0.5px;
+}
+.tr-v74-sm-blk {
+  display: block;
+  line-height: 1 !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tr-v74-big-blk {
+  display: block;
+  line-height: 1.06 !important;
+  white-space: nowrap;
+}
+
+/* Keep v43 horizontal condensing wrappers flush inside v74 station tokens */
+.tr-v74-stn-line .tr-cx-wrap,
+.tr-v74-stn-stack .tr-cx-wrap {
+  display: inline-block !important;
+  line-height: 1 !important;
+  vertical-align: top !important;
+}
+.tr-v74-stn-line .tr-cx-in,
+.tr-v74-stn-stack .tr-cx-in {
+  line-height: 1 !important;
+}
+
+/* Sidebar Rule Editor UI */
+.v74-prev {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 8px;
+  margin: 4px 0;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.v74-prev-chip {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+.v74-rule-hd {
+  display: grid;
+  grid-template-columns: 1.05fr 0.9fr 0.9fr 44px 22px;
+  gap: 3px;
+  font-size: 8.8px;
+  font-weight: 700;
+  color: #64748b;
+  margin-top: 3px;
+}
+.v74-rule-row {
+  display: grid;
+  grid-template-columns: 1.05fr 0.9fr 0.9fr 44px 22px;
+  gap: 3px;
+  align-items: center;
+}
+.v74-inp {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #fff;
+  padding: 2px 4px;
+  font-size: 10px;
+  outline: none;
+  min-width: 0;
+}
+.v74-inp:focus { border-color: var(--ac, #2563eb); }
+.v74-hint { font-size: 9px; color: #64748b; line-height: 1.35; margin-top: 3px; }
+.v74-hide { display: none !important; }
+</style>
+
+<!-- Time Direction & Per-Station Small-Text Rules UI (Injected into #v72AlignBox) -->
+<template id="v74TplControls">
+  <div id="v74CtrlBox" style="margin-top:4px;display:flex;flex-direction:column;gap:5px;">
+    <div>
+      <label class="lbl">着時刻・発時刻の並び方向（横並びカードなし等）</label>
+      <select class="sel" data-v74="trArrDepDir">
+        <option value="horiz">横並び（1行・改行なし・標準）</option>
+        <option value="vert">縦並び（着時刻の上・発時刻の下 2段）</option>
+        <option value="vert-slash">縦並び（2段・中央区切り線付き）</option>
+      </select>
+    </div>
+
+    <div class="subbox" style="margin-top:1px;">
+      <div class="ctitle">
+        <span>駅名の部分小文字・個別 上寄せ/下寄せ（v74）</span>
+        <button type="button" id="bV74Sample" class="btn btn-xs">例を追加</button>
+      </div>
+      <div id="v74RulePrev" class="v74-prev"></div>
+      <div class="v74-rule-hd"><span>対象駅(空=全)</span><span>小文字部分</span><span>縦位置</span><span>%(字)</span><span></span></div>
+      <div id="v74RuleList" style="display:flex;flex-direction:column;gap:3px;margin:2px 0 4px;"></div>
+      <button type="button" id="bV74AddRule" class="btn btn-xs" style="width:100%;">＋ 小文字・上下寄せルールを追加</button>
+      <div class="g2" style="margin-top:4px;">
+        <div>
+          <div class="rng-h"><span>上寄せ位置微調整</span><span class="rng-v" data-v74-val="trStTopNudge" data-u="px"></span></div>
+          <input type="range" min="-2" max="2" step="0.5" data-v74="trStTopNudge" data-ty="f">
+        </div>
+        <div>
+          <div class="rng-h"><span>下寄せ位置微調整</span><span class="rng-v" data-v74-val="trStBotNudge" data-u="px"></span></div>
+          <input type="range" min="-2" max="2" step="0.5" data-v74="trStBotNudge" data-ty="f">
+        </div>
+      </div>
+      <div class="v74-hint">登録した駅・文字だけ小文字＋上下寄せします（それ以外の小文字には影響しません）。駅名欄に <code>^[大阪]梅田</code>（上寄せ）・<code>天_[六]</code>（下寄せ）と直接書くこともできます。</div>
+    </div>
+  </div>
+</template>
+
+<template id="v74TplRuleRow">
+  <div class="v74-rule-row">
+    <input class="v74-inp" data-r74="st" placeholder="大阪梅田">
+    <input class="v74-inp" data-r74="sub" placeholder="大阪">
+    <select class="v74-inp" data-r74="pos">
+      <option value="top">上寄せ</option>
+      <option value="bottom">下寄せ</option>
+      <option value="middle">中央</option>
+      <option value="stack-top">真上(2段)</option>
+      <option value="stack-bot">真下(2段)</option>
+    </select>
+    <input type="number" class="v74-inp" data-r74="sz" min="50" max="95" step="5" value="68">
+    <button type="button" class="btn btn-xs btn-d" data-r74-del="1" title="削除">×</button>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V74SmallAlignAndTimeDir';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V74_DEFAULTS = {
+  trArrDepDir: 'horiz', /* horiz | vert | vert-slash */
+  trStTopNudge: 0,      /* -2..2 px */
+  trStBotNudge: 0       /* -2..2 px */
+};
+
+WP.ensureV74Defaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.v) WP.S.v = {};
+  var v = WP.S.v, def = WP.V74_DEFAULTS, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(v[ks[i]] === undefined) v[ks[i]] = def[ks[i]];
+  }
+  if(!Array.isArray(WP.S.trStSmallRules)) WP.S.trStSmallRules = [];
+  /* Disable v72's automatic parenthesized small-text conversion once so unrelated text stays untouched */
+  if(!v.v74Migrated){
+    v.v74Migrated = true;
+    v.trStSmallParen = false;
+  }
+};
+
+/* Neutralize v73's global small-text scanner so unrelated small characters are never touched */
+WP.alignSmallStationTextV73 = function(){};
+
+function escHtml(s){
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ===== 1. Tokenize Station Name Using Inline Markup (^[..], _[..], =[..]) + User Rules ===== */
+WP.buildStationSmallHtmlV74 = function(rawText, rules){
+  var src = String(rawText || '');
+  if(!src) return null;
+
+  /* Step A: Parse explicit inline notation ^[上], _[下], =[中] */
+  var segs = [];
+  var hasInline = false;
+  var inlineRe = /([\^_=])\[([^\]]+)\]/g;
+  var last = 0, m;
+  while((m = inlineRe.exec(src)) !== null){
+    hasInline = true;
+    if(m.index > last) segs.push({ text: src.slice(last, m.index), small: false });
+    var pos = (m[1] === '^') ? 'top' : (m[1] === '_' ? 'bottom' : 'middle');
+    segs.push({ text: m[2], small: true, pos: pos, sz: 68 });
+    last = m.index + m[0].length;
+  }
+  if(last < src.length) segs.push({ text: src.slice(last), small: false });
+
+  /* Step B: Apply per-station rules ONLY to plain segments */
+  var ruleList = Array.isArray(rules) ? rules : [];
+  var plainFull = '';
+  for(var p = 0; p < segs.length; p++) plainFull += segs[p].text;
+
+  var anyRuleHit = false;
+  if(ruleList.length){
+    for(var ri = 0; ri < ruleList.length; ri++){
+      var rule = ruleList[ri];
+      if(!rule) continue;
+      var sub = String(rule.sub || '').trim();
+      var stFilter = String(rule.st || '').trim();
+      if(!sub) continue;
+      if(stFilter && plainFull.indexOf(stFilter) === -1) continue;
+
+      var rPos = rule.pos || 'top';
+      var rSz = Math.max(50, Math.min(95, Number(rule.sz) || 68));
+      var nextSegs = [];
+
+      for(var si = 0; si < segs.length; si++){
+        var seg = segs[si];
+        if(seg.small || !seg.text){
+          nextSegs.push(seg);
+          continue;
+        }
+        var t = seg.text;
+        var posIdx = 0;
+        var found = false;
+
+        if(stFilter && stFilter.indexOf(sub) !== -1){
+          /* Match sub strictly inside occurrences of stFilter */
+          var stAt = t.indexOf(stFilter, posIdx);
+          while(stAt !== -1){
+            var subRel = stFilter.indexOf(sub);
+            var absStart = stAt + subRel;
+            var absEnd = absStart + sub.length;
+            if(absStart > posIdx) nextSegs.push({ text: t.slice(posIdx, absStart), small: false });
+            nextSegs.push({ text: t.slice(absStart, absEnd), small: true, pos: rPos, sz: rSz });
+            posIdx = absEnd;
+            found = true;
+            anyRuleHit = true;
+            stAt = t.indexOf(stFilter, posIdx);
+          }
+          if(found){
+            if(posIdx < t.length) nextSegs.push({ text: t.slice(posIdx), small: false });
+          } else {
+            /* Fallback if stFilter matched across segments */
+            var subAt2 = t.indexOf(sub);
+            if(subAt2 !== -1){
+              if(subAt2 > 0) nextSegs.push({ text: t.slice(0, subAt2), small: false });
+              nextSegs.push({ text: sub, small: true, pos: rPos, sz: rSz });
+              if(subAt2 + sub.length < t.length) nextSegs.push({ text: t.slice(subAt2 + sub.length), small: false });
+              anyRuleHit = true;
+            } else {
+              nextSegs.push(seg);
+            }
+          }
+        } else {
+          var subAt = t.indexOf(sub, posIdx);
+          while(subAt !== -1){
+            if(subAt > posIdx) nextSegs.push({ text: t.slice(posIdx, subAt), small: false });
+            nextSegs.push({ text: sub, small: true, pos: rPos, sz: rSz });
+            posIdx = subAt + sub.length;
+            found = true;
+            anyRuleHit = true;
+            subAt = t.indexOf(sub, posIdx);
+          }
+          if(found){
+            if(posIdx < t.length) nextSegs.push({ text: t.slice(posIdx), small: false });
+          } else {
+            nextSegs.push(seg);
+          }
+        }
+      }
+      segs = nextSegs;
+    }
+  }
+
+  if(!hasInline && !anyRuleHit) return null;
+
+  /* Check if stacked 2-tier mode (stack-top / stack-bot) is requested */
+  var stackTops = [], stackBots = [], inlineSegs = [];
+  for(var k = 0; k < segs.length; k++){
+    if(segs[k].small && segs[k].pos === 'stack-top') stackTops.push(segs[k]);
+    else if(segs[k].small && segs[k].pos === 'stack-bot') stackBots.push(segs[k]);
+    else inlineSegs.push(segs[k]);
+  }
+
+  var inlineHtml = '';
+  var hasInlineSmall = false;
+  for(var j = 0; j < inlineSegs.length; j++){
+    if(inlineSegs[j].small){ hasInlineSmall = true; break; }
+  }
+  if(hasInlineSmall){
+    inlineHtml = '<span class="tr-v74-stn-line">';
+    for(var a = 0; a < inlineSegs.length; a++){
+      var sg = inlineSegs[a];
+      if(sg.small){
+        inlineHtml += '<span class="tr-v74-sm pos-' + sg.pos + '" style="font-size:' + sg.sz + '%;">' + escHtml(sg.text) + '</span>';
+      } else {
+        inlineHtml += '<span class="tr-v74-big">' + escHtml(sg.text) + '</span>';
+      }
+    }
+    inlineHtml += '</span>';
+  } else {
+    var plainRem = '';
+    for(var b = 0; b < inlineSegs.length; b++) plainRem += inlineSegs[b].text;
+    inlineHtml = escHtml(plainRem);
+  }
+
+  if(stackTops.length || stackBots.length){
+    var out = '<span class="tr-v74-stn-stack">';
+    for(var t1 = 0; t1 < stackTops.length; t1++){
+      out += '<span class="tr-v74-sm-blk" style="font-size:' + stackTops[t1].sz + '%;">' + escHtml(stackTops[t1].text) + '</span>';
+    }
+    if(inlineHtml) out += '<span class="tr-v74-big-blk">' + inlineHtml + '</span>';
+    for(var b1 = 0; b1 < stackBots.length; b1++){
+      out += '<span class="tr-v74-sm-blk" style="font-size:' + stackBots[b1].sz + '%;">' + escHtml(stackBots[b1].text) + '</span>';
+    }
+    out += '</span>';
+    return out;
+  }
+  return inlineHtml;
+};
+
+/* ===== 2. Format Arrival / Departure Time Node (Prevents Weird Breaks & Supports Optional Vertical Stack) ===== */
+function formatTimeNodeV74(tmEl, dir){
+  if(!tmEl) return;
+  /* Extract raw text cleanly, normalizing any <br> back to '/' */
+  var clone = tmEl.cloneNode(true);
+  var brs = clone.querySelectorAll('br');
+  for(var i = 0; i < brs.length; i++){
+    if(brs[i].parentNode) brs[i].parentNode.replaceChild(document.createTextNode('/'), brs[i]);
+  }
+  var raw = (clone.textContent || '').replace(/\s+/g, '').trim();
+  if(!raw) return;
+
+  var parts = raw.split('/').filter(Boolean);
+  if((dir === 'vert' || dir === 'vert-slash') && parts.length >= 2){
+    var stk = document.createElement('span');
+    stk.className = 'tr-v74-tm-stack' + (dir === 'vert-slash' ? ' has-div' : '');
+    for(var p = 0; p < parts.length; p++){
+      var r = document.createElement('span');
+      r.className = 'tr-v74-tm-r';
+      r.textContent = parts[p];
+      stk.appendChild(r);
+    }
+    tmEl.textContent = '';
+    tmEl.appendChild(stk);
+  } else {
+    var line = document.createElement('span');
+    line.className = 'tr-v74-tm-line';
+    line.textContent = parts.join('/');
+    tmEl.textContent = '';
+    tmEl.appendChild(line);
+  }
+}
+
+/* ===== 3. Hook WP.renderTransitCard to Apply Per-Rule Small Text & Time Direction ===== */
+var origRenderTrV74 = WP.renderTransitCard;
+if(typeof origRenderTrV74 === 'function'){
+  WP.renderTransitCard = function(ev, inGridStyle){
+    WP.ensureV74Defaults();
+    var S = WP.S || {};
+    var v = S.v || {};
+    var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+    var effDir = ov.trArrDepDir || v.trArrDepDir || 'horiz';
+    var rules = Array.isArray(S.trStSmallRules) ? S.trStSmallRules : [];
+
+    var html = origRenderTrV74.apply(this, arguments);
+    if(!html) return html;
+
+    var tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    var card = tmp.firstElementChild;
+    if(!card || !card.classList || !card.classList.contains('tr-card')) return html;
+
+    card.dataset.v74Tmdir = effDir;
+    var topOy = Number(v.trStTopNudge) || 0;
+    var botOy = Number(v.trStBotNudge) || 0;
+    card.style.setProperty('--v74-top-oy', topOy + 'px');
+    card.style.setProperty('--v74-bot-oy', botOy + 'px');
+
+    /* 3A. Apply Per-Station Small-Text Rules (Leaves Unmatched Stations & Other Small Text Untouched) */
+    var stEls = card.querySelectorAll('.tr-stn, .tr-st-name');
+    for(var si = 0; si < stEls.length; si++){
+      var stEl = stEls[si];
+      var rawName = stEl.textContent || '';
+      var built = WP.buildStationSmallHtmlV74(rawName, rules);
+      if(built){
+        stEl.innerHTML = built;
+      }
+    }
+
+    /* 3B. Protect & Format Arrival/Departure Time Nodes */
+    var tmEls = card.querySelectorAll('.tr-tm, .tr-st-times, .tr-v71-tm-col');
+    for(var ti = 0; ti < tmEls.length; ti++){
+      if(tmEls[ti].classList.contains('tr-v72-tm-spacer')) continue;
+      formatTimeNodeV74(tmEls[ti], effDir);
+    }
+
+    return tmp.innerHTML;
+  };
+}
+
+/* ===== 4. Sidebar & Modal Controls Wiring ===== */
+function renderV74RulePreview(){
+  var box = getEl('v74RulePrev');
+  if(!box || !WP.S) return;
+  WP.ensureV74Defaults();
+  var v = WP.S.v || {};
+  var rules = WP.S.trStSmallRules || [];
+  box.style.setProperty('--v74-top-oy', (Number(v.trStTopNudge) || 0) + 'px');
+  box.style.setProperty('--v74-bot-oy', (Number(v.trStBotNudge) || 0) + 'px');
+
+  var samples = ['大阪梅田', '天六', '中津(地下鉄)'];
+  for(var r = 0; r < rules.length; r++){
+    var st = String((rules[r] && rules[r].st) || '').trim();
+    if(st && samples.indexOf(st) === -1 && samples.length < 5) samples.push(st);
+  }
+  box.textContent = '';
+  for(var i = 0; i < samples.length; i++){
+    var chip = document.createElement('span');
+    chip.className = 'v74-prev-chip';
+    var built = WP.buildStationSmallHtmlV74(samples[i], rules);
+    if(built) chip.innerHTML = built;
+    else chip.textContent = samples[i];
+    box.appendChild(chip);
+  }
+}
+
+function renderV74RuleList(){
+  var list = getEl('v74RuleList');
+  var tpl = getEl('v74TplRuleRow');
+  if(!list || !tpl || !tpl.content || !WP.S) return;
+  WP.ensureV74Defaults();
+  var rules = WP.S.trStSmallRules || [];
+  list.textContent = '';
+
+  if(!rules.length){
+    var empty = document.createElement('div');
+    empty.className = 'v74-hint';
+    empty.textContent = '未登録（「例を追加」または「＋ 追加」で登録できます）';
+    list.appendChild(empty);
+  } else {
+    for(var i = 0; i < rules.length; i++){
+      var r = rules[i] || {};
+      var frag = tpl.content.cloneNode(true);
+      var row = frag.querySelector('.v74-rule-row');
+      row.dataset.r74Idx = String(i);
+      var ins = row.querySelectorAll('[data-r74]');
+      for(var k = 0; k < ins.length; k++){
+        var f = ins[k].dataset.r74;
+        ins[k].value = (r[f] !== undefined && r[f] !== null) ? String(r[f]) : (f === 'pos' ? 'top' : (f === 'sz' ? '68' : ''));
+      }
+      list.appendChild(frag);
+    }
+  }
+  renderV74RulePreview();
+}
+
+function injectV74UI(){
+  WP.ensureV74Defaults();
+  var box72 = getEl('v72AlignBox');
+  if(box72){
+    /* Hide obsolete global small-text controls from v72/v73 so there's zero confusion or duplication */
+    var oldStAlign = box72.querySelector('select[data-v72="trStSmallVAlign"]');
+    if(oldStAlign && oldStAlign.parentElement) oldStAlign.parentElement.classList.add('v74-hide');
+    var oldParen = box72.querySelector('input[data-v72="trStSmallParen"]');
+    if(oldParen){
+      var swRow = oldParen.closest('label.sw-r');
+      if(swRow) swRow.classList.add('v74-hide');
+    }
+    var oldSmOpts = getEl('v72SmallOpts');
+    if(oldSmOpts) oldSmOpts.classList.add('v74-hide');
+    var old73Wrap = getEl('v73SmallCtrlWrap');
+    if(old73Wrap) old73Wrap.classList.add('v74-hide');
+
+    if(!getEl('v74CtrlBox')){
+      var tpl = getEl('v74TplControls');
+      if(tpl && tpl.content) box72.appendChild(tpl.content.cloneNode(true));
+    }
+  }
+
+  /* Add Per-Transit Time Direction Control into Unified Modal (#v69TrUnifiedSec) */
+  var modSec = getEl('v69TrUnifiedSec');
+  if(modSec){
+    var oldModStVa = modSec.querySelector('[data-v69="trStSmallVAlign"]');
+    if(oldModStVa && oldModStVa.parentElement) oldModStVa.parentElement.classList.add('v74-hide');
+
+    if(!modSec.querySelector('[data-v69="trArrDepDir"]')){
+      var tmSel = modSec.querySelector('[data-v69="trTime"]');
+      var rowWrap = tmSel ? tmSel.closest('.g2') : null;
+      if(rowWrap && rowWrap.parentNode){
+        var div = document.createElement('div');
+        div.style.marginTop = '2px';
+        var lbl = document.createElement('label');
+        lbl.className = 'lbl';
+        lbl.textContent = '着時刻・発時刻の並び方向（個別）';
+        var sel = document.createElement('select');
+        sel.className = 'sel';
+        sel.dataset.v69 = 'trArrDepDir';
+        var opts = [['', '全体設定を継承'], ['horiz', '横並び（1行・改行なし）'], ['vert', '縦並び（2段）'], ['vert-slash', '縦並び（区切り線付き2段）']];
+        for(var i = 0; i < opts.length; i++){
+          var op = document.createElement('option');
+          op.value = opts[i][0];
+          op.textContent = opts[i][1];
+          sel.appendChild(op);
+        }
+        div.appendChild(lbl);
+        div.appendChild(sel);
+        rowWrap.parentNode.insertBefore(div, rowWrap.nextSibling);
+      }
+    }
+  }
+}
+
+function syncV74UI(){
+  if(!WP.S || !WP.S.v) return;
+  WP.ensureV74Defaults();
+  var v = WP.S.v;
+
+  var ins = document.querySelectorAll('[data-v74]');
+  for(var i = 0; i < ins.length; i++){
+    var el = ins[i], val = v[el.dataset.v74];
+    if(val !== undefined) el.value = String(val);
+  }
+  var rds = document.querySelectorAll('[data-v74-val]');
+  for(var j = 0; j < rds.length; j++){
+    var rEl = rds[j], rv = v[rEl.dataset.v74Val];
+    if(rv !== undefined){
+      rEl.textContent = (Number(rv) > 0 ? '+' : '') + String(rv) + (rEl.dataset.u || '');
+    }
+  }
+  renderV74RuleList();
+}
+
+function applyV74Change(){
+  syncV74UI();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderPreviews === 'function'){ try { WP.renderPreviews(); } catch(e){} }
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+/* ===== 5. Lifecycle Hooks & Print Support ===== */
+var origSbV74 = WP.buildSidebar;
+if(typeof origSbV74 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV74Defaults(); var r = origSbV74.apply(this, arguments); injectV74UI(); syncV74UI(); return r; };
+}
+var origSyncV74 = WP.syncUI;
+if(typeof origSyncV74 === 'function'){
+  WP.syncUI = function(){ WP.ensureV74Defaults(); var r = origSyncV74.apply(this, arguments); injectV74UI(); syncV74UI(); return r; };
+}
+var origOpenV74 = WP.openEvM;
+if(typeof origOpenV74 === 'function'){
+  WP.openEvM = function(ev){
+    injectV74UI();
+    var r = origOpenV74.apply(this, arguments);
+    var sel = document.querySelector('#v69TrUnifiedSec [data-v69="trArrDepDir"]');
+    if(sel) sel.value = (ev && ev.trOv && ev.trOv.trArrDepDir) ? ev.trOv.trArrDepDir : '';
+    return r;
+  };
+}
+
+var origPrintV74 = WP.buildPrintDocument;
+if(typeof origPrintV74 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV74Defaults();
+    var out = origPrintV74.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var stEl = getEl('wp-v74-style');
+    if(stEl) out.doc = out.doc.replace('</head>', '<style>' + stEl.textContent + '</style></head>');
+    return out;
+  };
+}
+
+/* Delegated Listeners */
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(!el || !el.dataset) return;
+  if(el.dataset.v74 && el.tagName !== 'SELECT'){
+    WP.ensureV74Defaults();
+    var ty = el.dataset.ty;
+    WP.S.v[el.dataset.v74] = (ty === 'f') ? parseFloat(el.value) : parseInt(el.value, 10);
+    applyV74Change();
+    return;
+  }
+  if(el.dataset.r74 && el.tagName !== 'SELECT'){
+    var row = el.closest('.v74-rule-row');
+    var idx = row ? parseInt(row.dataset.r74Idx, 10) : -1;
+    if(WP.S && Array.isArray(WP.S.trStSmallRules) && WP.S.trStSmallRules[idx]){
+      var f = el.dataset.r74;
+      WP.S.trStSmallRules[idx][f] = (f === 'sz') ? (parseInt(el.value, 10) || 68) : el.value;
+      renderV74RulePreview();
+      if(typeof WP.save === 'function') WP.save(true);
+      if(typeof WP.renderPreviews === 'function'){ try { WP.renderPreviews(); } catch(err){} }
+      if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    }
+  }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset) return;
+  if(el.dataset.v74){
+    WP.ensureV74Defaults();
+    WP.S.v[el.dataset.v74] = el.value;
+    applyV74Change();
+    return;
+  }
+  if(el.dataset.r74){
+    var row = el.closest('.v74-rule-row');
+    var idx = row ? parseInt(row.dataset.r74Idx, 10) : -1;
+    if(WP.S && Array.isArray(WP.S.trStSmallRules) && WP.S.trStSmallRules[idx]){
+      WP.S.trStSmallRules[idx][el.dataset.r74] = el.value;
+      renderV74RulePreview();
+      if(typeof WP.save === 'function') WP.save(true);
+      if(typeof WP.renderPreviews === 'function'){ try { WP.renderPreviews(); } catch(err){} }
+      if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    }
+  }
+});
+
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t) return;
+  if(t.id === 'bV74AddRule'){
+    WP.ensureV74Defaults();
+    WP.S.trStSmallRules.push({ st: '', sub: '', pos: 'top', sz: 68 });
+    applyV74Change();
+    return;
+  }
+  if(t.id === 'bV74Sample'){
+    WP.ensureV74Defaults();
+    var presets = [
+      { st: '大阪梅田', sub: '大阪', pos: 'top', sz: 68 },
+      { st: '天六', sub: '六', pos: 'bottom', sz: 72 }
+    ];
+    var added = 0;
+    for(var i = 0; i < presets.length; i++){
+      var pr = presets[i];
+      var exists = WP.S.trStSmallRules.some(function(x){ return x && x.st === pr.st && x.sub === pr.sub; });
+      if(!exists){ WP.S.trStSmallRules.push(Object.assign({}, pr)); added++; }
+    }
+    applyV74Change();
+    if(typeof WP.toast === 'function') WP.toast(added ? '大阪梅田(上寄せ)・天六(下寄せ)の例を追加しました' : 'サンプルはすでに登録済みです');
+    return;
+  }
+  var delBtn = t.closest ? t.closest('#v74RuleList [data-r74-del]') : null;
+  if(delBtn){
+    var row = delBtn.closest('.v74-rule-row');
+    var idx = row ? parseInt(row.dataset.r74Idx, 10) : -1;
+    if(WP.S && Array.isArray(WP.S.trStSmallRules) && idx >= 0){
+      WP.S.trStSmallRules.splice(idx, 1);
+      applyV74Change();
+    }
+  }
+});
+
+/* Persist Per-Transit trArrDepDir on #eSav */
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV74Defaults();
+  injectV74UI();
+  syncV74UI();
+
+  setTimeout(function(){
+    injectV74UI();
+    syncV74UI();
+
+    var savBtn = getEl('eSav');
+    if(savBtn && !savBtn._v74Bound){
+      savBtn._v74Bound = true;
+      var origSav = savBtn.onclick;
+      savBtn.onclick = function(e){
+        var targetId = getEl('eId') ? getEl('eId').value : '';
+        var prevLen = (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.length : 0;
+        var isTran = !!(getEl('eTranBox') && getEl('eTranBox').style.display !== 'none');
+        var sel = document.querySelector('#v69TrUnifiedSec [data-v69="trArrDepDir"]');
+        var dirVal = sel ? sel.value : '';
+        if(typeof origSav === 'function') origSav.call(this, e);
+        if(!isTran || !WP.S || !Array.isArray(WP.S.evs)) return;
+        var ev = null;
+        if(targetId){
+          for(var i = 0; i < WP.S.evs.length; i++){
+            if(WP.S.evs[i] && WP.S.evs[i].id === targetId){ ev = WP.S.evs[i]; break; }
+          }
+        } else if(WP.S.evs.length > prevLen){
+          ev = WP.S.evs[WP.S.evs.length - 1];
+        }
+        if(!ev) return;
+        if(dirVal){
+          ev.trOv = Object.assign({}, ev.trOv || {}, { trArrDepDir: dirVal });
+        } else if(ev.trOv && ev.trOv.trArrDepDir){
+          delete ev.trOv.trArrDepDir;
+        }
+        if(typeof WP.save === 'function') WP.save(true);
+        if(typeof WP.renderSheet === 'function') WP.renderSheet();
+      };
+    }
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+  }, 320);
+});
+})();
+window.__wpDone = 'V74SmallAlignAndTimeDir';
+</script>

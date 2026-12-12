@@ -1,0 +1,469 @@
+<style id="wp-v70-style">
+.v70-sub-hd{
+  font-size:10px;font-weight:800;color:#1e40af;background:#eff6ff;
+  border-left:3px solid #2563eb;padding:2px 6px;border-radius:0 4px 4px 0;
+  margin:6px 0 3px;
+}
+.v70-sub-hd.is-first{margin-top:2px;}
+.v70-hidden{display:none!important;}
+#v69ExpCenter .v70-btn-grid4{
+  display:grid;grid-template-columns:1fr 1fr;gap:5px;
+}
+</style>
+
+<template id="v70TplEcoSec">
+  <details id="v70EcoSec" class="sec">
+    <summary><span class="sum-lbl"><svg class="ui-ic sm" viewBox="0 0 24 24"><path d="M12 22c5.5-2.5 8-7.5 8-14a8 8 0 0 0-16 0c0 6.5 2.5 11.5 8 14Z"/><path d="M12 22V10"/></svg><span>エコ印刷プリセット</span></span></summary>
+    <div class="sec-in"></div>
+  </details>
+</template>
+
+<script>
+window.__wpStart = 'V70PanelConsolidator';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+function makeSubHd(text, isFirst){
+  var d = document.createElement('div');
+  d.className = 'v70-sub-hd' + (isFirst ? ' is-first' : '');
+  d.textContent = text;
+  return d;
+}
+
+function setSummaryTitle(detEl, text){
+  if(!detEl) return;
+  var sum = detEl.querySelector(':scope > summary') || detEl.firstElementChild;
+  if(!sum) return;
+  var sp = sum.querySelector('.sum-lbl > span:last-child');
+  if(sp) sp.textContent = text;
+  else sum.textContent = text;
+}
+
+function getSecIn(detEl){
+  if(!detEl) return null;
+  var kids = detEl.children || [];
+  for(var i = 0; i < kids.length; i++){
+    if(kids[i].classList && kids[i].classList.contains('sec-in')) return kids[i];
+  }
+  return null;
+}
+
+function directDetails(pane){
+  var out = [];
+  if(!pane || !pane.children) return out;
+  for(var i = 0; i < pane.children.length; i++){
+    if(pane.children[i].tagName === 'DETAILS') out.push(pane.children[i]);
+  }
+  return out;
+}
+
+function summaryText(detEl){
+  if(!detEl || !detEl.firstElementChild) return '';
+  return (detEl.firstElementChild.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+/* Remove exact duplicate [data-b] rows inside a merged container (keeps the first/higher-featured one) */
+function dedupeBindingsIn(container){
+  if(!container) return;
+  var seen = {};
+  var els = container.querySelectorAll('[data-b]');
+  for(var i = 0; i < els.length; i++){
+    var el = els[i];
+    var b = el.dataset.b;
+    if(!b) continue;
+    if(seen[b]){
+      var row = el.closest('label.sw-r') || el.closest('.rng-wrap') || el.parentElement;
+      if(row && row !== container) row.classList.add('v70-hidden');
+    } else {
+      seen[b] = true;
+    }
+  }
+}
+
+/* Support global 'frameless' transit style (from v42) inside v55 selector */
+var origV55TrElV70 = WP.applyV55ToTransitEl;
+if(typeof origV55TrElV70 === 'function'){
+  WP.applyV55ToTransitEl = function(card, ev, state, isPrint){
+    var S = state || WP.S || {};
+    var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+    var effSt = ov.v55Style || (S.d && S.d.trV55Style) || 'default';
+    if(card && effSt === 'frameless'){
+      var r = origV55TrElV70.call(this, card, ev, Object.assign({}, S, { d: Object.assign({}, S.d || {}, { trV55Style: 'default', trBgMode: 'transparent' }) }), isPrint);
+      card.classList.add('tr-v69-frameless');
+      return r;
+    }
+    return origV55TrElV70.apply(this, arguments);
+  };
+}
+
+/* ===== 1. Consolidate #p-prn (印刷・同期タブ) ===== */
+function consolidatePrintTab(){
+  var pPrn = getEl('p-prn');
+  if(!pPrn) return;
+
+  var expCenter = getEl('v69ExpCenter');
+  var bPP2 = getEl('bPP2');
+  var bPrn2 = getEl('bPrn2');
+  var ecoList = getEl('ecoList');
+
+  /* 1A. Move Print Preview Toggle (#bPP2) Into #v69ExpCenter & Hide Duplicate #bPrn2 */
+  if(expCenter && bPP2 && !expCenter.contains(bPP2)){
+    var topGrid = expCenter.querySelector('.g3, .v70-btn-grid4');
+    if(topGrid){
+      topGrid.className = 'v70-btn-grid4';
+      bPP2.classList.add('btn-sm');
+      bPP2.textContent = '印刷プレビュー';
+      topGrid.appendChild(bPP2);
+    }
+  }
+  if(bPrn2) bPrn2.classList.add('v70-hidden');
+
+  /* Hide legacy duplicate Print Range controls outside #v69ExpCenter */
+  var legacyRangeSelectors = [
+    '#prnMode', '#prnStart', '#prnEnd', '#prnRngBox', '#prnRngRow',
+    '[data-b="p.prnMode"]', '[data-b="p.range"]', '[data-b="p.mode"]',
+    '[data-b="p.rStart"]', '[data-b="p.rEnd"]'
+  ];
+  for(var ri = 0; ri < legacyRangeSelectors.length; ri++){
+    var nodes = pPrn.querySelectorAll(legacyRangeSelectors[ri]);
+    for(var ni = 0; ni < nodes.length; ni++){
+      if(expCenter && expCenter.contains(nodes[ni])) continue;
+      var wrap = nodes[ni].closest('.g2') || nodes[ni].parentElement;
+      if(wrap && wrap !== pPrn) wrap.classList.add('v70-hidden');
+      else nodes[ni].classList.add('v70-hidden');
+    }
+  }
+
+  /* 1B. Move #ecoList (and any remaining unique controls in legacy print .card) into clean #v70EcoSec */
+  if(ecoList){
+    var legacyCard = ecoList.closest('.card');
+    if(legacyCard && legacyCard.parentNode === pPrn && !getEl('v70EcoSec')){
+      var tpl = getEl('v70TplEcoSec');
+      if(tpl && tpl.content){
+        var frag = tpl.content.cloneNode(true);
+        if(expCenter && expCenter.nextSibling) pPrn.insertBefore(frag, expCenter.nextSibling);
+        else pPrn.appendChild(frag);
+      }
+      var ecoSecIn = getSecIn(getEl('v70EcoSec'));
+      if(ecoSecIn){
+        var chs = Array.prototype.slice.call(legacyCard.children);
+        for(var ci = 0; ci < chs.length; ci++){
+          var ch = chs[ci];
+          if(ch.classList.contains('ctitle') || ch.classList.contains('v70-hidden')) continue;
+          /* Skip empty button row left behind after moving #bPP2 and hiding #bPrn2 */
+          if(ch.querySelectorAll('button:not(.v70-hidden), select:not(.v70-hidden), input:not(.v70-hidden), #ecoList').length === 0) continue;
+          ecoSecIn.appendChild(ch);
+        }
+        legacyCard.classList.add('v70-hidden');
+      }
+    }
+  }
+
+  /* 1C. Consolidate GAS Sync + v68 Complete Cloud Sync + v65 Duplicate Guard into One Sync Area */
+  var gasInfo = getEl('gasInfo');
+  var gasDet = gasInfo ? gasInfo.closest('details.sec') : null;
+  var gasSecIn = getSecIn(gasDet);
+  var v68Box = getEl('v68CloudBox');
+  var v65Box = getEl('v65DupBox');
+
+  if(gasSecIn){
+    setSummaryTitle(gasDet, 'Googleカレンダー連携・完全クラウド同期（v68＋v65）');
+    /* Hide obsolete partial cloud-config buttons superseded by v68 */
+    var oldBtns = gasSecIn.querySelectorAll('button');
+    for(var bi = 0; bi < oldBtns.length; bi++){
+      var btn = oldBtns[bi];
+      if((v68Box && v68Box.contains(btn)) || (v65Box && v65Box.contains(btn))) continue;
+      var bid = (btn.id || '').toLowerCase();
+      var btxt = (btn.textContent || '').trim();
+      if(bid === 'bcloudsave' || bid === 'bcloudload' || bid === 'bcsav' || bid === 'bcload' ||
+         /^(?:☁\s*|⬇\s*)?(?:設定を)?クラウド(?:へ)?(?:保存|読込|復元)$/.test(btxt)){
+        btn.classList.add('v70-hidden');
+        if(btn.parentElement && btn.parentElement.classList.contains('g2') &&
+           btn.parentElement.querySelectorAll('button:not(.v70-hidden)').length === 0){
+          btn.parentElement.classList.add('v70-hidden');
+        }
+      }
+    }
+    if(v68Box && !gasSecIn.contains(v68Box)){
+      gasSecIn.insertBefore(v68Box, gasSecIn.firstChild);
+    }
+    if(v65Box && !gasSecIn.contains(v65Box)){
+      gasSecIn.appendChild(v65Box);
+    }
+  }
+
+  /* Hide old v67 export card if still present */
+  var old67 = getEl('v67ExpPanel');
+  if(old67) old67.classList.add('v70-hidden');
+}
+
+/* ===== 2. Consolidate #p-look (見た目・字タブ) ===== */
+function consolidateLookTab(){
+  var pLook = getEl('p-look');
+  if(!pLook) return;
+
+  var dets = directDetails(pLook);
+
+  /* --- 2A. Event Block Design Consolidation (Legacy + v55 Independent Bg + Shadow) --- */
+  var v55EvDet = getEl('v55EvBgSec');
+  var legEvDet = null, legShDet = null, legOvfDet = null;
+
+  for(var i = 0; i < dets.length; i++){
+    var d = dets[i];
+    if(d === v55EvDet || d.id === 'v55TrDesignSec' || d.id === 'v64BoxSec') continue;
+    var txt = summaryText(d);
+    if(!legEvDet && (d.querySelector('#stGal, #cstyleChips, #blkPrevBox, #cardPreviewBox, [data-b="d.st"], [data-b="d.cardStyle"]') || /予定ブロックデザイン/.test(txt))){
+      legEvDet = d;
+    } else if(!legShDet && (d.querySelector('#shPreBtns, [data-b="d.shX"], [data-b="d.shBlur"]') || /^.*影（ドロップシャドウ）/.test(txt) || /影設定/.test(txt))){
+      legShDet = d;
+    } else if(!legOvfDet && (d.querySelector('[data-b="d.overflowMode"], #bRstOvf') || /はみ出し自動調整/.test(txt))){
+      legOvfDet = d;
+    }
+  }
+
+  if(v55EvDet && !v55EvDet.dataset.v70Merged){
+    v55EvDet.dataset.v70Merged = '1';
+    setSummaryTitle(v55EvDet, '予定ブロックデザイン【スタイル・帯・独立背景・影 統合】');
+    var evTargetIn = getSecIn(v55EvDet);
+
+    if(evTargetIn){
+      /* Wrap existing v55 children cleanly */
+      var v55Nodes = Array.prototype.slice.call(evTargetIn.children);
+      var v55Prev = getEl('v55EvPrev');
+
+      /* Relocate legacy event block design controls ABOVE v55 details, keeping one unified preview */
+      if(legEvDet){
+        var legIn = getSecIn(legEvDet);
+        if(legIn){
+          var anchor = v55Prev ? v55Prev.nextSibling : evTargetIn.firstChild;
+          evTargetIn.insertBefore(makeSubHd('① カードスタイル・パターン・枠線・角丸', true), anchor);
+          var lKids = Array.prototype.slice.call(legIn.children);
+          for(var lk = 0; lk < lKids.length; lk++){
+            var kn = lKids[lk];
+            if(v55Prev && (kn.id === 'blkPrevBox' || kn.id === 'cardPreviewBox' || kn.classList.contains('blk-prev-wrap') || kn.classList.contains('card-preview-box'))){
+              kn.classList.add('v70-hidden');
+              continue;
+            }
+            evTargetIn.insertBefore(kn, anchor);
+          }
+          if(v55Nodes.length > (v55Prev ? 1 : 0)){
+            evTargetIn.insertBefore(makeSubHd('② 帯と背景の分離・独立背景・不透明度（v55）', false), anchor);
+          }
+        }
+        if(legEvDet.open) v55EvDet.open = true;
+        legEvDet.classList.add('v70-hidden');
+      }
+
+      /* Relocate legacy drop-shadow controls into ③ subgroup */
+      if(legShDet){
+        var shIn = getSecIn(legShDet);
+        if(shIn){
+          evTargetIn.appendChild(makeSubHd('③ 影（ドロップシャドウ）プリセット＆詳細', false));
+          var sKids = Array.prototype.slice.call(shIn.children);
+          for(var sk = 0; sk < sKids.length; sk++) evTargetIn.appendChild(sKids[sk]);
+        }
+        legShDet.classList.add('v70-hidden');
+      }
+
+      dedupeBindingsIn(evTargetIn);
+    }
+  }
+
+  /* Relocate legacy Overflow panel from #p-look into #v58ShortSec (in #p-disp) keeping unique badge/reset controls */
+  if(legOvfDet && !legOvfDet.dataset.v70Moved){
+    legOvfDet.dataset.v70Moved = '1';
+    var shSecIn = getSecIn(getEl('v58ShortSec'));
+    var ovfIn = getSecIn(legOvfDet);
+    if(shSecIn && ovfIn){
+      var box = document.createElement('div');
+      box.className = 'subbox';
+      box.appendChild(makeSubHd('はみ出し警告バッジ・従来補正リセット', true));
+      var oKids = Array.prototype.slice.call(ovfIn.children);
+      for(var ok = 0; ok < oKids.length; ok++){
+        /* Hide only superseded mode dropdown if v58 shMode already exists; keep badge & reset button */
+        var hasModeSel = !!(oKids[ok].querySelector && oKids[ok].querySelector('[data-b="d.overflowMode"]'));
+        if(hasModeSel) continue;
+        box.appendChild(oKids[ok]);
+      }
+      if(box.children.length > 1) shSecIn.appendChild(box);
+      legOvfDet.classList.add('v70-hidden');
+    }
+  }
+
+  /* --- 2B. Transit Block Design Consolidation (v55 + v65 Unified Shadow + Legacy v40/v42 Margins) --- */
+  var v55TrDet = getEl('v55TrDesignSec');
+  var legTrDet = null;
+  for(var j = 0; j < dets.length; j++){
+    var dt = dets[j];
+    if(dt === v55TrDet || dt === v55EvDet || dt.id === 'v64BoxSec' || dt.classList.contains('v70-hidden')) continue;
+    var tTxt = summaryText(dt);
+    if(dt.querySelector('#trDesignLiveBox, [data-b="d.trPadY"], [data-b="d.trGapX"], [data-b="d.trSt"]') || /移動ブロックデザイン/.test(tTxt)){
+      legTrDet = dt;
+      break;
+    }
+  }
+
+  if(v55TrDet && !v55TrDet.dataset.v70Merged){
+    v55TrDet.dataset.v70Merged = '1';
+    setSummaryTitle(v55TrDet, '移動ブロックデザイン【スタイル・帯・独立背景・余白・影 統合】');
+    var trTargetIn = getSecIn(v55TrDet);
+
+    if(trTargetIn){
+      /* Add '0. 枠なし（透明）' option to global d.trV55Style selector so zero styles are lost */
+      var trStSel = trTargetIn.querySelector('[data-b="d.trV55Style"], [data-v55="trV55Style"], #v55TrStyleSel');
+      if(trStSel && !trStSel.querySelector('option[value="frameless"]')){
+        var opt0 = document.createElement('option');
+        opt0.value = 'frameless';
+        opt0.textContent = '0. 枠なし（透明・フラット）';
+        trStSel.insertBefore(opt0, trStSel.firstChild);
+      }
+
+      var v55TrPrev = getEl('v55TrPrev');
+      if(v55TrPrev && v55TrPrev.nextSibling){
+        trTargetIn.insertBefore(makeSubHd('① スタイル・帯・独立背景・枠線・影（v55＋v65）', true), v55TrPrev.nextSibling);
+      }
+
+      if(legTrDet){
+        var legTrIn = getSecIn(legTrDet);
+        if(legTrIn){
+          var movedWrap = document.createElement('div');
+          movedWrap.id = 'v70TrLegWrap';
+          movedWrap.appendChild(makeSubHd('② 内部余白・行間・駅チップ・路線バー・アイコン詳細', false));
+          var ltKids = Array.prototype.slice.call(legTrIn.children);
+          for(var tk = 0; tk < ltKids.length; tk++){
+            var tn = ltKids[tk];
+            if(v55TrPrev && (tn.id === 'trDesignLiveBox' || (tn.querySelector && tn.querySelector('#trDesignLiveBox')))){
+              tn.classList.add('v70-hidden');
+              continue;
+            }
+            movedWrap.appendChild(tn);
+          }
+          if(movedWrap.children.length > 1){
+            trTargetIn.appendChild(movedWrap);
+          }
+        }
+        legTrDet.classList.add('v70-hidden');
+      }
+
+      dedupeBindingsIn(trTargetIn);
+    }
+  }
+
+  /* Ensure clean logical order in #p-look: Theme -> Event Design -> Transit Design -> Box Design (v64) -> Typography/Fonts */
+  var box64 = getEl('v64BoxSec');
+  if(v55TrDet && v55EvDet && v55EvDet.nextSibling !== v55TrDet){
+    pLook.insertBefore(v55TrDet, v55EvDet.nextSibling);
+  }
+  if(box64 && v55TrDet && v55TrDet.nextSibling !== box64){
+    pLook.insertBefore(box64, v55TrDet.nextSibling);
+  }
+}
+
+/* ===== 3. Consolidate #p-disp (表示・時間割タブ) ===== */
+function consolidateDispTab(){
+  var pDisp = getEl('p-disp');
+  if(!pDisp) return;
+
+  var dets = directDetails(pDisp);
+  var trDispDets = [];
+  var shSec = getEl('v58ShortSec');
+  var oorSec = getEl('v58OorSec');
+
+  for(var i = 0; i < dets.length; i++){
+    var d = dets[i];
+    if(d === shSec || d === oorSec) continue;
+    var txt = summaryText(d);
+    if(d.querySelector('#v40TrBox, #v44AttBox, #v63OvlBox, [data-b="v.trLayout"], [data-b="v.trPlat"]') || /移動ルート/.test(txt)){
+      trDispDets.push(d);
+    }
+  }
+
+  /* Merge any secondary transit-display <details> in #p-disp into the primary one */
+  if(trDispDets.length > 1){
+    var primaryTr = trDispDets[0];
+    var primaryIn = getSecIn(primaryTr);
+    if(primaryIn){
+      for(var m = 1; m < trDispDets.length; m++){
+        var extraIn = getSecIn(trDispDets[m]);
+        if(extraIn){
+          var eKids = Array.prototype.slice.call(extraIn.children);
+          for(var ek = 0; ek < eKids.length; ek++) primaryIn.appendChild(eKids[ek]);
+        }
+        trDispDets[m].classList.add('v70-hidden');
+      }
+      dedupeBindingsIn(primaryIn);
+    }
+  }
+
+  /* Hide redundant basic v.ot select when richer #v58OorSec (oorMode) is present */
+  if(oorSec){
+    var legacyOt = pDisp.querySelector('select[data-b="v.ot"]');
+    if(legacyOt && !oorSec.contains(legacyOt)){
+      var otWrap = legacyOt.parentElement;
+      if(otWrap && otWrap !== pDisp) otWrap.classList.add('v70-hidden');
+    }
+  }
+
+  /* Place #v58ShortSec & #v58OorSec right after the transit/timetable sections so basic axis settings stay at the top */
+  var anchorTr = trDispDets.length ? trDispDets[0] : null;
+  if(anchorTr && shSec && oorSec && !pDisp.dataset.v70Ordered){
+    pDisp.dataset.v70Ordered = '1';
+    if(anchorTr.nextSibling){
+      pDisp.insertBefore(oorSec, anchorTr.nextSibling);
+      pDisp.insertBefore(shSec, oorSec);
+    } else {
+      pDisp.appendChild(shSec);
+      pDisp.appendChild(oorSec);
+    }
+  }
+}
+
+/* Keep consolidated live previews synchronized when any control in #v55EvBgSec / #v55TrDesignSec changes */
+function refreshLookPreviews(){
+  if(typeof WP.renderPreviews === 'function'){
+    try { WP.renderPreviews(); } catch(e){}
+  }
+}
+
+function runConsolidation(){
+  try { consolidatePrintTab(); } catch(e){}
+  try { consolidateLookTab(); } catch(e){}
+  try { consolidateDispTab(); } catch(e){}
+}
+
+var origSbV70 = WP.buildSidebar;
+if(typeof origSbV70 === 'function'){
+  WP.buildSidebar = function(){
+    var r = origSbV70.apply(this, arguments);
+    runConsolidation();
+    return r;
+  };
+}
+
+var origSyncV70 = WP.syncUI;
+if(typeof origSyncV70 === 'function'){
+  WP.syncUI = function(){
+    var r = origSyncV70.apply(this, arguments);
+    runConsolidation();
+    return r;
+  };
+}
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.closest) return;
+  if(el.closest('#v55EvBgSec') || el.closest('#v55TrDesignSec')){
+    setTimeout(refreshLookPreviews, 30);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  runConsolidation();
+  setTimeout(runConsolidation, 260);
+});
+})();
+window.__wpDone = 'V70PanelConsolidator';
+</script>

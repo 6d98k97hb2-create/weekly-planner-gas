@@ -1,0 +1,923 @@
+<style id="wp-v69-exp-style">
+.v69-exp-card{border:1px solid #93c5fd;background:#f8fafc;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;margin-bottom:6px;}
+.v69-exp-stat{font-size:10px;font-weight:700;color:#475569;line-height:1.38;background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:4px 7px;}
+.v69-exp-stat.busy{color:#1d4ed8;border-color:#bfdbfe;background:#eff6ff;}
+.v69-exp-stat.err{color:#b91c1c;border-color:#fecaca;background:#fef2f2;}
+.v69-exp-stat.ok{color:#065f46;border-color:#a7f3d0;background:#ecfdf5;}
+
+/* Busy Overlay While Capturing Unscaled Exact Sheet */
+#v69BusyMask{
+  display:none;position:fixed;inset:0;z-index:9900;
+  background:rgba(15,23,42,.58);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  align-items:center;justify-content:center;
+}
+#v69BusyMask.on{display:flex;}
+.v69-busy-box{
+  background:#ffffff;color:#0f172a;border-radius:12px;padding:16px 22px;
+  box-shadow:0 12px 36px rgba(15,23,42,.32);text-align:center;min-width:220px;
+}
+.v69-busy-ttl{font-size:13px;font-weight:800;margin-bottom:4px;}
+.v69-busy-sub{font-size:11px;color:#475569;font-weight:600;}
+
+/* Unified Full-Screen Raw PDF & Multi-Page Image Viewer */
+#v69ViewerMbg{
+  display:none;position:fixed;inset:0;z-index:9600;
+  background:rgba(15,23,42,.88);flex-direction:column;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+}
+#v69ViewerMbg.on{display:flex;}
+.v69-vw-bar{
+  flex-shrink:0;min-height:48px;padding:6px 10px;background:#0f172a;color:#f8fafc;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;
+  border-bottom:1px solid rgba(255,255,255,.15);
+}
+.v69-vw-ttl{font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;}
+.v69-vw-acts{display:flex;align-items:center;flex-wrap:wrap;gap:5px;}
+.v69-vw-acts a.btn,.v69-vw-acts button.btn{text-decoration:none;height:28px;font-size:11px;padding:0 9px;}
+.v69-vw-body{
+  flex:1;min-height:0;position:relative;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;overflow:auto;background:#334155;padding:10px;gap:8px;
+}
+#v69PdfWrap{width:100%;height:100%;display:none;flex-direction:column;align-items:center;gap:8px;}
+#v69PdfEmbed{width:100%;flex:1;min-height:240px;border:none;background:#ffffff;border-radius:6px;}
+#v69ImgWrap{display:none;flex-direction:column;align-items:center;gap:8px;max-width:100%;max-height:100%;}
+#v69ImgNav{display:none;align-items:center;gap:8px;background:rgba(15,23,42,.8);color:#fff;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;}
+#v69ImgPrev{
+  max-width:100%;max-height:calc(100dvh - 150px);object-fit:contain;
+  background:#ffffff;border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.38);
+  -webkit-touch-callout:default;
+}
+.v69-vw-tip{
+  font-size:10.5px;color:#e2e8f0;text-align:center;background:rgba(15,23,42,.74);
+  padding:5px 11px;border-radius:99px;line-height:1.35;
+}
+.v69-hide-dup{display:none!important;}
+@media print{#v69ViewerMbg,#v69BusyMask{display:none!important;}}
+</style>
+
+<template id="v69TplExpCenter">
+  <div id="v69ExpCenter" class="v69-exp-card">
+    <div class="ctitle">
+      <span class="ctitle-in"><svg class="ui-ic xs" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>統合 印刷・生PDF・画像出力センター（v69）</span>
+    </div>
+    <div class="g3">
+      <button type="button" id="bV69DoPdf" class="btn btn-p btn-sm">生PDF表示</button>
+      <button type="button" id="bV69DoImg" class="btn btn-sm">画像出力</button>
+      <button type="button" id="bV69DoPrn" class="btn btn-sm">通常印刷</button>
+    </div>
+
+    <div class="g2">
+      <div>
+        <label class="lbl">出力範囲（PDF・画像・印刷共通）</label>
+        <select class="sel" data-v69e="expRange">
+          <option value="current">現在の表示（1枚）</option>
+          <option value="range">複数週をまとめて出力</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">描画エンジン</label>
+        <select class="sel" data-v69e="expEngine">
+          <option value="exact">完全一致（表示どおり・推奨）</option>
+          <option value="canvas">互換モード（Canvas）</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="v69RangeRow" class="g2" style="display:none;">
+      <div><label class="lbl">開始日</label><input type="date" class="inp" data-v69e="expStart"></div>
+      <div><label class="lbl">終了日</label><input type="date" class="inp" data-v69e="expEnd"></div>
+    </div>
+
+    <div class="g2">
+      <div>
+        <label class="lbl">画像フォーマット</label>
+        <select class="sel" data-v69e="expImgFmt">
+          <option value="png">PNG（高画質・文字鮮明）</option>
+          <option value="jpeg">JPEG（軽量）</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">出力解像度</label>
+        <select class="sel" data-v69e="expScale">
+          <option value="1.5">1.5x（軽量）</option>
+          <option value="2">2x（標準・高精細）</option>
+          <option value="3">3x（超高精細）</option>
+        </select>
+      </div>
+    </div>
+
+    <label class="sw-r"><span>印刷設定（影OFF・エコ印刷・網掛け）を画像・生PDFへ適用</span><span class="sw"><input type="checkbox" data-v69e="expUsePrint"><i></i></span></label>
+    <label class="sw-r"><span>PWA起動時は全ての印刷ボタンから生PDFを開く</span><span class="sw"><input type="checkbox" data-v69e="expPwaRawPdf"><i></i></span></label>
+    <div id="v69ExpStat" class="v69-exp-stat">画面表示そのままのレイアウトで画像・生PDF（複数週対応）を出力します。</div>
+  </div>
+</template>
+
+<template id="v69TplBusy">
+  <div id="v69BusyMask">
+    <div class="v69-busy-box">
+      <div id="v69BusyTtl" class="v69-busy-ttl">出力データを生成中...</div>
+      <div id="v69BusySub" class="v69-busy-sub">表示そのままのレイアウトで書き出しています</div>
+    </div>
+  </div>
+</template>
+
+<template id="v69TplViewer">
+  <div id="v69ViewerMbg" role="dialog" aria-modal="true">
+    <div class="v69-vw-bar">
+      <span id="v69VwTitle" class="v69-vw-ttl">出力プレビュー</span>
+      <div class="v69-vw-acts">
+        <a id="aV69VwSheet" class="btn btn-p" href="#" target="_blank" rel="noopener">生データを別シートで表示（共有可）</a>
+        <button type="button" id="bV69VwShare" class="btn btn-p" style="display:none;">共有 / 保存</button>
+        <a id="aV69VwDl" class="btn" href="#" download="weekly_planner.pdf">ダウンロード</a>
+        <button type="button" id="bV69VwDirect" class="btn" style="display:none;">この画面で生PDF表示</button>
+        <button type="button" id="bV69VwClose" class="btn btn-d">閉じる</button>
+      </div>
+    </div>
+    <div class="v69-vw-body">
+      <div id="v69PdfWrap">
+        <iframe id="v69PdfEmbed" title="Raw PDF Viewer"></iframe>
+        <div class="v69-vw-tip">PWAで共有ボタンが押せない場合は、上部の「生データを別シートで表示（共有可）」または「共有 / 保存」から保存できます</div>
+      </div>
+      <div id="v69ImgWrap">
+        <div id="v69ImgNav">
+          <button type="button" id="bV69ImgPrev" class="btn btn-xs">◀ 前</button>
+          <span id="v69ImgPageLbl">1 / 1</span>
+          <button type="button" id="bV69ImgNext" class="btn btn-xs">次 ▶</button>
+        </div>
+        <img id="v69ImgPrev" alt="Weekly Planner Output">
+        <div class="v69-vw-tip">画像を長押しして「写真に保存」、または上部の「共有 / 保存」「ダウンロード」から保存できます</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V69ExactExportPrint';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V69_EXP_DEF = {
+  expRange: 'current',
+  expStart: '',
+  expEnd: '',
+  expEngine: 'exact',
+  expImgFmt: 'png',
+  expScale: '2',
+  expUsePrint: true,
+  expPwaRawPdf: true
+};
+
+WP.ensureV69ExpDefaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.p) WP.S.p = {};
+  var p = WP.S.p, def = WP.V69_EXP_DEF, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(p[ks[i]] === undefined) p[ks[i]] = def[ks[i]];
+  }
+  if(!p.expStart && WP.S.anchor) p.expStart = WP.S.anchor;
+  if(!p.expEnd && WP.S.anchor){
+    if(typeof WP.ymd === 'function' && typeof WP.addD === 'function' && typeof WP.pYmd === 'function'){
+      p.expEnd = WP.ymd(WP.addD(WP.pYmd(WP.S.anchor), 21));
+    } else {
+      p.expEnd = WP.S.anchor;
+    }
+  }
+};
+
+function isPwaStandalone(){
+  try {
+    if(window.navigator && window.navigator.standalone === true) return true;
+    if(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+  } catch(e){}
+  return false;
+}
+
+function setStat(msg, cls){
+  var el = getEl('v69ExpStat');
+  if(!el) return;
+  el.textContent = msg;
+  el.className = 'v69-exp-stat' + (cls ? (' ' + cls) : '');
+}
+
+function setBusy(on, ttl, sub){
+  ensureOverlays();
+  var m = getEl('v69BusyMask');
+  if(!m) return;
+  if(ttl && getEl('v69BusyTtl')) getEl('v69BusyTtl').textContent = ttl;
+  if(sub && getEl('v69BusySub')) getEl('v69BusySub').textContent = sub;
+  m.classList.toggle('on', !!on);
+}
+
+/* ===== 1. Dynamic Script Loaders (modern-screenshot Primary + html2canvas Fallback) ===== */
+var msPromise = null;
+function loadModernScreenshot(){
+  if(window.modernScreenshot && typeof window.modernScreenshot.domToCanvas === 'function'){
+    return Promise.resolve(window.modernScreenshot);
+  }
+  if(msPromise) return msPromise;
+  var urls = [
+    'https://cdn.jsdelivr.net/npm/modern-screenshot@4.4.39/dist/index.js',
+    'https://unpkg.com/modern-screenshot@4.4.39/dist/index.js'
+  ];
+  function tryUrl(idx){
+    if(idx >= urls.length) return Promise.reject(new Error('modern-screenshot load failed'));
+    return new Promise(function(resolve, reject){
+      var s = document.createElement('script');
+      s.src = urls[idx];
+      s.async = true;
+      var done = false;
+      var tmr = setTimeout(function(){ if(!done){ done = true; reject(new Error('timeout')); } }, 9000);
+      s.onload = function(){
+        if(done) return;
+        done = true; clearTimeout(tmr);
+        if(window.modernScreenshot && typeof window.modernScreenshot.domToCanvas === 'function') resolve(window.modernScreenshot);
+        else reject(new Error('missing global'));
+      };
+      s.onerror = function(){ if(!done){ done = true; clearTimeout(tmr); reject(new Error('err')); } };
+      document.head.appendChild(s);
+    }).catch(function(){ return tryUrl(idx + 1); });
+  }
+  msPromise = tryUrl(0).catch(function(e){ msPromise = null; throw e; });
+  return msPromise;
+}
+
+var h2cPromise = null;
+function loadHtml2Canvas(){
+  if(typeof window.html2canvas === 'function') return Promise.resolve(window.html2canvas);
+  if(h2cPromise) return h2cPromise;
+  var urls = [
+    'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'
+  ];
+  function tryUrl(idx){
+    if(idx >= urls.length) return Promise.reject(new Error('画像化ライブラリの読込に失敗しました'));
+    return new Promise(function(resolve, reject){
+      var s = document.createElement('script');
+      s.src = urls[idx];
+      s.async = true;
+      var done = false;
+      var tmr = setTimeout(function(){ if(!done){ done = true; reject(new Error('timeout')); } }, 9000);
+      s.onload = function(){
+        if(done) return;
+        done = true; clearTimeout(tmr);
+        if(typeof window.html2canvas === 'function') resolve(window.html2canvas);
+        else reject(new Error('missing global'));
+      };
+      s.onerror = function(){ if(!done){ done = true; clearTimeout(tmr); reject(new Error('err')); } };
+      document.head.appendChild(s);
+    }).catch(function(){ return tryUrl(idx + 1); });
+  }
+  h2cPromise = tryUrl(0).catch(function(e){ h2cPromise = null; throw e; });
+  return h2cPromise;
+}
+
+function waitPaint(ms){
+  return new Promise(function(res){
+    var go = function(){ setTimeout(res, ms || 50); };
+    if(window.requestAnimationFrame){
+      window.requestAnimationFrame(function(){ window.requestAnimationFrame(go); });
+    } else {
+      go();
+    }
+  });
+}
+
+/* ===== 2. Exact Live-Sheet Capture (Zero Truncation, Exact Browser Layout) ===== */
+function prepareLiveA4ForCapture(a4){
+  var undoFns = [];
+
+  /* Save & clear zoom transform so element is measured & rendered at true 1:1 A4 pixels */
+  var prevTransform = a4.style.transform;
+  var prevShadow = a4.style.boxShadow;
+  var prevMargin = a4.style.margin;
+  var scaler = getEl('scaler');
+  var prevScW = scaler ? scaler.style.width : '';
+  var prevScH = scaler ? scaler.style.height : '';
+
+  var origW = a4.offsetWidth || (a4.classList.contains('portrait') ? 793 : 1122);
+  var origH = a4.offsetHeight || (a4.classList.contains('portrait') ? 1122 : 793);
+
+  a4.style.transform = 'none';
+  a4.style.boxShadow = 'none';
+  a4.style.margin = '0';
+  if(scaler){
+    scaler.style.width = origW + 'px';
+    scaler.style.height = origH + 'px';
+  }
+  undoFns.push(function(){
+    a4.style.transform = prevTransform;
+    a4.style.boxShadow = prevShadow;
+    a4.style.margin = prevMargin;
+    if(scaler){
+      scaler.style.width = prevScW;
+      scaler.style.height = prevScH;
+    }
+  });
+
+  /* Embed Global SVG Hatching <defs> Inside #a4 so foreignObject Resolves url(#pat-*) */
+  var globalSvg = document.querySelector('body > svg');
+  if(globalSvg){
+    var defsClone = globalSvg.cloneNode(true);
+    defsClone.setAttribute('data-v69-tmp', '1');
+    a4.insertBefore(defsClone, a4.firstChild);
+    undoFns.push(function(){ if(defsClone.parentNode) defsClone.parentNode.removeChild(defsClone); });
+  }
+
+  /* Mirror <textarea> Values into Non-Scrolling Divs for Exact Multi-Line Rendering */
+  var tas = a4.querySelectorAll('textarea');
+  for(var ti = 0; ti < tas.length; ti++){
+    var ta = tas[ti];
+    var cs = window.getComputedStyle ? window.getComputedStyle(ta) : null;
+    var mir = document.createElement('div');
+    mir.className = ta.className;
+    mir.setAttribute('data-v69-tmp', '1');
+    mir.style.cssText = ta.style.cssText;
+    mir.style.whiteSpace = 'pre-wrap';
+    mir.style.wordBreak = 'break-word';
+    mir.style.overflow = 'hidden';
+    mir.style.flex = '1';
+    if(cs){
+      mir.style.fontFamily = cs.fontFamily;
+      mir.style.fontSize = cs.fontSize;
+      mir.style.fontWeight = cs.fontWeight;
+      mir.style.lineHeight = cs.lineHeight;
+      mir.style.color = cs.color;
+      mir.style.padding = cs.padding;
+    }
+    mir.textContent = ta.value || '';
+    var prevDisp = ta.style.display;
+    ta.style.display = 'none';
+    if(ta.parentNode) ta.parentNode.insertBefore(mir, ta.nextSibling);
+    (function(origTa, disp, mNode){
+      undoFns.push(function(){
+        origTa.style.display = disp;
+        if(mNode.parentNode) mNode.parentNode.removeChild(mNode);
+      });
+    })(ta, prevDisp, mir);
+  }
+
+  /* Stamp Explicit Pixel Sizes on Inline SVGs */
+  var svgs = a4.querySelectorAll('svg');
+  for(var si = 0; si < svgs.length; si++){
+    var sv = svgs[si];
+    if(sv.getAttribute('data-v69-tmp')) continue;
+    var prevW = sv.getAttribute('width');
+    var prevH = sv.getAttribute('height');
+    if(!prevW || !prevH){
+      var r = sv.getBoundingClientRect();
+      if(r.width > 0 && r.height > 0){
+        if(!prevW) sv.setAttribute('width', String(Math.round(r.width)));
+        if(!prevH) sv.setAttribute('height', String(Math.round(r.height)));
+        (function(node, pw, ph){
+          undoFns.push(function(){
+            if(!pw) node.removeAttribute('width');
+            if(!ph) node.removeAttribute('height');
+          });
+        })(sv, prevW, prevH);
+      }
+    }
+  }
+
+  /* Re-run exact 1:1 layout hooks so condensed text, transits & short events align with zero zoom rounding */
+  try { if(typeof WP.fitCondensedText === 'function') WP.fitCondensedText(a4); } catch(e){}
+  try { if(typeof WP.positionAttachedTransits === 'function') WP.positionAttachedTransits(a4); } catch(e){}
+  try { if(typeof WP.applyV67PeriodEndLines === 'function') WP.applyV67PeriodEndLines(a4, WP.S); } catch(e){}
+
+  return {
+    width: origW,
+    height: origH,
+    isPortrait: origH > origW,
+    cleanup: function(){
+      for(var u = undoFns.length - 1; u >= 0; u--){
+        try { undoFns[u](); } catch(e){}
+      }
+      if(typeof WP.updZoom === 'function'){ try { WP.updZoom(); } catch(e){} }
+    }
+  };
+}
+
+function captureCurrentSheetCanvas(scale, engineMode){
+  var a4 = getEl('a4');
+  if(!a4) return Promise.reject(new Error('A4シートが見つかりません'));
+
+  var fontReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+  return fontReady.then(function(){
+    var prep = prepareLiveA4ForCapture(a4);
+    return waitPaint(70).then(function(){
+      var runExact = function(){
+        return loadModernScreenshot().then(function(ms){
+          var opts = {
+            scale: scale,
+            width: prep.width,
+            height: prep.height,
+            backgroundColor: '#ffffff',
+            fetch: { requestInit: { mode: 'cors' } },
+            features: { removeControlCharacter: false }
+          };
+          /* Warm-up pass prevents WebKit/Safari first-draw blank font bug in SVG foreignObject */
+          return ms.domToCanvas(a4, Object.assign({}, opts, { scale: 1 })).catch(function(){}).then(function(){
+            return ms.domToCanvas(a4, opts);
+          });
+        });
+      };
+
+      var runH2c = function(){
+        return loadHtml2Canvas().then(function(h2c){
+          return h2c(a4, {
+            scale: scale,
+            width: prep.width,
+            height: prep.height,
+            windowWidth: Math.max(window.innerWidth, prep.width + 40),
+            windowHeight: Math.max(window.innerHeight, prep.height + 40),
+            backgroundColor: '#ffffff',
+            useCORS: true,
+            allowTaint: false,
+            logging: false
+          });
+        });
+      };
+
+      var p = (engineMode === 'canvas')
+        ? runH2c()
+        : runExact().catch(function(){ return runH2c(); });
+
+      return p.then(function(canvas){
+        prep.cleanup();
+        return { canvas: canvas, isPortrait: prep.isPortrait };
+      }, function(err){
+        prep.cleanup();
+        throw err;
+      });
+    });
+  });
+}
+
+/* Compute Anchor Dates for Single or Multi-Week Export */
+function getExportAnchors(p){
+  var curAnchor = (WP.S && WP.S.anchor) || '2026-12-12';
+  if(!p || p.expRange !== 'range' || !p.expStart || !p.expEnd){
+    return [curAnchor];
+  }
+  if(typeof WP.pYmd !== 'function' || typeof WP.ymd !== 'function' || typeof WP.addD !== 'function'){
+    return [curAnchor];
+  }
+  var sDt = WP.pYmd(p.expStart);
+  var eDt = WP.pYmd(p.expEnd);
+  if(eDt < sDt){ var tmp = sDt; sDt = eDt; eDt = tmp; }
+
+  var view = (WP.S && WP.S.view) || 'week';
+  var anchors = [];
+  var cur = new Date(sDt.getFullYear(), sDt.getMonth(), sDt.getDate());
+  var safety = 0;
+  while(cur <= eDt && safety < 24){
+    anchors.push(WP.ymd(cur));
+    if(view === 'month') cur = new Date(cur.getFullYear(), cur.getMonth() + 1, 1);
+    else if(view === 'day') cur = WP.addD(cur, 1);
+    else cur = WP.addD(cur, 7);
+    safety++;
+  }
+  return anchors.length ? anchors : [curAnchor];
+}
+
+function captureAllTargetPages(scale, usePrintMode, engineMode){
+  var p = (WP.S && WP.S.p) || {};
+  var anchors = getExportAnchors(p);
+  var origAnchor = WP.S ? WP.S.anchor : '';
+  var prevPrNow = !!WP.prNow;
+  var needTempPrint = !!(usePrintMode && !WP.ppMode);
+  var pages = [];
+
+  if(needTempPrint) WP.prNow = true;
+
+  var chain = Promise.resolve();
+  anchors.forEach(function(anc, idx){
+    chain = chain.then(function(){
+      setBusy(true, '出力データを生成中... (' + (idx + 1) + ' / ' + anchors.length + ')', anc + ' のレイアウトを書き出しています');
+      if(WP.S && (anchors.length > 1 || needTempPrint)){
+        WP.S.anchor = anc;
+        if(typeof WP.renderSheet === 'function') WP.renderSheet();
+      }
+      return waitPaint(90).then(function(){
+        return captureCurrentSheetCanvas(scale, engineMode).then(function(res){
+          pages.push({ canvas: res.canvas, isPortrait: res.isPortrait, anchor: anc });
+        });
+      });
+    });
+  });
+
+  function restoreState(){
+    WP.prNow = prevPrNow;
+    if(WP.S) WP.S.anchor = origAnchor;
+    if(anchors.length > 1 || needTempPrint){
+      if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    }
+    setBusy(false);
+  }
+
+  return chain.then(function(){
+    restoreState();
+    return pages;
+  }, function(err){
+    restoreState();
+    throw err;
+  });
+}
+
+/* ===== 3. Pure-JS Multi-Page Raw PDF 1.4 Binary Builder ===== */
+function dataUrlToBytes(dataUrl){
+  var b64 = String(dataUrl || '').split(',')[1] || '';
+  var bin = atob(b64);
+  var out = new Uint8Array(bin.length);
+  for(var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i) & 0xFF;
+  return out;
+}
+
+WP.buildMultiPagePdfBlobV69 = function(pages){
+  function encAscii(s){
+    var u = new Uint8Array(s.length);
+    for(var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 0xFF;
+    return u;
+  }
+
+  var chunks = [], offset = 0;
+  function pushStr(s){ var b = encAscii(s); chunks.push(b); offset += b.length; }
+  function pushU8(u){ chunks.push(u); offset += u.length; }
+
+  pushStr('%PDF-1.4\n');
+  pushU8(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+
+  var offsets = [0];
+  /* Obj 1: Catalog */
+  offsets.push(offset);
+  pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+  /* Kids refs for Obj 2: each page uses 3 objects starting at 3 + i*3 */
+  var kidsRefs = [];
+  for(var k = 0; k < pages.length; k++) kidsRefs.push((3 + k * 3) + ' 0 R');
+
+  /* Obj 2: Pages */
+  offsets.push(offset);
+  pushStr('2 0 obj\n<< /Type /Pages /Kids [' + kidsRefs.join(' ') + '] /Count ' + pages.length + ' >>\nendobj\n');
+
+  for(var i = 0; i < pages.length; i++){
+    var pg = pages[i];
+    var pageObjId = 3 + i * 3;
+    var contObjId = pageObjId + 1;
+    var imgObjId  = pageObjId + 2;
+
+    var jpgBytes = dataUrlToBytes(pg.canvas.toDataURL('image/jpeg', 0.95));
+    var ptW = pg.isPortrait ? 595.28 : 841.89;
+    var ptH = pg.isPortrait ? 841.89 : 595.28;
+    var wStr = ptW.toFixed(2), hStr = ptH.toFixed(2);
+
+    offsets.push(offset);
+    pushStr(
+      pageObjId + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + wStr + ' ' + hStr + '] ' +
+      '/Resources << /ProcSet [/PDF /ImageC] /XObject << /Im0 ' + imgObjId + ' 0 R >> >> ' +
+      '/Contents ' + contObjId + ' 0 R >>\nendobj\n'
+    );
+
+    var cmd = 'q\n' + wStr + ' 0 0 ' + hStr + ' 0 0 cm\n/Im0 Do\nQ\n';
+    offsets.push(offset);
+    pushStr(contObjId + ' 0 obj\n<< /Length ' + cmd.length + ' >>\nstream\n' + cmd + 'endstream\nendobj\n');
+
+    offsets.push(offset);
+    pushStr(
+      imgObjId + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + pg.canvas.width + ' /Height ' + pg.canvas.height +
+      ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpgBytes.length + ' >>\nstream\n'
+    );
+    pushU8(jpgBytes);
+    pushStr('\nendstream\nendobj\n');
+  }
+
+  var xrefPos = offset;
+  pushStr('xref\n0 ' + offsets.length + '\n0000000000 65535 f \n');
+  for(var x = 1; x < offsets.length; x++){
+    var os = String(offsets[x]);
+    while(os.length < 10) os = '0' + os;
+    pushStr(os + ' 00000 n \n');
+  }
+  pushStr('trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n');
+
+  var total = 0;
+  for(var c = 0; c < chunks.length; c++) total += chunks[c].length;
+  var merged = new Uint8Array(total);
+  var pos = 0;
+  for(var c2 = 0; c2 < chunks.length; c2++){ merged.set(chunks[c2], pos); pos += chunks[c2].length; }
+
+  return new Blob([merged], { type: 'application/pdf' });
+};
+
+/* ===== 4. Viewer Modal (Supports Multi-Page Raw PDF & Multi-Image Browsing) ===== */
+var vwItems = [];
+var vwIdx = 0;
+var vwKind = 'pdf';
+
+function ensureOverlays(){
+  if(!getEl('v69BusyMask')){
+    var t1 = getEl('v69TplBusy');
+    if(t1 && t1.content) document.body.appendChild(t1.content.cloneNode(true));
+  }
+  if(!getEl('v69ViewerMbg')){
+    var t2 = getEl('v69TplViewer');
+    if(t2 && t2.content) document.body.appendChild(t2.content.cloneNode(true));
+  }
+}
+
+function clearViewerBlobs(){
+  for(var i = 0; i < vwItems.length; i++){
+    if(vwItems[i] && vwItems[i].url){
+      try { URL.revokeObjectURL(vwItems[i].url); } catch(e){}
+    }
+  }
+  vwItems = [];
+  vwIdx = 0;
+}
+
+function renderViewerItem(){
+  var item = vwItems[vwIdx];
+  if(!item) return;
+
+  var ttl = getEl('v69VwTitle');
+  var sheetA = getEl('aV69VwSheet');
+  var dlA = getEl('aV69VwDl');
+  var directBtn = getEl('bV69VwDirect');
+  var shareBtn = getEl('bV69VwShare');
+  var pdfWrap = getEl('v69PdfWrap');
+  var pdfEmbed = getEl('v69PdfEmbed');
+  var imgWrap = getEl('v69ImgWrap');
+  var imgEl = getEl('v69ImgPrev');
+  var imgNav = getEl('v69ImgNav');
+  var imgLbl = getEl('v69ImgPageLbl');
+
+  var kb = Math.max(1, Math.round(item.blob.size / 1024));
+  if(ttl) ttl.textContent = item.label + ' (' + kb + ' KB)';
+  if(sheetA){
+    sheetA.href = item.url;
+    sheetA.textContent = (vwKind === 'pdf') ? '生PDFを別シートで表示（共有可）' : '生画像を別シートで表示';
+  }
+  if(dlA){ dlA.href = item.url; dlA.download = item.filename; }
+
+  var canShare = false;
+  try {
+    canShare = !!(item.file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [item.file] })));
+  } catch(e){ canShare = false; }
+  if(shareBtn) shareBtn.style.display = canShare ? '' : 'none';
+
+  if(vwKind === 'pdf'){
+    if(imgWrap) imgWrap.style.display = 'none';
+    if(directBtn) directBtn.style.display = '';
+    if(pdfEmbed) pdfEmbed.src = item.url;
+    if(pdfWrap) pdfWrap.style.display = 'flex';
+  } else {
+    if(pdfEmbed) pdfEmbed.src = 'about:blank';
+    if(pdfWrap) pdfWrap.style.display = 'none';
+    if(directBtn) directBtn.style.display = 'none';
+    if(imgEl) imgEl.src = item.url;
+    if(imgWrap) imgWrap.style.display = 'flex';
+    if(imgNav) imgNav.style.display = (vwItems.length > 1) ? 'inline-flex' : 'none';
+    if(imgLbl) imgLbl.textContent = (vwIdx + 1) + ' / ' + vwItems.length + ' (' + item.anchor + ')';
+  }
+}
+
+function openViewerItems(kind, list){
+  ensureOverlays();
+  clearViewerBlobs();
+  vwKind = kind;
+  vwItems = list.map(function(it){
+    var url = URL.createObjectURL(it.blob);
+    var f = null;
+    try { f = new File([it.blob], it.filename, { type: it.blob.type }); } catch(e){}
+    return { blob: it.blob, url: url, file: f, filename: it.filename, label: it.label, anchor: it.anchor || '' };
+  });
+  vwIdx = 0;
+  renderViewerItem();
+  var mbg = getEl('v69ViewerMbg');
+  if(mbg) mbg.classList.add('on');
+}
+
+function closeViewer(){
+  var mbg = getEl('v69ViewerMbg');
+  if(mbg) mbg.classList.remove('on');
+  var pdfEmbed = getEl('v69PdfEmbed');
+  if(pdfEmbed) pdfEmbed.src = 'about:blank';
+  var imgEl = getEl('v69ImgPrev');
+  if(imgEl) imgEl.src = '';
+  clearViewerBlobs();
+}
+
+/* ===== 5. Unified Export & Print Entry Points ===== */
+var busyExport = false;
+
+WP.exportRawPdfV69 = function(){
+  if(busyExport) return;
+  WP.ensureV69ExpDefaults();
+  busyExport = true;
+  var p = (WP.S && WP.S.p) || {};
+  var scale = parseFloat(p.expScale) || 2;
+  setStat('表示どおりの生PDFを生成中...', 'busy');
+
+  captureAllTargetPages(scale, p.expUsePrint !== false, p.expEngine || 'exact').then(function(pages){
+    var pdfBlob = WP.buildMultiPagePdfBlobV69(pages);
+    var fname = 'weekly_planner_' + (pages[0] ? pages[0].anchor : 'sheet') + (pages.length > 1 ? ('_' + pages.length + 'p') : '') + '.pdf';
+    openViewerItems('pdf', [{
+      blob: pdfBlob,
+      filename: fname,
+      label: '生PDF (' + pages.length + 'ページ)',
+      anchor: pages[0] ? pages[0].anchor : ''
+    }]);
+    setStat('生PDFを生成しました（' + pages.length + 'ページ / ' + Math.round(pdfBlob.size / 1024) + ' KB）', 'ok');
+  }).catch(function(err){
+    var m = (err && err.message) ? err.message : String(err || 'PDF生成エラー');
+    setStat('PDF生成エラー: ' + m, 'err');
+    if(typeof WP.toast === 'function') WP.toast('PDF生成エラー: ' + m, true);
+  }).then(function(){
+    busyExport = false;
+  });
+};
+
+WP.exportImagesV69 = function(){
+  if(busyExport) return;
+  WP.ensureV69ExpDefaults();
+  busyExport = true;
+  var p = (WP.S && WP.S.p) || {};
+  var scale = parseFloat(p.expScale) || 2;
+  var fmt = (p.expImgFmt === 'jpeg') ? 'jpeg' : 'png';
+  var mime = (fmt === 'jpeg') ? 'image/jpeg' : 'image/png';
+  var ext = (fmt === 'jpeg') ? 'jpg' : 'png';
+  setStat('表示どおりの ' + fmt.toUpperCase() + ' 画像を生成中...', 'busy');
+
+  captureAllTargetPages(scale, p.expUsePrint !== false, p.expEngine || 'exact').then(function(pages){
+    return Promise.all(pages.map(function(pg){
+      return new Promise(function(resolve, reject){
+        if(pg.canvas.toBlob){
+          pg.canvas.toBlob(function(b){ if(b) resolve({ blob: b, anchor: pg.anchor }); else reject(new Error('画像生成失敗')); }, mime, 0.95);
+        } else {
+          resolve({ blob: new Blob([dataUrlToBytes(pg.canvas.toDataURL(mime, 0.95))], { type: mime }), anchor: pg.anchor });
+        }
+      });
+    }));
+  }).then(function(list){
+    var items = list.map(function(x, i){
+      return {
+        blob: x.blob,
+        filename: 'weekly_planner_' + x.anchor + '.' + ext,
+        label: fmt.toUpperCase() + '画像 ' + (list.length > 1 ? ((i + 1) + '/' + list.length) : ''),
+        anchor: x.anchor
+      };
+    });
+    openViewerItems('image', items);
+    setStat(fmt.toUpperCase() + ' 画像を生成しました（' + items.length + '枚）', 'ok');
+  }).catch(function(err){
+    var m = (err && err.message) ? err.message : String(err || '画像生成エラー');
+    setStat('画像生成エラー: ' + m, 'err');
+    if(typeof WP.toast === 'function') WP.toast('画像生成エラー: ' + m, true);
+  }).then(function(){
+    busyExport = false;
+  });
+};
+
+WP.runBrowserPrintV69 = function(){
+  WP.ensureV69ExpDefaults();
+  var p = (WP.S && WP.S.p) || {};
+  if(typeof WP.buildPrintDocument === 'function'){
+    var mode = (p.expRange === 'range') ? 'range' : 'current';
+    var out = WP.buildPrintDocument(mode, p.expStart, p.expEnd);
+    if(out && out.doc){
+      var w = window.open('', '_blank');
+      if(w){
+        w.document.open();
+        w.document.write(out.doc);
+        w.document.close();
+        return;
+      }
+    }
+  }
+  WP.prNow = true;
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+  setTimeout(function(){
+    window.print();
+    WP.prNow = false;
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+  }, 80);
+};
+
+WP.runUnifiedPrintV69 = function(){
+  WP.ensureV69ExpDefaults();
+  var p = (WP.S && WP.S.p) || {};
+  if(isPwaStandalone() && p.expPwaRawPdf !== false){
+    WP.exportRawPdfV69();
+  } else {
+    WP.runBrowserPrintV69();
+  }
+};
+
+/* ===== 6. Sidebar Integration (Replaces Old #v67ExpPanel Without Deleting Existing Print Options) ===== */
+function injectV69Center(){
+  var pPrn = getEl('p-prn');
+  if(!pPrn) return;
+  WP.ensureV69ExpDefaults();
+
+  /* Hide duplicate v67 export card so only one unified Export Center appears */
+  var old67 = getEl('v67ExpPanel');
+  if(old67) old67.classList.add('v69-hide-dup');
+
+  if(!getEl('v69ExpCenter')){
+    var tpl = getEl('v69TplExpCenter');
+    if(tpl && tpl.content) pPrn.insertBefore(tpl.content.cloneNode(true), pPrn.firstChild);
+  }
+}
+
+function syncV69ExpUI(){
+  if(!WP.S || !WP.S.p) return;
+  WP.ensureV69ExpDefaults();
+  var p = WP.S.p;
+  var ins = document.querySelectorAll('[data-v69e]');
+  for(var i = 0; i < ins.length; i++){
+    var el = ins[i], val = p[el.dataset.v69e];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  }
+  var rRow = getEl('v69RangeRow');
+  if(rRow) rRow.style.display = (p.expRange === 'range') ? 'grid' : 'none';
+}
+
+var origSbV69E = WP.buildSidebar;
+if(typeof origSbV69E === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV69ExpDefaults(); var r = origSbV69E.apply(this, arguments); injectV69Center(); syncV69ExpUI(); return r; };
+}
+var origSyncV69E = WP.syncUI;
+if(typeof origSyncV69E === 'function'){
+  WP.syncUI = function(){ WP.ensureV69ExpDefaults(); var r = origSyncV69E.apply(this, arguments); injectV69Center(); syncV69ExpUI(); return r; };
+}
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v69e) return;
+  WP.ensureV69ExpDefaults();
+  WP.S.p[el.dataset.v69e] = (el.type === 'checkbox') ? !!el.checked : el.value;
+  syncV69ExpUI();
+  if(typeof WP.save === 'function') WP.save(true);
+});
+
+/* Capture-Phase Unified Click Handler for All Print / Export Buttons */
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t) return;
+
+  if(t.closest && (t.closest('#bPrint') || t.closest('#bPrn2'))){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    WP.runUnifiedPrintV69();
+    return;
+  }
+  if(t.id === 'bV69DoPdf'){
+    e.preventDefault();
+    WP.exportRawPdfV69();
+    return;
+  }
+  if(t.id === 'bV69DoImg'){
+    e.preventDefault();
+    WP.exportImagesV69();
+    return;
+  }
+  if(t.id === 'bV69DoPrn'){
+    e.preventDefault();
+    WP.runBrowserPrintV69();
+    return;
+  }
+  if(t.id === 'bV69VwClose'){
+    closeViewer();
+    return;
+  }
+  if(t.id === 'bV69VwDirect' && vwItems[vwIdx]){
+    window.location.href = vwItems[vwIdx].url;
+    return;
+  }
+  if(t.id === 'bV69VwShare' && vwItems[vwIdx] && vwItems[vwIdx].file && navigator.share){
+    navigator.share({ files: [vwItems[vwIdx].file], title: vwItems[vwIdx].filename }).catch(function(){});
+    return;
+  }
+  if(t.id === 'bV69ImgPrev' && vwIdx > 0){
+    vwIdx--;
+    renderViewerItem();
+    return;
+  }
+  if(t.id === 'bV69ImgNext' && vwIdx < vwItems.length - 1){
+    vwIdx++;
+    renderViewerItem();
+  }
+}, true);
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV69ExpDefaults();
+  injectV69Center();
+  syncV69ExpUI();
+  ensureOverlays();
+});
+})();
+window.__wpDone = 'V69ExactExportPrint';
+</script>

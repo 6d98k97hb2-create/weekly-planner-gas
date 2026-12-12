@@ -1,0 +1,558 @@
+<style id="wp-v69-tr-style">
+.v69-tr-prev{
+  background:repeating-conic-gradient(#f1f5f9 0% 25%,#fff 0% 50%) 50%/12px 12px;
+  border:1px solid #cbd5e1;border-radius:7px;padding:7px;margin-bottom:6px;pointer-events:none;
+}
+.v69-grp-ttl{
+  font-size:10px;font-weight:800;color:#1e40af;background:#eff6ff;
+  border-left:3px solid #2563eb;padding:2px 6px;border-radius:0 4px 4px 0;margin:4px 0 3px;
+}
+.v69-hidden-legacy{display:none!important;}
+.tr-card.tr-v69-frameless{
+  background:transparent!important;background-color:transparent!important;
+  background-image:none!important;border:none!important;box-shadow:none!important;
+  border-radius:0!important;padding:1px 2px!important;
+}
+</style>
+
+<template id="v69TplTrUnified">
+  <details id="v69TrUnifiedSec" class="sec" style="margin-top:5px;">
+    <summary><span class="sum-lbl"><svg class="ui-ic sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg><span>この移動だけの個別設定【表示・レイアウト・デザイン統合】（v69）</span></span></summary>
+    <div class="sec-in">
+      <div id="v69TrPrev" class="v69-tr-prev"></div>
+
+      <div class="v69-grp-ttl">① 表示・フォーマット（種別・行先・ヘッダ・のりば等）</div>
+      <div class="g2">
+        <div>
+          <label class="lbl">ヘッダ表示</label>
+          <select class="sel" data-v69="trHead">
+            <option value="">全体設定を継承</option><option value="on">表示する</option><option value="off">非表示にする</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">路線・種別・行先の表示</label>
+          <select class="sel" data-v69="trLnMode">
+            <option value="">全体設定を継承</option>
+            <option value="line">路線名を表示</option>
+            <option value="type-dest">種別･行先を表示</option>
+            <option value="line-type-dest">路線名＋種別･行先</option>
+            <option value="type-only">種別のみ表示</option>
+            <option value="dest-only">行先のみ表示</option>
+            <option value="none">路線ラベルを非表示</option>
+          </select>
+        </div>
+      </div>
+      <div class="g3">
+        <div><label class="lbl">「行」を省略</label><select class="sel" data-v69="trOmitYuki"><option value="">継承</option><option value="on">省略</option><option value="off">表示</option></select></div>
+        <div><label class="lbl">種別カラー</label><select class="sel" data-v69="trTypeColorOn"><option value="">継承</option><option value="on">ON</option><option value="off">OFF</option></select></div>
+        <div><label class="lbl">路線アイコン</label><select class="sel" data-v69="trLeg"><option value="">継承</option><option value="flat-svg">アイコン</option><option value="line-only">ラインのみ</option></select></div>
+      </div>
+      <div class="g2">
+        <div>
+          <label class="lbl">駅時刻の形式</label>
+          <select class="sel" data-v69="trTime">
+            <option value="">全体設定を継承</option><option value="arr-dep">着・発（09:20/09:25）</option><option value="dep-only">発時刻のみ</option><option value="short">分のみ（20/25）</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">のりば表示</label>
+          <select class="sel" data-v69="trPlat">
+            <option value="">全体設定を継承</option><option value="dep-only">発のりばのみ</option><option value="both">発・着両方</option><option value="none">非表示</option>
+          </select>
+        </div>
+      </div>
+      <div class="g3">
+        <div><label class="lbl">着/発の文字</label><select class="sel" data-v69="trOmitArrDep"><option value="">継承</option><option value="on">省略</option><option value="off">表示</option></select></div>
+        <div><label class="lbl">時刻コロン</label><select class="sel" data-v69="trOmitColon"><option value="">継承</option><option value="on">省略</option><option value="off">表示</option></select></div>
+        <div><label class="lbl">先頭0省略</label><select class="sel" data-v69="trTrimZero"><option value="">継承</option><option value="on">省略</option><option value="off">表示</option></select></div>
+      </div>
+      <div class="g3">
+        <div><label class="lbl">のりば丸数字</label><select class="sel" data-v69="trPlatCircled"><option value="">継承</option><option value="on">丸数字①</option><option value="off">通常表記</option></select></div>
+        <div><label class="lbl">同番線省略</label><select class="sel" data-v69="trPlatSameOmit"><option value="">継承</option><option value="off">しない</option><option value="both">駅・区間</option><option value="station">同一駅</option><option value="leg">同一区間</option></select></div>
+        <div><label class="lbl">出口・改札</label><select class="sel" data-v69="trExit"><option value="">継承</option><option value="on">表示</option><option value="off">非表示</option></select></div>
+      </div>
+      <div class="g2">
+        <div>
+          <label class="lbl">運賃表示</label>
+          <select class="sel" data-v69="trFareMode">
+            <option value="">全体設定を継承</option><option value="both">合計＋区間</option><option value="total-only">合計のみ</option><option value="leg">区間のみ</option><option value="breakdown">合計＋内訳</option><option value="all">すべて</option><option value="none">非表示</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">密度</label>
+          <select class="sel" data-v69="trDense">
+            <option value="">全体設定を継承</option><option value="smart">スマート</option><option value="full">フル詳細</option><option value="compact">コンパクト</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="v69-grp-ttl">② レイアウト・付帯配置・高さ</div>
+      <div class="g2">
+        <div>
+          <label class="lbl">個別レイアウト</label>
+          <select class="sel" data-v69="trLayout">
+            <option value="">全体設定を継承</option>
+            <option value="horiz">横並び（標準カード）</option>
+            <option value="horiz-compact">横並び（コンパクト）</option>
+            <option value="horiz-flat">横並び・カードなし（フラット）</option>
+            <option value="horiz-arrow">横並び・カードなし矢印連結</option>
+            <option value="horiz-map">横並び・連続路線図風</option>
+            <option value="vert">縦並びタイムライン</option>
+            <option value="vert-compact">縦並び・超省スペース</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">個別付帯配置</label>
+          <select class="sel" data-v69="attach">
+            <option value="">全体設定を継承</option>
+            <option value="auto">自動（直後/直前へ付帯）</option>
+            <option value="before-next">直後の予定の上へ配置（往路）</option>
+            <option value="after-prev">直前の予定の下へ配置（復路）</option>
+            <option value="off">オフ（絶対時刻配置）</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="lbl">個別高さ（px / 0=自動・上部入力欄と連動）</label>
+        <input type="number" id="v69TrHMirror" class="inp" min="0" max="300" step="10" placeholder="0 (自動)">
+      </div>
+
+      <div class="v69-grp-ttl">③ カードデザイン・帯・独立背景・枠・影</div>
+      <div class="g2">
+        <div>
+          <label class="lbl">移動ブロック スタイル</label>
+          <select class="sel" data-v69="v55Style">
+            <option value="">全体設定を継承</option>
+            <option value="frameless">0. 枠なし（透明・フラット）</option>
+            <option value="default">標準（既存維持）</option>
+            <option value="left-bar">左アクセント帯</option>
+            <option value="top-bar">上部カラーバー</option>
+            <option value="solid">ベタ塗り</option>
+            <option value="pastel">パステル淡色</option>
+            <option value="grad">グラデ塗り</option>
+            <option value="soft-grad">淡グラデ</option>
+            <option value="header-bar">ヘッダ帯強調</option>
+            <option value="glass">すりガラス風</option>
+            <option value="ticket">切符・チケット</option>
+            <option value="double">二重枠クラシック</option>
+            <option value="outline">枠線のみ</option>
+            <option value="pill">丸角カプセル</option>
+            <option value="brutal">ネオブルータル</option>
+            <option value="stripe">斜めストライプ</option>
+            <option value="minimal">ミニマル（左線）</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">個別の影</label>
+          <select class="sel" data-v69="trShMode">
+            <option value="">全体設定を継承</option>
+            <option value="none">影なし</option>
+            <option value="soft">ふんわり</option>
+            <option value="std">標準</option>
+            <option value="crisp">くっきり</option>
+            <option value="brutal">ネオブルータル</option>
+          </select>
+        </div>
+      </div>
+      <div class="g3">
+        <div>
+          <label class="lbl">帯の個別色</label>
+          <select class="sel" data-v69="v69AccMode">
+            <option value="">継承</option><option value="cal">カレンダー色</option><option value="first-line">路線色連動</option><option value="theme">テーマ色</option><option value="custom">カスタム</option>
+          </select>
+        </div>
+        <div><label class="lbl">帯カスタム色</label><input type="color" data-v69="v69AccCol" value="#0284c7"></div>
+        <div><label class="lbl">帯の不透明度(%)</label><input type="number" class="inp" data-v69="v69AccOp" min="10" max="100" step="5" placeholder="継承"></div>
+      </div>
+      <div class="g3">
+        <div>
+          <label class="lbl">独立背景モード</label>
+          <select class="sel" data-v69="v55BgMode">
+            <option value="">継承</option><option value="white">白背景</option><option value="accent">帯カラーベース</option><option value="custom">カスタム色</option><option value="transparent">透明背景</option>
+          </select>
+        </div>
+        <div><label class="lbl">背景カスタム色</label><input type="color" data-v69="v55BgCol" value="#ffffff"></div>
+        <div><label class="lbl">背景不透明度(%)</label><input type="number" class="inp" data-v69="v55BgOp" min="0" max="100" step="5" placeholder="継承"></div>
+      </div>
+      <div class="g3">
+        <div>
+          <label class="lbl">外枠線種</label>
+          <select class="sel" data-v69="v69BdStyle">
+            <option value="">継承</option><option value="solid">実線</option><option value="dashed">破線</option><option value="dotted">点線</option><option value="double">二重線</option>
+          </select>
+        </div>
+        <div><label class="lbl">角丸(px / 空=継承)</label><input type="number" class="inp" data-v69="v69Rad" min="0" max="16" placeholder="継承"></div>
+        <div><label class="lbl">帯の太さ(px)</label><input type="number" class="inp" data-v69="v69AccW" min="0" max="8" step="0.5" placeholder="継承"></div>
+      </div>
+      <div class="g2">
+        <div>
+          <label class="lbl">文字色</label>
+          <select class="sel" data-v69="v69TxMode">
+            <option value="">全体設定を継承</option><option value="auto">背景に合わせ自動</option><option value="dark">濃い文字（黒系）</option><option value="light">白文字</option><option value="custom">カスタム文字色</option>
+          </select>
+        </div>
+        <div><label class="lbl">文字カスタム色</label><input type="color" data-v69="v69TxCol" value="#0f172a"></div>
+      </div>
+
+      <button type="button" id="bV69TrRst" class="btn btn-xs" style="margin-top:4px;">この移動の個別設定をすべて「全体継承」に戻す</button>
+    </div>
+  </details>
+</template>
+
+<script>
+window.__wpStart = 'V69TransitUnified';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+var BOOL_V_KEYS = ['trHead','trOmitYuki','trTypeColorOn','trOmitArrDep','trOmitColon','trTrimZero','trPlatCircled','trExit'];
+var STR_V_KEYS  = ['trLnMode','trTime','trPlat','trPlatSameOmit','trFareMode','trLeg','trDense','trLayout'];
+var DESIGN_KEYS = ['v55Style','trShMode','v69AccMode','v69AccCol','v69AccOp','v55BgMode','v55BgCol','v55BgOp','v69BdStyle','v69Rad','v69AccW','v69TxMode','v69TxCol'];
+var ALL_TR_KEYS = BOOL_V_KEYS.concat(STR_V_KEYS, ['attach'], DESIGN_KEYS);
+
+/* 1. Apply Per-Transit Design Overrides Cleanly Inside WP.applyV55ToTransitEl */
+var origV55TrEl = WP.applyV55ToTransitEl;
+if(typeof origV55TrEl === 'function'){
+  WP.applyV55ToTransitEl = function(card, ev, state, isPrint){
+    var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : null;
+    if(!card || !ov){
+      if(card) card.classList.remove('tr-v69-frameless');
+      return origV55TrEl.apply(this, arguments);
+    }
+
+    if(ov.v55Style === 'frameless'){
+      card.classList.add('tr-v69-frameless');
+      var res0 = origV55TrEl.call(this, card, Object.assign({}, ev, { trOv: Object.assign({}, ov, { v55Style: 'default', v55BgMode: 'transparent' }) }), state, isPrint);
+      card.classList.add('tr-v69-frameless');
+      return res0;
+    }
+    card.classList.remove('tr-v69-frameless');
+
+    /* Temporarily merge per-transit band/border/radius/text overrides into state.d clone */
+    var S = state || WP.S || {};
+    var needDClone = !!(ov.v69AccMode || ov.v69AccOp || ov.v69AccW || ov.v69BdStyle || ov.v69Rad || ov.v69TxMode || ov.trShMode);
+    if(!needDClone){
+      return origV55TrEl.apply(this, arguments);
+    }
+    var dCopy = Object.assign({}, S.d || {});
+    if(ov.v69AccMode){
+      dCopy.trAccMode = ov.v69AccMode;
+      if(ov.v69AccMode === 'custom' && ov.v69AccCol) dCopy.trAccCol = ov.v69AccCol;
+    }
+    if(ov.v69AccOp !== undefined && ov.v69AccOp !== '') dCopy.trAccOp = Number(ov.v69AccOp);
+    if(ov.v69AccW !== undefined && ov.v69AccW !== '')   dCopy.trAccW = Number(ov.v69AccW);
+    if(ov.v69BdStyle) dCopy.trBdStyle = ov.v69BdStyle;
+    if(ov.v69Rad !== undefined && ov.v69Rad !== '')     dCopy.trRad = Number(ov.v69Rad);
+    if(ov.v69TxMode){
+      dCopy.trTxMode = ov.v69TxMode;
+      if(ov.v69TxMode === 'custom' && ov.v69TxCol) dCopy.trTxCol = ov.v69TxCol;
+    }
+    if(ov.trShMode) dCopy.trShMode = ov.trShMode;
+
+    var fakeState = Object.assign({}, S, { d: dCopy });
+    var effEv = (ov.v69AccMode === 'custom' && ov.v69AccCol)
+      ? Object.assign({}, ev, { col: ov.v69AccCol })
+      : ev;
+    var r = origV55TrEl.call(this, card, effEv, fakeState, isPrint);
+    /* Force Explicit Radius / Border / Text Even When Global Style Is 'default' */
+    if(ov.v69Rad !== undefined && ov.v69Rad !== '') card.style.borderRadius = Number(ov.v69Rad) + 'px';
+    if(ov.v69BdStyle) card.style.borderStyle = ov.v69BdStyle;
+    return r;
+  };
+}
+
+/* 2. Guarantee Layout & Display Overrides Inside WP.renderTransitCard */
+var origRenderTrV69 = WP.renderTransitCard;
+if(typeof origRenderTrV69 === 'function'){
+  WP.renderTransitCard = function(ev, inGridStyle){
+    var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : null;
+    var S = WP.S;
+    if(!ov || !S || !S.v){
+      return origRenderTrV69.apply(this, arguments);
+    }
+
+    var savedV = {}, touched = [];
+    var setV = function(k, val){
+      if(!(k in savedV)){ savedV[k] = S.v[k]; touched.push(k); }
+      S.v[k] = val;
+    };
+    var effLayout = ov.trLayout || ov.layout || '';
+    if(effLayout){
+      setV('trLayout', effLayout);
+    }
+    for(var i = 0; i < BOOL_V_KEYS.length; i++){
+      var bk = BOOL_V_KEYS[i];
+      if(ov[bk] === 'on') setV(bk, true);
+      else if(ov[bk] === 'off') setV(bk, false);
+    }
+    for(var j = 0; j < STR_V_KEYS.length; j++){
+      var sk = STR_V_KEYS[j];
+      if(ov[sk]) setV(sk, ov[sk]);
+    }
+    if(ov.trLnMode) setV('trLn', ov.trLnMode !== 'none');
+
+    try {
+      return origRenderTrV69.apply(this, arguments);
+    } finally {
+      for(var r = 0; r < touched.length; r++) S.v[touched[r]] = savedV[touched[r]];
+    }
+  };
+}
+
+/* 3. Modal Unification: Hide Fragmented Legacy Transit Sections & Show Single Panel */
+function ensureUnifiedModalPanel(){
+  var trBox = getEl('eTranBox');
+  if(!trBox) return;
+  if(!getEl('v69TrUnifiedSec')){
+    var tpl = getEl('v69TplTrUnified');
+    if(tpl && tpl.content) trBox.appendChild(tpl.content.cloneNode(true));
+  }
+}
+
+function toggleLegacySectionsForMode(){
+  var trBox = getEl('eTranBox');
+  var isTran = !!(trBox && trBox.style.display !== 'none');
+
+  /* Hide legacy duplicate transit sections permanently when unified panel is mounted */
+  var legacyIds = ['v65TrOvSec', 'eTrDesignSec'];
+  for(var i = 0; i < legacyIds.length; i++){
+    var lEl = getEl(legacyIds[i]);
+    if(lEl) lEl.classList.add('v69-hidden-legacy');
+  }
+
+  /* Hide generic normal-event design <details> only while in Transit mode to avoid duplicate controls */
+  var eStOv = getEl('eStOv');
+  var genericSec = eStOv ? eStOv.closest('details.sec') : null;
+  if(genericSec) genericSec.classList.toggle('v69-hidden-legacy', isTran);
+
+  var v55TrRow = getEl('v55ModTrRow');
+  if(v55TrRow) v55TrRow.classList.toggle('v69-hidden-legacy', isTran);
+}
+
+function readUnifiedFromModal(){
+  var out = {};
+  var els = document.querySelectorAll('#v69TrUnifiedSec [data-v69]');
+  for(var i = 0; i < els.length; i++){
+    var el = els[i], k = el.dataset.v69;
+    var val = (el.type === 'color') ? el.value : String(el.value || '').trim();
+    if(el.type === 'color'){
+      /* Only store color when its paired mode is 'custom' */
+      if(k === 'v69AccCol' && out.v69AccMode === 'custom') out[k] = val;
+      else if(k === 'v55BgCol' && out.v55BgMode === 'custom') out[k] = val;
+      else if(k === 'v69TxCol' && out.v69TxMode === 'custom') out[k] = val;
+    } else if(val !== ''){
+      out[k] = val;
+    }
+  }
+  if(out.trLayout) out.layout = out.trLayout;
+  return out;
+}
+
+function populateUnifiedModal(ev){
+  ensureUnifiedModalPanel();
+  var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+  var els = document.querySelectorAll('#v69TrUnifiedSec [data-v69]');
+  for(var i = 0; i < els.length; i++){
+    var el = els[i], k = el.dataset.v69;
+    var val = ov[k];
+    if(k === 'trLayout' && !val && ov.layout) val = ov.layout;
+    if(k === 'v55Style' && !val && ov.st) val = ov.st;
+    if(el.type === 'color'){
+      el.value = val || (k === 'v55BgCol' ? '#ffffff' : (k === 'v69TxCol' ? '#0f172a' : '#0284c7'));
+    } else {
+      el.value = (val !== undefined && val !== null) ? String(val) : '';
+    }
+  }
+  var mir = getEl('v69TrHMirror'), topH = getEl('eTrH');
+  if(mir && topH) mir.value = topH.value || ((ev && ev.trH) ? String(ev.trH) : '');
+  toggleLegacySectionsForMode();
+  renderUnifiedPreview();
+}
+
+function renderUnifiedPreview(){
+  var prev = getEl('v69TrPrev');
+  if(!prev || typeof WP.renderTransitCard !== 'function') return;
+  var ov = readUnifiedFromModal();
+
+  /* Read live station/leg edits from #eStList */
+  var sts = [], legs = [];
+  var stItems = document.querySelectorAll('#eStList .v65-st-item');
+  for(var i = 0; i < stItems.length; i++){
+    var row = stItems[i];
+    var gv = function(f){ var inp = row.querySelector('[data-st-f="' + f + '"]'); return inp ? inp.value : ''; };
+    sts.push({ name: gv('name') || ('駅' + (i + 1)), arr: gv('arr'), dep: gv('dep'), arrP: gv('arrP'), depP: gv('depP'), exit: gv('exit') });
+  }
+  var lgItems = document.querySelectorAll('#eStList .v65-leg-item');
+  for(var j = 0; j < lgItems.length; j++){
+    var lRow = lgItems[j];
+    var lnIn = lRow.querySelector('[data-lg-f="ln"]');
+    var frIn = lRow.querySelector('[data-lg-f="fare"]');
+    var wkIn = lRow.querySelector('[data-lg-f="w"]');
+    var lnStr = lnIn ? lnIn.value : '';
+    var isW = !!(wkIn && wkIn.checked) || /^徒歩/.test(lnStr);
+    var lgObj = { ln: lnStr || (isW ? '徒歩' : ''), fare: parseInt(frIn ? frIn.value : '0', 10) || 0, w: isW, col: isW ? '#64748b' : '#0284c7', c: '', s: isW ? 'walk' : 'rect' };
+    var matcher = (typeof WP.matchLine === 'function') ? WP.matchLine : (typeof WP.findLine === 'function' ? WP.findLine : null);
+    if(!isW && matcher && lnStr){
+      try {
+        var m = matcher(lnStr);
+        if(m){ if(m.col) lgObj.col = m.col; if(m.c !== undefined) lgObj.c = m.c; if(m.s) lgObj.s = m.s; }
+      } catch(e){}
+    }
+    legs.push(lgObj);
+  }
+  if(!sts.length){
+    sts = [
+      { name: '大阪梅田', arr: '', dep: '09:18', arrP: '', depP: '4番線', exit: '' },
+      { name: '石橋阪大前', arr: '09:35', dep: '', arrP: '1番線', depP: '', exit: '西口' }
+    ];
+    legs = [{ ln: '阪急宝塚本線急行 宝塚行', col: '#0068B7', c: 'HK', s: 'hankyu', w: false, fare: 240 }];
+  }
+
+  var sample = {
+    id: (getEl('eId') && getEl('eId').value) || 'tr_v69_prev',
+    type: 'transit',
+    cal: getEl('eCal') ? getEl('eCal').value : '',
+    s: (getEl('eS') && getEl('eS').value) || '09:18',
+    e: (getEl('eE') && getEl('eE').value) || '09:35',
+    dur: parseInt(getEl('eDur') ? getEl('eDur').value : '17', 10) || 0,
+    fare: parseInt(getEl('eFare') ? getEl('eFare').value : '240', 10) || 0,
+    stations: sts,
+    legs: legs,
+    trOv: ov
+  };
+
+  prev.innerHTML = WP.renderTransitCard(sample, '');
+  if(typeof WP.applySplitFonts === 'function'){ try { WP.applySplitFonts(prev); } catch(e){} }
+  if(typeof WP.fitCondensedText === 'function'){ try { WP.fitCondensedText(prev); } catch(e){} }
+  if(typeof WP.markNonCharPlatformsV64 === 'function'){
+    var noBg = !!(WP.S && WP.S.d && WP.S.d.v64 && WP.S.d.v64.platNonCharNoBg !== false);
+    try { WP.markNonCharPlatformsV64(prev, noBg); } catch(e){}
+  }
+  if(typeof WP.applyV65TransitShadows === 'function'){
+    try { WP.applyV65TransitShadows(prev, { d: WP.S && WP.S.d, p: WP.S && WP.S.p, evs: [sample] }, false); } catch(e){}
+  }
+}
+
+/* Hook WP.openEvM */
+var origOpenV69 = WP.openEvM;
+if(typeof origOpenV69 === 'function'){
+  WP.openEvM = function(ev){
+    var r = origOpenV69.apply(this, arguments);
+    populateUnifiedModal(ev);
+    return r;
+  };
+}
+
+/* Hook Standalone Print Document so Per-Transit Design Overrides Match in Print Window */
+var origPrintV69Tr = WP.buildPrintDocument;
+if(typeof origPrintV69Tr === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    var out = origPrintV69Tr.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var stEl = getEl('wp-v69-tr-style');
+    if(stEl) out.doc = out.doc.replace('</head>', '<style>' + stEl.textContent + '</style></head>');
+    return out;
+  };
+}
+
+/* Delegated Listeners */
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(!el) return;
+  if(el.id === 'v69TrHMirror'){
+    var topH = getEl('eTrH');
+    if(topH) topH.value = el.value;
+    return;
+  }
+  if(el.id === 'eTrH'){
+    var mir = getEl('v69TrHMirror');
+    if(mir) mir.value = el.value;
+    return;
+  }
+  if(el.dataset && (el.dataset.v69 !== undefined || el.dataset.stF !== undefined || el.dataset.lgF !== undefined)){
+    renderUnifiedPreview();
+  }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el) return;
+  if(el.dataset && (el.dataset.v69 !== undefined || el.dataset.lgF !== undefined)){
+    renderUnifiedPreview();
+  }
+});
+
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t) return;
+  if(t.id === 'mNorm' || t.id === 'mTran' || (t.closest && (t.closest('#mNorm') || t.closest('#mTran')))){
+    setTimeout(function(){
+      ensureUnifiedModalPanel();
+      toggleLegacySectionsForMode();
+      renderUnifiedPreview();
+    }, 30);
+    return;
+  }
+  if(t.id === 'bV69TrRst'){
+    var els = document.querySelectorAll('#v69TrUnifiedSec [data-v69]');
+    for(var i = 0; i < els.length; i++){
+      if(els[i].type === 'color') els[i].value = (els[i].dataset.v69 === 'v55BgCol') ? '#ffffff' : '#0284c7';
+      else els[i].value = '';
+    }
+    var topH = getEl('eTrH'), mir = getEl('v69TrHMirror');
+    if(topH) topH.value = '0';
+    if(mir) mir.value = '0';
+    renderUnifiedPreview();
+    if(typeof WP.toast === 'function') WP.toast('この移動の個別設定をすべて全体継承に戻しました');
+  }
+});
+
+/* Final Authoritative Save Hook on #eSav (Runs Last so Legacy Handlers Never Clobber trOv) */
+document.addEventListener('DOMContentLoaded', function(){
+  ensureUnifiedModalPanel();
+  setTimeout(function(){
+    var savBtn = getEl('eSav');
+    if(!savBtn || savBtn._v69Bound) return;
+    savBtn._v69Bound = true;
+    var origSav = savBtn.onclick;
+    savBtn.onclick = function(e){
+      var prevLen = (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.length : 0;
+      var targetId = getEl('eId') ? getEl('eId').value : '';
+      var isTran = !!(getEl('eTranBox') && getEl('eTranBox').style.display !== 'none');
+      var unifiedOv = isTran ? readUnifiedFromModal() : null;
+      var trHVal = parseInt(getEl('v69TrHMirror') ? getEl('v69TrHMirror').value : (getEl('eTrH') ? getEl('eTrH').value : '0'), 10) || 0;
+
+      if(typeof origSav === 'function') origSav.call(this, e);
+      if(!isTran || !WP.S || !Array.isArray(WP.S.evs)) return;
+
+      var savedEv = null;
+      if(targetId){
+        for(var i = 0; i < WP.S.evs.length; i++){
+          if(WP.S.evs[i] && WP.S.evs[i].id === targetId){ savedEv = WP.S.evs[i]; break; }
+        }
+      } else if(WP.S.evs.length > prevLen){
+        savedEv = WP.S.evs[WP.S.evs.length - 1];
+      }
+      if(!savedEv) return;
+
+      savedEv.trH = trHVal;
+      var nextOv = {};
+      for(var k = 0; k < ALL_TR_KEYS.length; k++){
+        var fk = ALL_TR_KEYS[k];
+        if(unifiedOv && unifiedOv[fk] !== undefined && unifiedOv[fk] !== '') nextOv[fk] = unifiedOv[fk];
+      }
+      if(nextOv.trLayout) nextOv.layout = nextOv.trLayout;
+
+      if(Object.keys(nextOv).length) savedEv.trOv = nextOv;
+      else delete savedEv.trOv;
+
+      if(typeof WP.save === 'function') WP.save(true);
+      if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    };
+  }, 120);
+});
+})();
+window.__wpDone = 'V69TransitUnified';
+</script>

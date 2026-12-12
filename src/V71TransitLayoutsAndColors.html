@@ -1,0 +1,1052 @@
+<style id="wp-v71-style">
+/* ===== v71 Vertical Layouts (Rich Options, Exact Dot Colors & Scalable Icons) ===== */
+.tr-v71-wrap{display:flex;flex-direction:column;gap:0;width:100%;}
+.tr-v71-row{display:flex;align-items:stretch;min-width:0;position:relative;}
+.tr-v71-tm-col{
+  flex:0 0 auto;min-width:28px;padding-right:4px;text-align:right;
+  font-family:var(--f-ax,inherit);font-size:7.6px;font-weight:700;color:#334155;
+  line-height:1.15;display:flex;flex-direction:column;justify-content:center;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.tr-v71-axis{
+  flex:0 0 auto;width:var(--v71-ax-w,14px);position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.tr-v71-line-seg{
+  position:absolute;left:50%;transform:translateX(-50%);
+  width:var(--v71-lw,2.5px);pointer-events:none;
+}
+.tr-v71-line-seg.top{top:0;height:50%;}
+.tr-v71-line-seg.bot{top:50%;height:50%;}
+.tr-v71-line-seg.full{top:0;bottom:0;}
+.tr-v71-line-seg.is-walk{
+  width:0!important;background:transparent!important;
+  border-left:var(--v71-lw,2px) dashed #64748b;
+}
+.tr-v71-dot{
+  position:relative;z-index:2;box-sizing:border-box;border-radius:999px;
+  width:var(--v71-dot,8px);height:var(--v71-dot,8px);flex-shrink:0;
+}
+.tr-v71-dot.st-solid{background:var(--dot-col,#64748b);border:1.5px solid #fff;box-shadow:0 0 0 1px var(--dot-col,#64748b);}
+.tr-v71-dot.st-ring{background:#fff;border:2px solid var(--dot-col,#64748b);}
+.tr-v71-dot.st-double{background:var(--dot-col,#64748b);border:2px solid #fff;box-shadow:0 0 0 1.5px var(--dot-col,#64748b);}
+
+.tr-v71-st-body{
+  flex:1 1 auto;min-width:0;padding:var(--v71-gap,2px) 0 var(--v71-gap,2px) 4px;
+  display:flex;flex-direction:column;justify-content:center;gap:1px;
+}
+.tr-v71-st-main{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;min-width:0;}
+.tr-v71-st-body .tr-stn{font-weight:800;line-height:1.15;}
+.tr-v71-st-body .tr-tm{font-size:7.6px;font-weight:700;color:#334155;font-variant-numeric:tabular-nums;}
+.tr-v71-st-body .tr-pl{font-size:7.2px;font-weight:700;padding:0 3px;border-radius:3px;background:#e0f2fe;color:#0369a1;white-space:nowrap;}
+
+/* Leg Row Between Stations */
+.tr-v71-leg-body{
+  flex:1 1 auto;min-width:0;padding:1.5px 0 1.5px 4px;
+  display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;font-size:7.6px;line-height:1.18;
+}
+.tr-v71-leg-ic{
+  display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+  width:var(--v71-ico,14px);height:var(--v71-ico,14px);
+}
+.tr-v71-leg-ic svg,.tr-v71-leg-ic img{width:100%!important;height:100%!important;display:block;}
+.tr-v71-leg-fare{
+  font-size:6.8px;font-weight:800;color:#0f172a;background:#fef3c7;
+  border:1px solid #fcd34d;border-radius:3px;padding:0 3px;
+  font-family:var(--f-ax,inherit);white-space:nowrap;
+}
+
+/* Variant: vert-card (Card Rows) */
+.tr-v71-card .tr-v71-st-body{
+  background:rgba(248,250,252,.9);border:1px solid #cbd5e1;border-radius:4px;
+  padding:2px 5px;margin:1px 0 1px 4px;
+}
+.tr-v71-card .tr-v71-row.is-term .tr-v71-st-body{background:rgba(239,246,255,.92);border-color:#93c5fd;}
+
+/* Variant: vert-mini (Ultra-Compact 1-Line) */
+.tr-v71-mini .tr-v71-st-body{padding:0.5px 0 0.5px 3px;}
+.tr-v71-mini .tr-v71-leg-body{padding:0.5px 0 0.5px 3px;font-size:7px;}
+.tr-v71-mini .tr-v71-tm-col{font-size:7px;min-width:24px;}
+
+/* Variant: vert-rail (SVG Graphic Vertical Rail Diagram) */
+.tr-v71-rail .tr-v71-axis{width:calc(var(--v71-ico,14px) + 6px);}
+.tr-v71-rail-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.tr-v71-rail-ic-wrap{
+  position:relative;z-index:3;display:inline-flex;align-items:center;justify-content:center;
+  width:var(--v71-ico,14px);height:var(--v71-ico,14px);background:#fff;border-radius:3px;padding:0.5px;
+}
+.tr-v71-rail-ic-wrap svg,.tr-v71-rail-ic-wrap img{width:100%!important;height:100%!important;display:block;}
+
+/* Also Apply Scalable Icon Size to Legacy Vertical / SVG Vertical Layouts */
+:is(#a4,.pr-page,#trLivePrev,#v55TrPrev,#v69TrPrev) .tr-card[data-v71-vert="1"] .tr-leg-ic,
+:is(#a4,.pr-page,#trLivePrev,#v55TrPrev,#v69TrPrev) .tr-card[data-v71-vert="1"] .tr-v-ic,
+:is(#a4,.pr-page,#trLivePrev,#v55TrPrev,#v69TrPrev) .tr-card[data-v71-vert="1"] .tr-flat-svg{
+  width:var(--v71-ico,14px)!important;height:var(--v71-ico,14px)!important;
+}
+:is(#a4,.pr-page,#trLivePrev,#v55TrPrev,#v69TrPrev) .tr-card[data-v71-vert="1"] .tr-leg-ic svg,
+:is(#a4,.pr-page,#trLivePrev,#v55TrPrev,#v69TrPrev) .tr-card[data-v71-vert="1"] .tr-v-ic svg{
+  width:var(--v71-ico,14px)!important;height:var(--v71-ico,14px)!important;
+}
+
+/* Exit Card Styling (Horizontal & Vertical Unified) */
+.tr-exit-card{
+  display:inline-flex;align-items:center;font-size:6.8px;font-weight:700;line-height:1.15;
+  padding:0.5px 3.5px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+  background:var(--v71-ex-bg,#f1f5f9);color:var(--v71-ex-fg,#475569);
+  border:var(--v71-ex-bw,1px) solid var(--v71-ex-bd,#cbd5e1);
+  border-radius:var(--v71-ex-rad,3px);
+}
+
+/* Split Line / Type / Destination Label Parts */
+.tr-v71-parts{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px;max-width:100%;}
+.tr-v71-p-line{font-weight:700;white-space:nowrap;}
+.tr-v71-p-type{font-weight:800;border-radius:2.5px;padding:0 2.5px;line-height:1.15;white-space:nowrap;}
+.tr-v71-p-type.no-bg{background:transparent!important;padding:0!important;}
+.tr-v71-p-dest{font-weight:700;border-radius:2.5px;line-height:1.15;white-space:nowrap;}
+.tr-v71-p-dest.has-bg{padding:0 2.5px;}
+.tr-v71-p-sep{opacity:.55;font-size:.9em;}
+</style>
+
+<!-- 1. Vertical Options & Node Dot Color Controls (Injected into #p-disp Transit Section) -->
+<template id="v71TplVertBox">
+  <div id="v71VertBox" class="subbox" style="margin-top:4px;">
+    <div class="ctitle"><span>縦並び・SVG路線アイコンサイズ・駅丸ドット色（v71）</span></div>
+    <div class="g2">
+      <div>
+        <div class="rng-h"><span>縦/SVG 路線アイコン幅</span><span class="rng-v" data-v71-val="trVertIconPx" data-u="px"></span></div>
+        <input type="range" min="8" max="24" step="1" data-v71="trVertIconPx" data-ty="i">
+      </div>
+      <div>
+        <div class="rng-h"><span>縦タイムライン線幅</span><span class="rng-v" data-v71-val="trVertLineW" data-u="px"></span></div>
+        <input type="range" min="1.5" max="6" step="0.5" data-v71="trVertLineW" data-ty="f">
+      </div>
+    </div>
+    <div class="g2">
+      <div>
+        <div class="rng-h"><span>丸ドットサイズ</span><span class="rng-v" data-v71-val="trVertDotPx" data-u="px"></span></div>
+        <input type="range" min="5" max="14" step="1" data-v71="trVertDotPx" data-ty="i">
+      </div>
+      <div>
+        <div class="rng-h"><span>縦 駅間スペーシング</span><span class="rng-v" data-v71-val="trVertGap" data-u="px"></span></div>
+        <input type="range" min="0.5" max="8" step="0.5" data-v71="trVertGap" data-ty="f">
+      </div>
+    </div>
+    <div class="g2">
+      <div>
+        <label class="lbl">丸ドットのスタイル</label>
+        <select class="sel" data-v71="trVertDotStyle">
+          <option value="solid">塗りつぶし丸（標準）</option>
+          <option value="ring">白抜きリング丸</option>
+          <option value="double">二重リング丸</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">縦表示の時刻配置</label>
+        <select class="sel" data-v71="trVertTmPos">
+          <option value="left">左カラム（時刻表風）</option>
+          <option value="inline">駅名の横に並べる</option>
+          <option value="below">駅名の下に表示</option>
+        </select>
+      </div>
+    </div>
+    <label class="sw-r"><span>出発地・目的地が駅なら丸ドットを路線カラーに一致</span><span class="sw"><input type="checkbox" data-v71="trDotStationMatch"><i></i></span></label>
+    <div class="g2">
+      <div>
+        <label class="lbl">駅以外（徒歩発着等）の丸色</label>
+        <select class="sel" data-v71="trDotNonStMode">
+          <option value="gray">従来どおりグレー丸（標準）</option>
+          <option value="custom-same">カスタム色（発着共通）</option>
+          <option value="custom-split">出発地・目的地で別々に指定</option>
+        </select>
+      </div>
+      <div id="v71DotOneWrap">
+        <label class="lbl">非駅カスタム色</label>
+        <input type="color" data-v71="trDotNonStCol">
+      </div>
+    </div>
+    <div id="v71DotSplitWrap" class="g2" style="display:none;">
+      <div><label class="lbl">非駅・出発地の丸色</label><input type="color" data-v71="trDotStartCol"></div>
+      <div><label class="lbl">非駅・目的地の丸色</label><input type="color" data-v71="trDotEndCol"></div>
+    </div>
+  </div>
+</template>
+
+<!-- 2. Exit Card & Line / Type / Destination Color Controls (Injected into #p-look Transit Design) -->
+<template id="v71TplColBox">
+  <div id="v71ColBox" class="subbox" style="margin-top:5px;">
+    <div class="ctitle"><span>出口カード配色＆路線・種別・行先の個別色（縦横共通 / v71）</span></div>
+
+    <div style="font-size:9.5px;font-weight:800;color:#334155;margin-top:2px;">出口カード（改札・出口バッジ）</div>
+    <label class="sw-r"><span>出口カードの背景・文字・枠線色をカスタムする</span><span class="sw"><input type="checkbox" data-v71="trExitColOn"><i></i></span></label>
+    <div id="v71ExitOpts">
+      <div class="g3">
+        <div><label class="lbl">背景色</label><input type="color" data-v71="trExitBg"></div>
+        <div><label class="lbl">文字色</label><input type="color" data-v71="trExitFg"></div>
+        <div><label class="lbl">枠線色</label><input type="color" data-v71="trExitBd"></div>
+      </div>
+      <div class="g3">
+        <div>
+          <div class="rng-h"><span>背景濃度</span><span class="rng-v" data-v71-val="trExitBgOp" data-u="%"></span></div>
+          <input type="range" min="0" max="100" step="5" data-v71="trExitBgOp" data-ty="i">
+        </div>
+        <div>
+          <div class="rng-h"><span>枠線太さ</span><span class="rng-v" data-v71-val="trExitBdW" data-u="px"></span></div>
+          <input type="range" min="0" max="2" step="0.5" data-v71="trExitBdW" data-ty="f">
+        </div>
+        <div>
+          <div class="rng-h"><span>角丸</span><span class="rng-v" data-v71-val="trExitRad" data-u="px"></span></div>
+          <input type="range" min="0" max="12" step="1" data-v71="trExitRad" data-ty="i">
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size:9.5px;font-weight:800;color:#334155;margin-top:4px;">路線・種別・行先の別カラー表示</div>
+    <label class="sw-r"><span>路線・種別・行先をそれぞれ別々の色で表示する</span><span class="sw"><input type="checkbox" data-v71="trPartColOn"><i></i></span></label>
+    <div id="v71PartOpts">
+      <div class="g2">
+        <div>
+          <label class="lbl">路線名の色</label>
+          <select class="sel" data-v71="trColLineMode">
+            <option value="line">路線カラーに連動（推奨）</option>
+            <option value="dark">濃い黒系 (#0f172a)</option>
+            <option value="slate">グレー系 (#475569)</option>
+            <option value="custom">カスタム色</option>
+          </select>
+        </div>
+        <div id="v71LineColW"><label class="lbl">路線カスタム色</label><input type="color" data-v71="trColLineHex"></div>
+      </div>
+
+      <div class="g2">
+        <div>
+          <label class="lbl">種別（急行・特急等）の色</label>
+          <select class="sel" data-v71="trColTypeMode">
+            <option value="dict-badge">種別カラー辞書（背景バッジ・推奨）</option>
+            <option value="dict-text">種別カラー（文字色のみ・背景なし）</option>
+            <option value="line-badge">路線カラー（背景バッジ）</option>
+            <option value="line-text">路線カラー（文字色のみ）</option>
+            <option value="custom-badge">カスタム色（背景バッジ）</option>
+            <option value="custom-text">カスタム色（文字色のみ）</option>
+          </select>
+        </div>
+        <div id="v71TypeColW" class="g2">
+          <div><label class="lbl">種別字</label><input type="color" data-v71="trColTypeFg"></div>
+          <div><label class="lbl">種別地</label><input type="color" data-v71="trColTypeBg"></div>
+        </div>
+      </div>
+
+      <div class="g2">
+        <div>
+          <label class="lbl">行先（〇〇行）の色</label>
+          <select class="sel" data-v71="trColDestMode">
+            <option value="slate">グレー系 (#475569)</option>
+            <option value="dark">濃い黒系 (#0f172a)</option>
+            <option value="line">路線カラーに連動</option>
+            <option value="type">種別カラーに連動</option>
+            <option value="custom-text">カスタム文字色</option>
+            <option value="custom-badge">カスタム色（背景バッジ）</option>
+          </select>
+        </div>
+        <div id="v71DestColW" class="g2">
+          <div><label class="lbl">行先字</label><input type="color" data-v71="trColDestFg"></div>
+          <div><label class="lbl">行先地</label><input type="color" data-v71="trColDestBg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V71TransitLayoutsAndColors';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V71_EXTRA_LAYOUTS = [
+  ['vert-clean', '縦並び・時刻左カラム（乗換案内風 / v71）'],
+  ['vert-rail',  '縦並び・SVG路線図（アイコンサイズ可変 / v71）'],
+  ['vert-card',  '縦並び・カード型タイムライン（v71）'],
+  ['vert-mini',  '縦並び・超省スペース1行（v71）']
+];
+
+WP.V71_DEFAULTS = {
+  trVertIconPx: 14,
+  trVertLineW: 2.5,
+  trVertDotPx: 8,
+  trVertGap: 2,
+  trVertDotStyle: 'solid',   /* solid | ring | double */
+  trVertTmPos: 'left',       /* left | inline | below */
+  trDotStationMatch: true,
+  trDotNonStMode: 'gray',    /* gray | custom-same | custom-split */
+  trDotNonStCol: '#64748b',
+  trDotStartCol: '#0ea5e9',
+  trDotEndCol: '#ef4444',
+
+  trExitColOn: false,
+  trExitBg: '#f1f5f9',
+  trExitBgOp: 100,
+  trExitFg: '#475569',
+  trExitBd: '#cbd5e1',
+  trExitBdW: 1,
+  trExitRad: 3,
+
+  trPartColOn: false,
+  trColLineMode: 'line',       /* line | dark | slate | custom */
+  trColLineHex: '#0284c7',
+  trColTypeMode: 'dict-badge', /* dict-badge | dict-text | line-badge | line-text | custom-badge | custom-text */
+  trColTypeFg: '#ffffff',
+  trColTypeBg: '#f39800',
+  trColDestMode: 'slate',      /* slate | dark | line | type | custom-text | custom-badge */
+  trColDestFg: '#334155',
+  trColDestBg: '#e2e8f0'
+};
+
+WP.ensureV71Defaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.v) WP.S.v = {};
+  var v = WP.S.v, def = WP.V71_DEFAULTS, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(v[ks[i]] === undefined) v[ks[i]] = def[ks[i]];
+  }
+};
+
+function escHtml(s){
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function hexToRgba(hex, opPct){
+  var h = String(hex || '#f1f5f9').replace('#', '').trim();
+  if(/^[0-9a-f]{3}$/i.test(h)) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  var n = /^[0-9a-f]{6}$/i.test(h) ? parseInt(h, 16) : 0xf1f5f9;
+  var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  var a = Math.max(0, Math.min(1, Number(opPct) / 100));
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + a.toFixed(3).replace(/\.?0+$/, '') + ')';
+}
+
+/* ===== 1. Station vs Non-Station Dot Color Resolver ===== */
+function isWalkLeg(lg){
+  if(!lg) return true;
+  if(lg.w || lg.s === 'walk') return true;
+  return /^\s*(?:駅内)?徒歩/.test(String(lg.ln || ''));
+}
+
+function looksLikeStation(st, connectedLeg){
+  if(connectedLeg && !isWalkLeg(connectedLeg)) return true;
+  if(!st) return false;
+  if(String(st.depP || '').trim() || String(st.arrP || '').trim() || String(st.exit || '').trim()) return true;
+  var nm = String(st.name || '').trim();
+  if(/(?:駅|駅前|バス停|停留所|\(地下鉄\)|\(阪急|\(阪神|\(JR|\(京阪|\(近鉄|\(南海|\(メトロ|\(モノレール)/.test(nm)) return true;
+  return false;
+}
+
+function getNonStationColor(posKind, v){
+  var mode = v.trDotNonStMode || 'gray';
+  if(mode === 'custom-same') return v.trDotNonStCol || '#64748b';
+  if(mode === 'custom-split'){
+    if(posKind === 'start') return v.trDotStartCol || '#0ea5e9';
+    if(posKind === 'end') return v.trDotEndCol || '#ef4444';
+    return v.trDotNonStCol || '#64748b';
+  }
+  return '#64748b';
+}
+
+function resolveNodeDotColor(sts, legs, idx, v){
+  var st = sts[idx];
+  var isFirst = (idx === 0);
+  var isLast  = (idx === sts.length - 1);
+  var prevLeg = idx > 0 ? legs[idx - 1] : null;
+  var nextLeg = idx < legs.length ? legs[idx] : null;
+  var matchLine = (v.trDotStationMatch !== false);
+
+  if(isFirst){
+    if(looksLikeStation(st, nextLeg) && matchLine && nextLeg && !isWalkLeg(nextLeg)){
+      return nextLeg.col || '#0284c7';
+    }
+    return getNonStationColor('start', v);
+  }
+  if(isLast){
+    if(looksLikeStation(st, prevLeg) && matchLine && prevLeg && !isWalkLeg(prevLeg)){
+      return prevLeg.col || '#0284c7';
+    }
+    return getNonStationColor('end', v);
+  }
+  /* Intermediate station: prefer departing rail line color, else arriving rail line color */
+  if(nextLeg && !isWalkLeg(nextLeg)) return nextLeg.col || '#0284c7';
+  if(prevLeg && !isWalkLeg(prevLeg)) return prevLeg.col || '#0284c7';
+  return getNonStationColor('mid', v);
+}
+
+/* ===== 2. Separate Line / Type / Destination Color Builder ===== */
+var FALLBACK_TYPE_COLS = {
+  '特急':['#d7003a','#fff'], '快速特急':['#d7003a','#fff'], '直通特急':['#d7003a','#fff'],
+  '準特急':['#d7003a','#fff'], '新快速':['#0072bc','#fff'], '特別快速':['#0072bc','#fff'],
+  '快速急行':['#e65100','#fff'], '急行':['#f39800','#fff'], '区間急行':['#f39800','#fff'],
+  '準急':['#009944','#fff'], '区間準急':['#009944','#fff'], '快速':['#0284c7','#fff'],
+  '普通':['#334155','#fff'], '各停':['#334155','#fff'], '各駅停車':['#334155','#fff']
+};
+
+function lookupTypeColor(lg, typeName){
+  if(!typeName) return null;
+  var ln = String((lg && lg.ln) || '');
+  var custom = (WP.S && Array.isArray(WP.S.trTypeColors)) ? WP.S.trTypeColors : [];
+  for(var i = 0; i < custom.length; i++){
+    var r = custom[i];
+    if(!r || !r.type) continue;
+    if(r.type === typeName && (!r.line || ln.indexOf(r.line) !== -1)){
+      return { bg: r.bg || '#f39800', fg: r.fg || '#ffffff' };
+    }
+  }
+  if(typeof WP.getTrTypeColor === 'function'){
+    try {
+      var res = WP.getTrTypeColor(ln, typeName);
+      if(res && res.bg) return { bg: res.bg, fg: res.fg || '#ffffff' };
+    } catch(e){}
+  }
+  var fb = FALLBACK_TYPE_COLS[typeName];
+  if(fb) return { bg: fb[0], fg: fb[1] };
+  return { bg: (lg && lg.col) || '#0284c7', fg: '#ffffff' };
+}
+
+function buildColoredLegPartsHtml(lg, v, lnMode){
+  if(lnMode === 'none') return '';
+  var parts = (typeof WP.parseTrLineParts === 'function')
+    ? WP.parseTrLineParts(lg && lg.ln, isWalkLeg(lg))
+    : { walk: isWalkLeg(lg), line: (lg && lg.ln) || '', shortLine: (lg && lg.ln) || '', type: '', dest: '' };
+
+  if(parts.walk){
+    var wMin = (lg && lg.walkMin) ? ('徒歩' + lg.walkMin + '分') : '徒歩';
+    return '<span class="tr-v71-parts"><span class="tr-v71-p-line" style="color:#64748b;">' + escHtml(wMin) + '</span></span>';
+  }
+
+  var destTxt = parts.dest || '';
+  if(v.trOmitYuki && destTxt) destTxt = destTxt.replace(/行$/, '');
+  var typeTxt = parts.type || '';
+  var lineTxt = (lnMode === 'line') ? (parts.shortLine || parts.line) : (parts.line || parts.shortLine);
+
+  var showLine = (lnMode === 'line' || lnMode === 'line-type-dest');
+  var showType = (lnMode === 'type-dest' || lnMode === 'line-type-dest' || lnMode === 'type-only');
+  var showDest = (lnMode === 'type-dest' || lnMode === 'line-type-dest' || lnMode === 'dest-only');
+  if(lnMode === 'type-dest' && !typeTxt && !destTxt) showLine = true;
+  if(lnMode === 'dest-only' && !destTxt){ if(typeTxt) showType = true; else showLine = true; }
+  if(lnMode === 'type-only' && !typeTxt) showLine = true;
+
+  var lineCol = (lg && lg.col) || '#0284c7';
+  var dictCol = lookupTypeColor(lg, typeTxt) || { bg: lineCol, fg: '#ffffff' };
+  var useSplitCol = !!v.trPartColOn;
+
+  /* 1. Line color */
+  var lColCss = '#475569';
+  if(useSplitCol){
+    var lm = v.trColLineMode || 'line';
+    if(lm === 'line') lColCss = lineCol;
+    else if(lm === 'dark') lColCss = '#0f172a';
+    else if(lm === 'custom') lColCss = v.trColLineHex || '#0284c7';
+    else lColCss = '#475569';
+  }
+
+  /* 2. Type color */
+  var tStyle = '', tNoBg = false;
+  if(useSplitCol){
+    var tm = v.trColTypeMode || 'dict-badge';
+    if(tm === 'dict-badge')       tStyle = 'background:' + dictCol.bg + ';color:' + dictCol.fg + ';';
+    else if(tm === 'dict-text')   { tStyle = 'color:' + dictCol.bg + ';'; tNoBg = true; }
+    else if(tm === 'line-badge')  tStyle = 'background:' + lineCol + ';color:#ffffff;';
+    else if(tm === 'line-text')   { tStyle = 'color:' + lineCol + ';'; tNoBg = true; }
+    else if(tm === 'custom-badge') tStyle = 'background:' + (v.trColTypeBg || '#f39800') + ';color:' + (v.trColTypeFg || '#ffffff') + ';';
+    else                          { tStyle = 'color:' + (v.trColTypeFg || '#f39800') + ';'; tNoBg = true; }
+  } else if(v.trTypeColorOn !== false){
+    tStyle = 'background:' + dictCol.bg + ';color:' + dictCol.fg + ';';
+  } else {
+    tStyle = 'color:#334155;'; tNoBg = true;
+  }
+
+  /* 3. Destination color */
+  var dStyle = '', dHasBg = false;
+  if(useSplitCol){
+    var dm = v.trColDestMode || 'slate';
+    if(dm === 'dark')             dStyle = 'color:#0f172a;';
+    else if(dm === 'line')        dStyle = 'color:' + lineCol + ';';
+    else if(dm === 'type')        dStyle = 'color:' + dictCol.bg + ';';
+    else if(dm === 'custom-text') dStyle = 'color:' + (v.trColDestFg || '#334155') + ';';
+    else if(dm === 'custom-badge'){ dStyle = 'background:' + (v.trColDestBg || '#e2e8f0') + ';color:' + (v.trColDestFg || '#0f172a') + ';'; dHasBg = true; }
+    else                          dStyle = 'color:#475569;';
+  } else {
+    dStyle = 'color:#475569;';
+  }
+
+  var html = '<span class="tr-v71-parts">';
+  if(showLine && lineTxt){
+    html += '<span class="tr-v71-p-line" style="color:' + lColCss + ';">' + escHtml(lineTxt) + '</span>';
+  }
+  if(showType && typeTxt){
+    html += '<span class="tr-v71-p-type' + (tNoBg ? ' no-bg' : '') + '" style="' + tStyle + '">' + escHtml(typeTxt) + '</span>';
+  }
+  if(showDest && destTxt){
+    html += '<span class="tr-v71-p-dest' + (dHasBg ? ' has-bg' : '') + '" style="' + dStyle + '">' + escHtml(destTxt) + '</span>';
+  }
+  html += '</span>';
+  return html;
+}
+
+/* ===== 3. Rich v71 Vertical Renderer (vert-clean / vert-rail / vert-card / vert-mini) ===== */
+function fmtStationTimeV71(st, idx, total, v){
+  var fmt = (typeof WP.fmtTrTime === 'function') ? function(t){ return WP.fmtTrTime(t, v); } : function(t){ return t || ''; };
+  var aT = fmt(st.arr), dT = fmt(st.dep), omitW = !!v.trOmitArrDep;
+  if(v.trTime === 'dep-only'){
+    if(dT) return omitW ? dT : (dT + '発');
+    if(aT) return omitW ? aT : (aT + '着');
+    return '';
+  }
+  if(v.trTime === 'short'){
+    if(st.arr && st.dep) return (st.arr.split(':')[1] || '') + '/' + (st.dep.split(':')[1] || '');
+    return dT || aT || '';
+  }
+  if(aT && dT) return omitW ? (aT + '/' + dT) : (aT + '着/' + dT + '発');
+  if(idx === 0 && dT) return omitW ? dT : (dT + '発');
+  if(aT) return omitW ? aT : (aT + '着');
+  if(dT) return omitW ? dT : (dT + '発');
+  return '';
+}
+
+function fmtStationPlatV71(sts, idx, v){
+  var st = sts[idx];
+  if(!st || v.trPlat === 'none') return '';
+  var sameMode = v.trPlatSameOmit || 'off';
+  var circled = !!v.trPlatCircled;
+  var omitW = !!v.trOmitArrDep;
+  var norm = (typeof WP.normPlat === 'function') ? WP.normPlat : function(x){ return String(x || ''); };
+  var unit = (typeof WP.fmtPlatUnit === 'function') ? WP.fmtPlatUnit : function(x){ return String(x || ''); };
+
+  var rawA = st.arrP || '', rawD = st.depP || '';
+  if(rawA && (sameMode === 'leg' || sameMode === 'both') && idx > 0){
+    var pDep = (sts[idx - 1] && sts[idx - 1].depP) || '';
+    if(pDep && norm(pDep) && norm(pDep) === norm(rawA)) rawA = '';
+  }
+  var sameAt = !!(rawA && rawD && (sameMode === 'station' || sameMode === 'both') && norm(rawA) && norm(rawA) === norm(rawD));
+  var pA = unit(rawA, circled), pD = unit(rawD, circled);
+  if(v.trPlat === 'dep-only') return pD ? (omitW ? pD : (pD + '発')) : '';
+  if(sameAt) return pD;
+  if(pA && pD) return omitW ? (pA + '→' + pD) : (pA + '着→' + pD + '発');
+  if(pA) return omitW ? pA : (pA + '着');
+  if(pD) return omitW ? pD : (pD + '発');
+  return '';
+}
+
+WP.renderV71VerticalTransit = function(ev, inGridStyle, layoutKey){
+  var S = WP.S || {}, v = Object.assign({}, WP.V71_DEFAULTS, S.v || {});
+  var isP = WP.ppMode || WP.prNow, isH = !!(isP && S.p && S.p.hatch);
+  var sts = ev.stations || [], legs = ev.legs || [];
+  var fMode = v.trFareMode || 'both';
+  var showTotalFare = (fMode==='both' || fMode==='breakdown' || fMode==='all' || fMode==='total-only');
+  var showLegFare = (fMode==='both' || fMode==='leg' || fMode==='all');
+  var showBreakdown = (fMode==='breakdown' || fMode==='all');
+  var showExit = (v.trExit !== false);
+  var lnMode = v.trLnMode || (v.trLn === false ? 'none' : 'line');
+  var tmPos = (layoutKey === 'vert-clean') ? 'left' : (layoutKey === 'vert-mini' ? 'left' : (v.trVertTmPos || 'left'));
+  var dotCls = 'tr-v71-dot st-' + (v.trVertDotStyle || 'solid');
+  var isRail = (layoutKey === 'vert-rail');
+
+  var icoPx = Math.max(8, Math.min(24, Number(v.trVertIconPx) || 14));
+  var lineW = Math.max(1.5, Math.min(6, Number(v.trVertLineW) || 2.5));
+  var dotPx = Math.max(5, Math.min(14, Number(v.trVertDotPx) || 8));
+  var gapPx = Math.max(0.5, Math.min(8, Number(v.trVertGap) || 2));
+  var axW = Math.max(dotPx + 6, isRail ? (icoPx + 6) : 14);
+
+  var rowsHtml = '';
+  for(var i = 0; i < sts.length; i++){
+    var st = sts[i];
+    var isFirst = (i === 0), isLast = (i === sts.length - 1);
+    var prevLg = i > 0 ? legs[i - 1] : null;
+    var nextLg = i < legs.length ? legs[i] : null;
+    var dotCol = resolveNodeDotColor(sts, legs, i, v);
+    var tmStr = fmtStationTimeV71(st, i, sts.length, v);
+    var plStr = fmtStationPlatV71(sts, i, v);
+    var exHtml = (showExit && st.exit) ? ('<span class="tr-exit-card">' + escHtml(st.exit) + '</span>') : '';
+
+    var topSeg = !isFirst
+      ? ('<span class="tr-v71-line-seg top' + (isWalkLeg(prevLg) ? ' is-walk' : '') + '" style="background:' + (prevLg && prevLg.col ? prevLg.col : '#0284c7') + ';"></span>')
+      : '';
+    var botSeg = !isLast
+      ? ('<span class="tr-v71-line-seg bot' + (isWalkLeg(nextLg) ? ' is-walk' : '') + '" style="background:' + (nextLg && nextLg.col ? nextLg.col : '#0284c7') + ';"></span>')
+      : '';
+
+    var axisHtml = isRail
+      ? ('<div class="tr-v71-axis">' +
+          '<svg class="tr-v71-rail-svg" viewBox="0 0 24 24" preserveAspectRatio="none">' +
+            (!isFirst ? ('<line x1="12" y1="0" x2="12" y2="12" stroke="' + (isWalkLeg(prevLg) ? '#64748b' : ((prevLg && prevLg.col) || '#0284c7')) + '" stroke-width="' + lineW + '"' + (isWalkLeg(prevLg) ? ' stroke-dasharray="2.5 2.5"' : '') + ' vector-effect="non-scaling-stroke"/>') : '') +
+            (!isLast  ? ('<line x1="12" y1="12" x2="12" y2="24" stroke="' + (isWalkLeg(nextLg) ? '#64748b' : ((nextLg && nextLg.col) || '#0284c7')) + '" stroke-width="' + lineW + '"' + (isWalkLeg(nextLg) ? ' stroke-dasharray="2.5 2.5"' : '') + ' vector-effect="non-scaling-stroke"/>') : '') +
+          '</svg>' +
+          '<span class="' + dotCls + '" style="--dot-col:' + dotCol + ';"></span>' +
+        '</div>')
+      : ('<div class="tr-v71-axis">' + topSeg + botSeg + '<span class="' + dotCls + '" style="--dot-col:' + dotCol + ';"></span></div>');
+
+    var tmLeftHtml = (tmPos === 'left') ? ('<div class="tr-v71-tm-col">' + escHtml(tmStr) + '</div>') : '';
+    var tmInHtml   = (tmPos === 'inline' && tmStr) ? ('<span class="tr-tm">' + escHtml(tmStr) + '</span>') : '';
+    var tmBelowHtml = (tmPos === 'below' && tmStr) ? ('<div class="tr-tm">' + escHtml(tmStr) + '</div>') : '';
+
+    rowsHtml +=
+      '<div class="tr-v71-row' + ((isFirst || isLast) ? ' is-term' : '') + '">' +
+        tmLeftHtml + axisHtml +
+        '<div class="tr-v71-st-body">' +
+          '<div class="tr-v71-st-main">' +
+            '<span class="tr-stn">' + escHtml(st.name || '') + '</span>' +
+            tmInHtml +
+            (plStr ? ('<span class="tr-pl">' + escHtml(plStr) + '</span>') : '') +
+            exHtml +
+          '</div>' +
+          tmBelowHtml +
+        '</div>' +
+      '</div>';
+
+    /* Connecting Leg Row */
+    if(i < legs.length){
+      var lg = legs[i];
+      var walk = isWalkLeg(lg);
+      var lCol = walk ? '#64748b' : (lg.col || '#0284c7');
+      var showIco = (v.trLeg !== 'line-only');
+      var icSvg = (showIco && typeof WP.renderFlatLineIcon === 'function') ? WP.renderFlatLineIcon(lg) : '';
+      var lblHtml = buildColoredLegPartsHtml(lg, v, lnMode);
+      var fareHtml = (showLegFare && Number(lg.fare) > 0)
+        ? ('<span class="tr-v71-leg-fare">¥' + Number(lg.fare).toLocaleString() + '</span>')
+        : '';
+
+      var legAxis = isRail
+        ? ('<div class="tr-v71-axis">' +
+            '<svg class="tr-v71-rail-svg" viewBox="0 0 24 24" preserveAspectRatio="none">' +
+              '<line x1="12" y1="0" x2="12" y2="24" stroke="' + lCol + '" stroke-width="' + lineW + '"' + (walk ? ' stroke-dasharray="2.5 2.5"' : '') + ' vector-effect="non-scaling-stroke"/>' +
+            '</svg>' +
+            (icSvg ? ('<span class="tr-v71-rail-ic-wrap">' + icSvg + '</span>') : '') +
+          '</div>')
+        : ('<div class="tr-v71-axis"><span class="tr-v71-line-seg full' + (walk ? ' is-walk' : '') + '" style="background:' + lCol + ';"></span></div>');
+
+      var legBodyIco = (!isRail && icSvg) ? ('<span class="tr-v71-leg-ic">' + icSvg + '</span>') : '';
+
+      rowsHtml +=
+        '<div class="tr-v71-row is-leg">' +
+          (tmPos === 'left' ? '<div class="tr-v71-tm-col"></div>' : '') +
+          legAxis +
+          '<div class="tr-v71-leg-body">' + legBodyIco + lblHtml + fareHtml + '</div>' +
+        '</div>';
+    }
+  }
+
+  var fbHtml = '';
+  if(showBreakdown){
+    var fbItems = (ev.fareBreakdown && ev.fareBreakdown.length) ? ev.fareBreakdown : [];
+    if(!fbItems.length){
+      for(var fi = 0; fi < legs.length; fi++){
+        if(Number(legs[fi].fare) > 0 && sts[fi] && sts[fi + 1]){
+          fbItems.push({ from: sts[fi].name, to: sts[fi + 1].name, fare: Number(legs[fi].fare) });
+        }
+      }
+    }
+    if(fbItems.length){
+      fbHtml = '<div style="margin-top:2px;padding-top:2px;border-top:1px dotted #cbd5e1;display:flex;flex-wrap:wrap;gap:2px 6px;font-size:7px;color:#334155;">' +
+        fbItems.map(function(fb){
+          return '<span style="white-space:nowrap;">' + escHtml(fb.from) + '〜' + escHtml(fb.to) + ' <strong style="font-family:var(--f-ax,inherit);color:#0f172a;">¥' + Number(fb.fare).toLocaleString() + '</strong></span>';
+        }).join('') + '</div>';
+    }
+  }
+
+  var fmtH = (typeof WP.fmtTrTime === 'function') ? function(t){ return WP.fmtTrTime(t, v); } : function(t){ return t || ''; };
+  var head = v.trHead
+    ? ('<div class="tr-head"><span class="tr-head-l">' + (typeof WP.uiIco === 'function' ? WP.uiIco('train', 'xs') : '') + escHtml(fmtH(ev.s)) + '⇒' + escHtml(fmtH(ev.e)) + ' (' + (ev.dur || 0) + '分)</span>' + (showTotalFare && ev.fare ? ('<span class="tr-fare">計¥' + Number(ev.fare).toLocaleString() + '</span>') : '') + '</div>')
+    : '';
+
+  var isSel = !!(WP.bulkMode && WP.bulkSel && WP.bulkSel.has && WP.bulkSel.has(ev.id));
+  var varCls = (layoutKey === 'vert-card') ? ' tr-v71-card' : (layoutKey === 'vert-mini' ? ' tr-v71-mini' : (layoutKey === 'vert-rail' ? ' tr-v71-rail' : ''));
+  var cardCls = 'tr-card' + (inGridStyle ? ' in-grid' : '') + (inGridStyle && v.trFloat ? ' float-shadow' : '') + (v.trDense === 'compact' ? ' compact' : '') + (isSel ? ' bulk-sel' : '');
+  var vVars = '--v71-ico:' + icoPx + 'px;--v71-lw:' + lineW + 'px;--v71-dot:' + dotPx + 'px;--v71-gap:' + gapPx + 'px;--v71-ax-w:' + axW + 'px;';
+
+  var ov = (ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+  var trsAttr = (typeof WP.pTm === 'function') ? (' data-trs="' + WP.pTm(ev.s) + '" data-tre="' + Math.max(WP.pTm(ev.s) + 15, WP.pTm(ev.e)) + '"') : '';
+  var attAttr = ov.attach ? (' data-tr-attach="' + escHtml(ov.attach) + '"') : '';
+
+  return '<div class="' + cardCls + '" data-eid="' + escHtml(ev.id) + '" data-v71-vert="1"' + trsAttr + attAttr + ' style="' + (inGridStyle || '') + ';' + vVars + '">' +
+    (isSel ? ('<div class="bulk-chk">' + (typeof WP.uiIco === 'function' ? WP.uiIco('check', 'xs') : '✓') + '</div>') : '') +
+    (isH && typeof WP.svgHatchOverlay === 'function' ? WP.svgHatchOverlay('pat-diag-l') : '') +
+    '<div style="position:relative;z-index:1;">' + head + '<div class="tr-v71-wrap' + varCls + '">' + rowsHtml + '</div>' + fbHtml + '</div>' +
+  '</div>';
+};
+
+/* ===== 4. Post-Process Existing Horizontal & Legacy Vertical Cards (Exit Colors, Split Label Colors, Legacy Dot Colors & Icon Size) ===== */
+WP.enhanceTransitCardV71 = function(html, ev, effLayout){
+  if(!html || !ev) return html;
+  var S = WP.S || {}, v = Object.assign({}, WP.V71_DEFAULTS, S.v || {});
+  var tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  var card = tmp.firstElementChild;
+  if(!card || !card.classList || !card.classList.contains('tr-card')) return html;
+
+  var isVertLayout = /^vert/i.test(String(effLayout || '')) || !!card.querySelector('.tr-v71-wrap, .tr-vert, .tr-v-row, .tr-v-list, .tr-vert-svg');
+  if(isVertLayout){
+    card.dataset.v71Vert = '1';
+    var icoPx = Math.max(8, Math.min(24, Number(v.trVertIconPx) || 14));
+    card.style.setProperty('--v71-ico', icoPx + 'px');
+  }
+
+  var sts = ev.stations || [], legs = ev.legs || [];
+
+  /* 4A. Tag All Exit Elements with .tr-exit-card so Exit Styling Applies Uniformly */
+  var exitSet = {};
+  for(var ei = 0; ei < sts.length; ei++){
+    if(sts[ei] && sts[ei].exit) exitSet[String(sts[ei].exit).trim()] = true;
+  }
+  if(Object.keys(exitSet).length){
+    var nodes = card.querySelectorAll('.tr-node > div, .tr-v-st > div, .tr-exit, .tr-st-exit');
+    for(var ni = 0; ni < nodes.length; ni++){
+      var nd = nodes[ni];
+      if(nd.classList.contains('tr-stn') || nd.classList.contains('tr-tm') || nd.classList.contains('tr-pl') || nd.classList.contains('tr-exit-card')) continue;
+      var txt = (nd.textContent || '').trim();
+      if(nd.classList.contains('tr-exit') || nd.classList.contains('tr-st-exit') || exitSet[txt]){
+        nd.classList.add('tr-exit-card');
+        if(v.trExitColOn){
+          nd.style.background = '';
+          nd.style.color = '';
+          nd.style.border = '';
+          nd.style.borderRadius = '';
+        }
+      }
+    }
+  }
+
+  /* 4B. Apply Separate Line / Type / Destination Colors on Legacy Horizontal & Vertical Leg Sub-Labels */
+  if(v.trPartColOn && !card.querySelector('.tr-v71-wrap')){
+    var lnMode = v.trLnMode || (v.trLn === false ? 'none' : 'line');
+    if(lnMode !== 'none'){
+      var legSubs = card.querySelectorAll('.tr-leg .tr-leg-sub, .tr-v-leg .tr-leg-sub, .tr-leg-lbl');
+      for(var li = 0; li < legSubs.length && li < legs.length; li++){
+        var repHtml = buildColoredLegPartsHtml(legs[li], v, lnMode);
+        if(repHtml) legSubs[li].innerHTML = repHtml;
+      }
+    }
+  }
+
+  /* 4C. Fix Station/Non-Station Dot Colors in Legacy Vertical Layouts (DOM Dots & SVG Circles) */
+  if(isVertLayout && !card.querySelector('.tr-v71-wrap') && sts.length){
+    var domDots = card.querySelectorAll('.tr-v-dot, .tr-vt-dot, .tr-dot');
+    for(var di = 0; di < domDots.length && di < sts.length; di++){
+      var col = resolveNodeDotColor(sts, legs, di, v);
+      domDots[di].style.backgroundColor = col;
+      domDots[di].style.borderColor = col;
+    }
+    var svgCircles = card.querySelectorAll('.tr-vert-svg circle[data-st-idx], svg.tr-v-svg circle');
+    for(var ci = 0; ci < svgCircles.length && ci < sts.length; ci++){
+      var cCol = resolveNodeDotColor(sts, legs, ci, v);
+      svgCircles[ci].setAttribute('fill', cCol);
+      svgCircles[ci].setAttribute('stroke', cCol);
+    }
+  }
+
+  return tmp.innerHTML;
+};
+
+/* ===== 5. Wrap WP.renderTransitCard to Guarantee Per-Transit Layout & v71 Rendering ===== */
+var origRenderTrV71 = WP.renderTransitCard;
+if(typeof origRenderTrV71 === 'function'){
+  WP.renderTransitCard = function(ev, inGridStyle){
+    WP.ensureV71Defaults();
+    var S = WP.S || {};
+    var v = S.v || {};
+    var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+    var effLayout = ov.trLayout || ov.layout || v.trLayout || 'horiz';
+
+    var isV71Vert = (effLayout === 'vert-clean' || effLayout === 'vert-rail' || effLayout === 'vert-card' || effLayout === 'vert-mini');
+    if(isV71Vert){
+      /* Temporarily apply per-transit boolean/string overrides from ev.trOv */
+      var saved = {}, touched = [];
+      var setTmp = function(k, val){ if(!(k in saved)){ saved[k] = v[k]; touched.push(k); } v[k] = val; };
+      var bKeys = ['trHead','trOmitYuki','trTypeColorOn','trOmitArrDep','trOmitColon','trTrimZero','trPlatCircled','trExit'];
+      var sKeys = ['trLnMode','trTime','trPlat','trPlatSameOmit','trFareMode','trLeg','trDense'];
+      for(var bi = 0; bi < bKeys.length; bi++){
+        if(ov[bKeys[bi]] === 'on') setTmp(bKeys[bi], true);
+        else if(ov[bKeys[bi]] === 'off') setTmp(bKeys[bi], false);
+      }
+      for(var si = 0; si < sKeys.length; si++){
+        if(ov[sKeys[si]]) setTmp(sKeys[si], ov[sKeys[si]]);
+      }
+      try {
+        var rawV71 = WP.renderV71VerticalTransit(ev, inGridStyle, effLayout);
+        /* Apply v55/v69 card design styling onto the newly built v71 card */
+        if(typeof WP.applyV55ToTransitEl === 'function'){
+          var wrap = document.createElement('div');
+          wrap.innerHTML = rawV71;
+          var cardEl = wrap.firstElementChild;
+          if(cardEl){
+            WP.applyV55ToTransitEl(cardEl, ev, S, !!(WP.ppMode || WP.prNow));
+            return wrap.innerHTML;
+          }
+        }
+        return rawV71;
+      } finally {
+        for(var ri = 0; ri < touched.length; ri++) v[touched[ri]] = saved[touched[ri]];
+      }
+    }
+
+    /* Existing Layouts: Force Both S.v.trLayout and S.v.trLay so Every Legacy Renderer Sees Per-Transit Layout */
+    var hadLay = !!(ov.trLayout || ov.layout);
+    var prevTrLayout = v.trLayout, prevTrLay = v.trLay;
+    if(hadLay){
+      v.trLayout = effLayout;
+      v.trLay = effLayout;
+    }
+    var outHtml = '';
+    try {
+      outHtml = origRenderTrV71.apply(this, arguments);
+    } finally {
+      if(hadLay){
+        v.trLayout = prevTrLayout;
+        v.trLay = prevTrLay;
+      }
+    }
+    return WP.enhanceTransitCardV71(outHtml, ev, effLayout);
+  };
+}
+
+/* ===== 6. Dynamic CSS for Exit Cards & Vertical Icon Size (Screen & Print/PDF) ===== */
+WP.buildV71DynamicCss = function(state){
+  var S = state || WP.S || {};
+  var v = Object.assign({}, WP.V71_DEFAULTS, S.v || {});
+  var icoPx = Math.max(8, Math.min(24, Number(v.trVertIconPx) || 14));
+  var css = ':is(#a4,.pr-page,#trLivePrev,#v55TrPrev,#v69TrPrev){--v71-ico:' + icoPx + 'px;}';
+  if(v.trExitColOn){
+    var bg = hexToRgba(v.trExitBg || '#f1f5f9', v.trExitBgOp != null ? v.trExitBgOp : 100);
+    var fg = v.trExitFg || '#475569';
+    var bd = v.trExitBd || '#cbd5e1';
+    var bw = Math.max(0, Number(v.trExitBdW != null ? v.trExitBdW : 1));
+    var rad = Math.max(0, Number(v.trExitRad != null ? v.trExitRad : 3));
+    css += '\n:is(#a4,.pr-page,#trLivePrev,#v55TrPrev,#v69TrPrev) .tr-exit-card{' +
+      'background:' + bg + '!important;' +
+      'color:' + fg + '!important;' +
+      'border:' + (bw > 0 ? (bw + 'px solid ' + bd) : 'none') + '!important;' +
+      'border-radius:' + rad + 'px!important;' +
+    '}';
+  }
+  return css;
+};
+
+WP.applyV71DynamicCss = function(){
+  WP.ensureV71Defaults();
+  var st = getEl('wp-v71-dyn-style');
+  if(!st){
+    st = document.createElement('style');
+    st.id = 'wp-v71-dyn-style';
+    document.head.appendChild(st);
+  }
+  st.textContent = WP.buildV71DynamicCss(WP.S);
+};
+
+/* ===== 7. Sync ALL Layout Options Between Global Select & Per-Transit Modal Select ===== */
+function syncAllLayoutSelects(){
+  /* 7A. Append v71 vertical layouts into global select[data-b="v.trLayout"] */
+  var gSels = document.querySelectorAll('#p-disp select[data-b="v.trLayout"], #p-disp select[data-b="v.trLay"]');
+  var masterOpts = [];
+  var seen = {};
+
+  for(var gi = 0; gi < gSels.length; gi++){
+    var gs = gSels[gi];
+    for(var x = 0; x < WP.V71_EXTRA_LAYOUTS.length; x++){
+      var pair = WP.V71_EXTRA_LAYOUTS[x];
+      if(!gs.querySelector('option[value="' + pair[0] + '"]')){
+        var opt = document.createElement('option');
+        opt.value = pair[0];
+        opt.textContent = pair[1];
+        gs.appendChild(opt);
+      }
+    }
+    if(!masterOpts.length){
+      for(var oi = 0; oi < gs.options.length; oi++){
+        var o = gs.options[oi];
+        if(o.value && !seen[o.value]){
+          seen[o.value] = true;
+          masterOpts.push([o.value, o.textContent]);
+        }
+      }
+    }
+  }
+
+  /* Fallback default list if global select wasn't built yet */
+  if(!masterOpts.length){
+    masterOpts = [
+      ['horiz', '横並び（標準カード）'],
+      ['horiz-compact', '横並び（コンパクト）'],
+      ['horiz-flat', '横並び・カードなし（フラット）'],
+      ['horiz-arrow', '横並び・カードなし矢印連結'],
+      ['horiz-map', '横並び・連続路線図風'],
+      ['vert', '縦並びタイムライン'],
+      ['vert-compact', '縦並び・超省スペース']
+    ].concat(WP.V71_EXTRA_LAYOUTS);
+  }
+
+  /* 7B. Mirror EXACT Full Option List into Per-Transit Modal Select (#v69TrUnifiedSec [data-v69="trLayout"]) */
+  var mSel = document.querySelector('#v69TrUnifiedSec select[data-v69="trLayout"]');
+  if(mSel){
+    var prevVal = mSel.value;
+    mSel.textContent = '';
+    var defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = '全体設定を継承';
+    mSel.appendChild(defOpt);
+    for(var mi = 0; mi < masterOpts.length; mi++){
+      var mo = document.createElement('option');
+      mo.value = masterOpts[mi][0];
+      mo.textContent = masterOpts[mi][1];
+      mSel.appendChild(mo);
+    }
+    if(prevVal) mSel.value = prevVal;
+  }
+}
+
+/* ===== 8. Sidebar UI Injection & Synchronization ===== */
+function injectV71UI(){
+  WP.ensureV71Defaults();
+
+  /* Inject Vertical & Dot Controls into #p-disp Transit Section */
+  if(!getEl('v71VertBox')){
+    var tplV = getEl('v71TplVertBox');
+    var anchorDisp = getEl('v40TrBox') || getEl('v44AttBox') || getEl('v63OvlBox');
+    if(tplV && tplV.content && anchorDisp && anchorDisp.parentNode){
+      anchorDisp.parentNode.insertBefore(tplV.content.cloneNode(true), anchorDisp.nextSibling);
+    }
+  }
+
+  /* Inject Exit Card & Split Label Color Controls into #p-look Transit Design Section */
+  if(!getEl('v71ColBox')){
+    var tplC = getEl('v71TplColBox');
+    var trSec = getEl('v55TrDesignSec');
+    var secIn = trSec ? trSec.querySelector('.sec-in') : null;
+    if(tplC && tplC.content && secIn){
+      secIn.appendChild(tplC.content.cloneNode(true));
+    }
+  }
+
+  syncAllLayoutSelects();
+}
+
+function syncV71UI(){
+  if(!WP.S || !WP.S.v) return;
+  WP.ensureV71Defaults();
+  var v = WP.S.v;
+
+  var ins = document.querySelectorAll('[data-v71]');
+  for(var i = 0; i < ins.length; i++){
+    var el = ins[i], val = v[el.dataset.v71];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  }
+  var rds = document.querySelectorAll('[data-v71-val]');
+  for(var j = 0; j < rds.length; j++){
+    var rEl = rds[j], rv = v[rEl.dataset.v71Val];
+    if(rv !== undefined) rEl.textContent = String(rv) + (rEl.dataset.u || '');
+  }
+
+  var tog = function(id, on){ var e = getEl(id); if(e) e.style.display = on ? '' : 'none'; };
+  tog('v71DotOneWrap',   v.trDotNonStMode === 'custom-same');
+  tog('v71DotSplitWrap', v.trDotNonStMode === 'custom-split');
+  tog('v71ExitOpts',     !!v.trExitColOn);
+  tog('v71PartOpts',     !!v.trPartColOn);
+  tog('v71LineColW',     !!v.trPartColOn && v.trColLineMode === 'custom');
+  tog('v71TypeColW',     !!v.trPartColOn && (v.trColTypeMode === 'custom-badge' || v.trColTypeMode === 'custom-text'));
+  tog('v71DestColW',     !!v.trPartColOn && (v.trColDestMode === 'custom-text' || v.trColDestMode === 'custom-badge'));
+
+  WP.applyV71DynamicCss();
+}
+
+function setV71Opt(key, val){
+  if(!WP.S) return;
+  WP.ensureV71Defaults();
+  WP.S.v[key] = val;
+  syncV71UI();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderPreviews === 'function'){ try { WP.renderPreviews(); } catch(e){} }
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+/* ===== 9. Lifecycle Hooks ===== */
+var origSbV71 = WP.buildSidebar;
+if(typeof origSbV71 === 'function'){
+  WP.buildSidebar = function(){
+    WP.ensureV71Defaults();
+    var r = origSbV71.apply(this, arguments);
+    injectV71UI();
+    syncV71UI();
+    return r;
+  };
+}
+
+var origSyncV71 = WP.syncUI;
+if(typeof origSyncV71 === 'function'){
+  WP.syncUI = function(){
+    WP.ensureV71Defaults();
+    var r = origSyncV71.apply(this, arguments);
+    injectV71UI();
+    syncV71UI();
+    return r;
+  };
+}
+
+var origOpenV71 = WP.openEvM;
+if(typeof origOpenV71 === 'function'){
+  WP.openEvM = function(ev){
+    syncAllLayoutSelects();
+    var r = origOpenV71.apply(this, arguments);
+    syncAllLayoutSelects();
+    var mSel = document.querySelector('#v69TrUnifiedSec select[data-v69="trLayout"]');
+    if(mSel && ev && ev.trOv){
+      var savedLay = ev.trOv.trLayout || ev.trOv.layout || '';
+      if(savedLay) mSel.value = savedLay;
+    }
+    return r;
+  };
+}
+
+var origRenderV71 = WP.renderSheet;
+if(typeof origRenderV71 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV71Defaults();
+    WP.applyV71DynamicCss();
+    return origRenderV71.apply(this, arguments);
+  };
+}
+
+var origPrintV71 = WP.buildPrintDocument;
+if(typeof origPrintV71 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV71Defaults();
+    var out = origPrintV71.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var baseEl = getEl('wp-v71-style');
+    var css = (baseEl ? baseEl.textContent : '') + '\n' + WP.buildV71DynamicCss(WP.S);
+    out.doc = out.doc.replace('</head>', '<style>' + css + '</style></head>');
+    return out;
+  };
+}
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v71) return;
+  if(el.type === 'checkbox' || el.tagName === 'SELECT') return;
+  var ty = el.dataset.ty;
+  var val = (ty === 'i') ? parseInt(el.value, 10) : (ty === 'f' ? parseFloat(el.value) : el.value);
+  setV71Opt(el.dataset.v71, val);
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v71) return;
+  setV71Opt(el.dataset.v71, (el.type === 'checkbox') ? !!el.checked : el.value);
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV71Defaults();
+  injectV71UI();
+  syncV71UI();
+  setTimeout(function(){
+    injectV71UI();
+    syncV71UI();
+  }, 300);
+});
+})();
+window.__wpDone = 'V71TransitLayoutsAndColors';
+</script>

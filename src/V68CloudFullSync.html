@@ -1,0 +1,692 @@
+<style id="wp-v68-style">
+.v68-cloud-card{border:1px solid #a7f3d0;background:#f0fdf4;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;margin-bottom:6px;}
+.v68-cloud-stat{font-size:10px;font-weight:700;color:#065f46;background:#ffffff;border:1px solid #d1fae5;border-radius:6px;padding:5px 7px;line-height:1.4;}
+.v68-cloud-stat.busy{color:#1d4ed8;border-color:#bfdbfe;background:#eff6ff;}
+.v68-cloud-stat.err{color:#b91c1c;border-color:#fecaca;background:#fef2f2;}
+.v68-meta-row{display:flex;justify-content:space-between;font-size:9.5px;color:#475569;font-weight:700;}
+</style>
+
+<template id="v68TplCloudCard">
+  <div id="v68CloudBox" class="v68-cloud-card">
+    <div class="ctitle">
+      <span class="ctitle-in"><svg class="ui-ic xs" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>完全クラウド再現同期（全設定＋個別デザイン / v68）</span>
+    </div>
+    <div id="v68CloudStat" class="v68-cloud-stat">URLとトークンを設定すると、全設定・個別ブロックデザイン・個別移動設定をGoogleドライブへ自動記録・再現します。</div>
+    <div class="v68-meta-row">
+      <span id="v68OvCnt">個別デザイン記録: 0件</span>
+      <span id="v68LastAt">未同期</span>
+    </div>
+    <div class="g2">
+      <button type="button" id="bV68Push" class="btn btn-p btn-xs">☁ 今すぐクラウド保存</button>
+      <button type="button" id="bV68Pull" class="btn btn-xs">⬇ クラウドから復元</button>
+    </div>
+    <label class="sw-r"><span>設定・個別デザインの変更を自動でクラウド保存</span><span class="sw"><input type="checkbox" id="v68AutoSave"><i></i></span></label>
+    <label class="sw-r"><span>Google未登録のローカル予定・移動もクラウド保存</span><span class="sw"><input type="checkbox" id="v68SyncLocalEvs"><i></i></span></label>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V68CloudFullSync';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+var LS_META_KEY  = 'wp_v68_cloud_meta';
+var LS_VAULT_KEY = 'wp_v68_ov_vault';
+var LS_CAL_KEY   = 'wp_v68_cal_meta';
+
+function loadLs(key, fb){
+  try { var r = localStorage.getItem(key); return r ? JSON.parse(r) : fb; } catch(e){ return fb; }
+}
+function saveLs(key, val){
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){}
+}
+function cloneObj(o){
+  try { return JSON.parse(JSON.stringify(o)); } catch(e){ return o; }
+}
+
+var meta = loadLs(LS_META_KEY, {
+  deviceId: 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+  autoSave: true,
+  syncLocalEvs: true,
+  lastCloudTs: 0,
+  lastLocalEditTs: 0,
+  endpointSig: ''
+});
+var ovVault = loadLs(LS_VAULT_KEY, {});
+var calMeta = loadLs(LS_CAL_KEY, {});
+
+var cloudHydrated = false;
+var freshConnect = false;
+var isApplyingCloud = false;
+var pushTimer = null;
+var pushInFlight = false;
+var pushDirty = false;
+var pullInFlight = null;
+
+var EV_OV_FIELDS = [
+  'stOv', 'bdSt', 'col', 'txCol', 'rad', 'imp', 'tc',
+  'v55BgMode', 'v55BgCol', 'v55BgOp',
+  'shOv', 'trOv', 'trH',
+  'styleOverride', 'colorOverride', 'fontAdj', 'heightAdj', 'ov'
+];
+var TR_EXTRA_FIELDS = ['type', 'dur', 'fare', 'fareBreakdown', 'stations', 'legs', 'duration', 'distance'];
+
+function getEndpointSig(){
+  if(typeof WP.getRemoteApi === 'function'){
+    var c = WP.getRemoteApi();
+    if(c && c.url && c.token) return c.url + '|' + c.token.slice(0, 8);
+  }
+  if(typeof WP.isGAS === 'function' && WP.isGAS()) return 'gas_native';
+  return '';
+}
+
+function normTxt(s){
+  return String(s || '').replace(/[\s\u3000]+/g, ' ').trim();
+}
+
+function makeEvSig(ev){
+  return [
+    ev.calendarId || ev.cal || '',
+    ev.date || '',
+    ev.all ? 'A' : (ev.s || ''),
+    ev.all ? 'A' : (ev.e || ''),
+    normTxt(ev.title)
+  ].join('|');
+}
+
+function makeSlotKey(ev){
+  return ev.gcalId ? ('gs:' + ev.gcalId + '|' + (ev.date || '') + '|' + (ev.s || '')) : '';
+}
+
+function hasVal(v){
+  if(v === undefined || v === null || v === '') return false;
+  if(typeof v === 'number' && v === 0) return false;
+  if(Array.isArray(v)) return v.length > 0;
+  if(typeof v === 'object') return Object.keys(v).length > 0;
+  return true;
+}
+
+/* 1. Extract & Persist Per-Event / Per-Transit Design Overrides Into Durable Vault */
+function extractEvOverride(ev){
+  var d = {};
+  for(var i = 0; i < EV_OV_FIELDS.length; i++){
+    var k = EV_OV_FIELDS[i];
+    if(hasVal(ev[k])) d[k] = cloneObj(ev[k]);
+  }
+  if(ev.type === 'transit'){
+    for(var j = 0; j < TR_EXTRA_FIELDS.length; j++){
+      var tk = TR_EXTRA_FIELDS[j];
+      if(hasVal(ev[tk])) d[tk] = cloneObj(ev[tk]);
+    }
+  }
+  return d;
+}
+
+function findVaultKeyForEv(ev){
+  var sKey = makeSlotKey(ev);
+  if(sKey && ovVault[sKey]) return sKey;
+  var sig = makeEvSig(ev);
+  var uid = ev.wpUid || ev.id || '';
+  var ks = Object.keys(ovVault);
+  for(var i = 0; i < ks.length; i++){
+    var rec = ovVault[ks[i]];
+    if(!rec) continue;
+    if(ev.gcalId && rec.gcalId === ev.gcalId && rec.date === (ev.date || '') && rec.s === (ev.s || '')) return ks[i];
+  }
+  for(var j = 0; j < ks.length; j++){
+    var rec2 = ovVault[ks[j]];
+    if(!rec2) continue;
+    if(uid && (rec2.wpUid === uid || rec2.evId === uid)) return ks[j];
+    if(ev.gcalId && rec2.gcalId === ev.gcalId) return ks[j];
+  }
+  for(var m = 0; m < ks.length; m++){
+    var rec3 = ovVault[ks[m]];
+    if(rec3 && rec3.sig === sig) return ks[m];
+  }
+  return '';
+}
+
+function captureVaultFromState(){
+  if(!WP.S) return;
+  /* Capture Calendar Custom Colors / Hatch / Visibility / Style Overrides */
+  if(Array.isArray(WP.S.cals)){
+    for(var ci = 0; ci < WP.S.cals.length; ci++){
+      var c = WP.S.cals[ci];
+      if(!c || !c.id) continue;
+      calMeta[c.id] = {
+        name: c.name || '',
+        color: c.color || '#2563eb',
+        hatch: c.hatch || '',
+        vis: c.vis !== false,
+        ov: c.ov ? cloneObj(c.ov) : undefined
+      };
+    }
+    saveLs(LS_CAL_KEY, calMeta);
+  }
+
+  /* Capture Individual Event & Transit Design Overrides */
+  if(Array.isArray(WP.S.evs)){
+    var now = Date.now();
+    for(var i = 0; i < WP.S.evs.length; i++){
+      var ev = WP.S.evs[i];
+      if(!ev) continue;
+      var ovData = extractEvOverride(ev);
+      var existingKey = findVaultKeyForEv(ev);
+      var canonicalKey = makeSlotKey(ev) || (ev.wpUid ? ('u:' + ev.wpUid) : (ev.id ? ('i:' + ev.id) : ('sg:' + makeEvSig(ev))));
+
+      if(Object.keys(ovData).length > 0){
+        if(existingKey && existingKey !== canonicalKey) delete ovVault[existingKey];
+        ovVault[canonicalKey] = {
+          ts: now,
+          gcalId: ev.gcalId || '',
+          evId: ev.id || '',
+          wpUid: ev.wpUid || '',
+          date: ev.date || '',
+          s: ev.s || '',
+          sig: makeEvSig(ev),
+          d: ovData
+        };
+      } else if(existingKey){
+        /* User explicitly cleared overrides on this currently loaded event */
+        delete ovVault[existingKey];
+      }
+    }
+
+    /* Cap Vault Size at 1500 Most Recent Records */
+    var vKeys = Object.keys(ovVault);
+    if(vKeys.length > 1500){
+      vKeys.sort(function(a, b){ return ((ovVault[a] && ovVault[a].ts) || 0) - ((ovVault[b] && ovVault[b].ts) || 0); });
+      for(var d = 0; d < vKeys.length - 1300; d++) delete ovVault[vKeys[d]];
+    }
+    saveLs(LS_VAULT_KEY, ovVault);
+  }
+}
+
+/* 2. Re-Apply Stored Calendar Styles & Per-Event Overrides Onto WP.S */
+function applyVaultAndCalMetaToState(){
+  if(!WP.S) return;
+  if(Array.isArray(WP.S.cals)){
+    for(var ci = 0; ci < WP.S.cals.length; ci++){
+      var c = WP.S.cals[ci];
+      if(!c || !c.id) continue;
+      var cm = calMeta[c.id];
+      if(!cm) continue;
+      if(cm.color) c.color = cm.color;
+      if(cm.hatch) c.hatch = cm.hatch;
+      if(typeof cm.vis === 'boolean') c.vis = cm.vis;
+      if(cm.ov) c.ov = cloneObj(cm.ov);
+    }
+  }
+
+  if(!Array.isArray(WP.S.evs)) return;
+
+  /* Build Fast Lookup Tables */
+  var bySlot = {}, byGcal = {}, byUid = {}, bySig = {};
+  var ks = Object.keys(ovVault);
+  for(var k = 0; k < ks.length; k++){
+    var rec = ovVault[ks[k]];
+    if(!rec || !rec.d) continue;
+    bySlot[ks[k]] = rec;
+    if(rec.gcalId){
+      bySlot['gs:' + rec.gcalId + '|' + (rec.date || '') + '|' + (rec.s || '')] = rec;
+      if(!byGcal[rec.gcalId] || (rec.ts || 0) >= (byGcal[rec.gcalId].ts || 0)) byGcal[rec.gcalId] = rec;
+    }
+    if(rec.wpUid) byUid[rec.wpUid] = rec;
+    if(rec.evId) byUid[rec.evId] = rec;
+    if(rec.sig) bySig[rec.sig] = rec;
+  }
+
+  for(var i = 0; i < WP.S.evs.length; i++){
+    var ev = WP.S.evs[i];
+    if(!ev) continue;
+    var sKey = makeSlotKey(ev);
+    var hit = (sKey && bySlot[sKey]) ||
+      (ev.wpUid && byUid[ev.wpUid]) ||
+      (ev.id && byUid[ev.id]) ||
+      (ev.gcalId && byGcal[ev.gcalId]) ||
+      bySig[makeEvSig(ev)] || null;
+    if(!hit || !hit.d) continue;
+
+    var d = hit.d;
+    var dKeys = Object.keys(d);
+    for(var f = 0; f < dKeys.length; f++){
+      var fk = dKeys[f];
+      if(d[fk] !== undefined){
+        ev[fk] = cloneObj(d[fk]);
+      }
+    }
+  }
+}
+
+/* 3. Build Complete Cloud Snapshot (All Sidebar Settings + Calendar Meta + Event Override Vault + Local-Only Events) */
+function buildFullCloudSnapshot(){
+  captureVaultFromState();
+  var S = WP.S || {};
+  var snap = {};
+  var sKeys = Object.keys(S);
+  for(var i = 0; i < sKeys.length; i++){
+    var k = sKeys[i];
+    if(k === 'evs' || k === '_remoteApiCache') continue;
+    var val = S[k];
+    if(typeof val === 'function' || val === undefined) continue;
+    if(k === 'gas' && val && typeof val === 'object'){
+      var gCopy = cloneObj(val);
+      delete gCopy.calendars;
+      snap.gas = gCopy;
+    } else {
+      snap[k] = cloneObj(val);
+    }
+  }
+
+  var localEvs = [];
+  if(meta.syncLocalEvs !== false && Array.isArray(S.evs)){
+    for(var j = 0; j < S.evs.length; j++){
+      var ev = S.evs[j];
+      if(ev && !ev.gcalId) localEvs.push(cloneObj(ev));
+    }
+    if(localEvs.length > 300) localEvs = localEvs.slice(-300);
+  }
+
+  var ts = Date.now();
+  snap._v68Meta = {
+    ver: 68,
+    updatedAt: ts,
+    deviceId: meta.deviceId,
+    ovCount: Object.keys(ovVault).length,
+    localEvCount: localEvs.length
+  };
+  snap._v68CalMeta = cloneObj(calMeta);
+  snap._v68EvOverrides = cloneObj(ovVault);
+  snap._v68LocalEvs = localEvs;
+  return snap;
+}
+
+/* 4. Apply Full Cloud Snapshot Onto Current Browser State */
+function applyFullCloudSnapshot(cloudCfg){
+  if(!cloudCfg || typeof cloudCfg !== 'object' || !WP.S) return false;
+  isApplyingCloud = true;
+  try {
+    var keepApiCache = WP.S._remoteApiCache;
+    var keepGasCals = (WP.S.gas && Array.isArray(WP.S.gas.calendars)) ? WP.S.gas.calendars : null;
+    var keepEvs = Array.isArray(WP.S.evs) ? WP.S.evs : [];
+
+    /* Merge Every Sidebar / Design / Timetable / Print / Widget Key */
+    var cKeys = Object.keys(cloudCfg);
+    for(var i = 0; i < cKeys.length; i++){
+      var k = cKeys[i];
+      if(k.indexOf('_v68') === 0 || k === 'evs' || k === '_remoteApiCache') continue;
+      var cVal = cloudCfg[k];
+      if(cVal === undefined) continue;
+      if(cVal && typeof cVal === 'object' && !Array.isArray(cVal) && WP.S[k] && typeof WP.S[k] === 'object' && !Array.isArray(WP.S[k])){
+        WP.S[k] = (typeof WP.dMerge === 'function') ? WP.dMerge(WP.S[k], cloneObj(cVal)) : Object.assign({}, WP.S[k], cloneObj(cVal));
+      } else {
+        WP.S[k] = cloneObj(cVal);
+      }
+    }
+
+    if(keepApiCache) WP.S._remoteApiCache = keepApiCache;
+    if(keepGasCals){
+      WP.S.gas = WP.S.gas || {};
+      WP.S.gas.calendars = keepGasCals;
+    }
+    WP.S.evs = keepEvs;
+
+    /* Hydrate Calendar Meta & Event Override Vault */
+    if(cloudCfg._v68CalMeta && typeof cloudCfg._v68CalMeta === 'object'){
+      calMeta = Object.assign({}, calMeta, cloneObj(cloudCfg._v68CalMeta));
+      saveLs(LS_CAL_KEY, calMeta);
+    }
+    if(cloudCfg._v68EvOverrides && typeof cloudCfg._v68EvOverrides === 'object'){
+      var inc = cloudCfg._v68EvOverrides;
+      var iks = Object.keys(inc);
+      for(var oi = 0; oi < iks.length; oi++){
+        var rk = iks[oi];
+        if(inc[rk]) ovVault[rk] = cloneObj(inc[rk]);
+      }
+      saveLs(LS_VAULT_KEY, ovVault);
+    }
+
+    /* Restore Local-Only Events Without Duplicating */
+    if(meta.syncLocalEvs !== false && Array.isArray(cloudCfg._v68LocalEvs) && cloudCfg._v68LocalEvs.length){
+      var existSig = {}, existId = {};
+      for(var ei = 0; ei < WP.S.evs.length; ei++){
+        if(WP.S.evs[ei]){
+          existSig[makeEvSig(WP.S.evs[ei])] = true;
+          if(WP.S.evs[ei].id) existId[WP.S.evs[ei].id] = true;
+        }
+      }
+      for(var li = 0; li < cloudCfg._v68LocalEvs.length; li++){
+        var lev = cloudCfg._v68LocalEvs[li];
+        if(!lev) continue;
+        var lSig = makeEvSig(lev);
+        if(!existSig[lSig] && !(lev.id && existId[lev.id])){
+          WP.S.evs.push(cloneObj(lev));
+          existSig[lSig] = true;
+        }
+      }
+    }
+
+    /* Ensure All Module Defaults Still Hold */
+    if(typeof WP.ensureV55Defaults === 'function') WP.ensureV55Defaults();
+    if(typeof WP.ensureV58Defaults === 'function') WP.ensureV58Defaults();
+    if(typeof WP.ensureV63Defaults === 'function') WP.ensureV63Defaults();
+    if(typeof WP.ensureV64Defaults === 'function') WP.ensureV64Defaults();
+    if(typeof WP.ensureV65TransitDefaults === 'function') WP.ensureV65TransitDefaults();
+    if(typeof WP.ensureV67PerDefaults === 'function') WP.ensureV67PerDefaults();
+    if(typeof WP.ensureV67ExpDefaults === 'function') WP.ensureV67ExpDefaults();
+
+    applyVaultAndCalMetaToState();
+
+    var cTs = (cloudCfg._v68Meta && cloudCfg._v68Meta.updatedAt) ? Number(cloudCfg._v68Meta.updatedAt) : Date.now();
+    meta.lastCloudTs = cTs;
+    meta.endpointSig = getEndpointSig();
+    saveLs(LS_META_KEY, meta);
+
+    if(typeof origSaveV68 === 'function') origSaveV68.call(WP, true);
+    return true;
+  } finally {
+    isApplyingCloud = false;
+  }
+}
+
+function refreshEntireUI(){
+  try { if(typeof WP.syncUI === 'function') WP.syncUI(); } catch(e){}
+  try { if(typeof WP.renderAll === 'function') WP.renderAll(); } catch(e){}
+  try { if(typeof WP.applyV60Fonts === 'function') WP.applyV60Fonts(getEl('a4'), WP.S); } catch(e){}
+  try { if(typeof WP.applyV64Styles === 'function') WP.applyV64Styles(getEl('a4')); } catch(e){}
+  try { if(typeof WP.applyV67PeriodEndLines === 'function') WP.applyV67PeriodEndLines(getEl('a4'), WP.S); } catch(e){}
+  try { if(typeof WP.updZoom === 'function') WP.updZoom(); } catch(e){}
+  updateCloudCardUI();
+}
+
+function setCloudStat(msg, cls){
+  var el = getEl('v68CloudStat');
+  if(!el) return;
+  el.textContent = msg;
+  el.className = 'v68-cloud-stat' + (cls ? (' ' + cls) : '');
+}
+
+function fmtClock(ts){
+  if(!ts) return '未同期';
+  var d = new Date(ts);
+  var p = function(n){ return n < 10 ? '0' + n : String(n); };
+  return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+
+function updateCloudCardUI(){
+  var cntEl = getEl('v68OvCnt');
+  if(cntEl) cntEl.textContent = '個別デザイン記録: ' + Object.keys(ovVault).length + '件';
+  var atEl = getEl('v68LastAt');
+  if(atEl) atEl.textContent = meta.lastCloudTs ? ('最終同期 ' + fmtClock(meta.lastCloudTs)) : '未同期';
+  var cAuto = getEl('v68AutoSave');
+  if(cAuto) cAuto.checked = (meta.autoSave !== false);
+  var cLoc = getEl('v68SyncLocalEvs');
+  if(cLoc) cLoc.checked = (meta.syncLocalEvs !== false);
+}
+
+/* 5. Cloud Push & Pull Operations via GAS apiSaveCloudConfig / apiLoadCloudConfig */
+WP.pushCloudFullV68 = function(isManual){
+  if(typeof WP.canSync !== 'function' || !WP.canSync() || typeof WP.callGas !== 'function'){
+    if(isManual && typeof WP.toast === 'function') WP.toast('先にGAS URLとAPIトークンを設定してください', true);
+    return Promise.resolve(false);
+  }
+  if(pushInFlight){
+    pushDirty = true;
+    return Promise.resolve(false);
+  }
+  pushInFlight = true;
+  pushDirty = false;
+
+  var snap = buildFullCloudSnapshot();
+  setCloudStat('全設定・個別デザインをクラウドへ保存中...', 'busy');
+
+  return WP.callGas('apiSaveCloudConfig', snap).then(function(res){
+    if(res && res.ok !== false){
+      meta.lastCloudTs = snap._v68Meta.updatedAt;
+      meta.lastLocalEditTs = snap._v68Meta.updatedAt;
+      meta.endpointSig = getEndpointSig();
+      cloudHydrated = true;
+      freshConnect = false;
+      saveLs(LS_META_KEY, meta);
+      var kb = res.bytes ? (' (' + Math.max(1, Math.round(res.bytes / 1024)) + ' KB)') : '';
+      setCloudStat('クラウド保存完了: 全設定＋個別デザイン ' + snap._v68Meta.ovCount + '件' + kb, '');
+      updateCloudCardUI();
+      if(isManual && typeof WP.toast === 'function') WP.toast('全設定と個別デザインをクラウドへ保存しました');
+      return true;
+    }
+    throw new Error((res && res.error) || '保存に失敗しました');
+  }).catch(function(err){
+    var m = (err && err.message) ? err.message : String(err || '通信エラー');
+    setCloudStat('クラウド保存エラー: ' + m, 'err');
+    if(isManual && typeof WP.toast === 'function') WP.toast('クラウド保存エラー: ' + m, true);
+    return false;
+  }).then(function(ok){
+    pushInFlight = false;
+    if(pushDirty){
+      pushDirty = false;
+      scheduleAutoPush(800);
+    }
+    return ok;
+  });
+};
+
+WP.pullCloudFullV68 = function(opts){
+  opts = opts || {};
+  if(typeof WP.canSync !== 'function' || !WP.canSync() || typeof WP.callGas !== 'function'){
+    if(opts.manual && typeof WP.toast === 'function') WP.toast('先にGAS URLとAPIトークンを設定してください', true);
+    return Promise.resolve({ applied: false });
+  }
+  if(pullInFlight) return pullInFlight;
+
+  setCloudStat('クラウドから全設定・個別デザインを確認中...', 'busy');
+  pullInFlight = WP.callGas('apiLoadCloudConfig').then(function(res){
+    if(!res || !res.ok || !res.config || typeof res.config !== 'object'){
+      cloudHydrated = true;
+      freshConnect = false;
+      if(opts.seedIfMissing){
+        setCloudStat('クラウド未保存のため、現在の設定を初回保存します...', 'busy');
+        return WP.pushCloudFullV68(false).then(function(){ return { applied: false, seeded: true }; });
+      }
+      setCloudStat('クラウド設定が未作成です。「今すぐクラウド保存」で記録できます。', '');
+      return { applied: false };
+    }
+
+    var cfg = res.config;
+    var hasV68 = !!(cfg._v68Meta && cfg._v68Meta.ver >= 68);
+    var cloudTs = hasV68 ? Number(cfg._v68Meta.updatedAt || 0) : 0;
+    var curEp = getEndpointSig();
+    var isNewBrowser = !!(freshConnect || !meta.endpointSig || meta.endpointSig !== curEp || (!meta.lastLocalEditTs && !meta.lastCloudTs));
+
+    var shouldApply = false;
+    if(opts.force){
+      shouldApply = true;
+    } else if(isNewBrowser){
+      shouldApply = true;
+    } else if(hasV68 && cloudTs > (meta.lastCloudTs || 0) && cloudTs >= (meta.lastLocalEditTs || 0)){
+      shouldApply = true;
+    }
+
+    if(shouldApply){
+      applyFullCloudSnapshot(cfg);
+      cloudHydrated = true;
+      freshConnect = false;
+      var ovN = Object.keys(ovVault).length;
+      setCloudStat('クラウドから完全復元しました（全設定＋個別デザイン ' + ovN + '件）', '');
+      if(!opts.skipRefresh) refreshEntireUI();
+      if(opts.manual && typeof WP.toast === 'function') WP.toast('クラウドから全設定・個別デザインを復元しました');
+      return { applied: true };
+    }
+
+    cloudHydrated = true;
+    freshConnect = false;
+    if(!hasV68 && opts.seedIfMissing){
+      return WP.pushCloudFullV68(false).then(function(){ return { applied: false, seeded: true }; });
+    }
+    setCloudStat('クラウドと同期済み（個別デザイン ' + Object.keys(ovVault).length + '件）', '');
+    updateCloudCardUI();
+    return { applied: false };
+  }).catch(function(err){
+    var m = (err && err.message) ? err.message : String(err || '通信エラー');
+    setCloudStat('クラウド読込エラー: ' + m, 'err');
+    if(opts.manual && typeof WP.toast === 'function') WP.toast('クラウド読込エラー: ' + m, true);
+    return { applied: false, error: m };
+  }).then(function(out){
+    pullInFlight = null;
+    return out;
+  });
+
+  return pullInFlight;
+};
+
+function scheduleAutoPush(delayMs){
+  if(isApplyingCloud || !cloudHydrated || meta.autoSave === false) return;
+  if(typeof WP.canSync !== 'function' || !WP.canSync()) return;
+  if(pushTimer) clearTimeout(pushTimer);
+  pushTimer = setTimeout(function(){
+    pushTimer = null;
+    WP.pushCloudFullV68(false);
+  }, delayMs != null ? delayMs : 1800);
+}
+
+/* 6. Hook WP.saveRemoteApi, WP.save, WP.syncGas & Sidebar */
+var origSaveRemV68 = WP.saveRemoteApi;
+if(typeof origSaveRemV68 === 'function'){
+  WP.saveRemoteApi = function(url, token){
+    var prevSig = getEndpointSig();
+    var r = origSaveRemV68.apply(this, arguments);
+    var nextSig = getEndpointSig();
+    if(nextSig && nextSig !== prevSig){
+      cloudHydrated = false;
+      freshConnect = true;
+      if(pushTimer){ clearTimeout(pushTimer); pushTimer = null; }
+    } else if(!nextSig){
+      cloudHydrated = false;
+      freshConnect = false;
+    }
+    return r;
+  };
+}
+
+var origSaveV68 = WP.save;
+if(typeof origSaveV68 === 'function'){
+  WP.save = function(){
+    var r = origSaveV68.apply(this, arguments);
+    if(!isApplyingCloud){
+      captureVaultFromState();
+      if(cloudHydrated){
+        meta.lastLocalEditTs = Date.now();
+        saveLs(LS_META_KEY, meta);
+        scheduleAutoPush(1800);
+      }
+      updateCloudCardUI();
+    }
+    return r;
+  };
+}
+
+var origSyncGasV68 = WP.syncGas;
+if(typeof origSyncGasV68 === 'function'){
+  WP.syncGas = function(){
+    var syncArgs = arguments;
+    if(typeof WP.canSync !== 'function' || !WP.canSync()){
+      return origSyncGasV68.apply(WP, syncArgs);
+    }
+
+    var preStep = !cloudHydrated
+      ? WP.pullCloudFullV68({ seedIfMissing: true, skipRefresh: true })
+      : (pushTimer ? Promise.resolve({ applied: false }) : WP.pullCloudFullV68({ skipRefresh: true }));
+
+    return preStep.then(function(){
+      if(cloudHydrated) captureVaultFromState();
+      var ret = origSyncGasV68.apply(WP, syncArgs);
+      if(ret && typeof ret.then === 'function'){
+        return ret.then(function(val){
+          isApplyingCloud = true;
+          try {
+            applyVaultAndCalMetaToState();
+            if(typeof WP.reconcileAndDedupeV65 === 'function') WP.reconcileAndDedupeV65(WP.S && WP.S.evs ? WP.S.evs : []);
+            if(typeof origSaveV68 === 'function') origSaveV68.call(WP, true);
+          } finally {
+            isApplyingCloud = false;
+          }
+          refreshEntireUI();
+          return val;
+        });
+      }
+      applyVaultAndCalMetaToState();
+      refreshEntireUI();
+      return ret;
+    });
+  };
+}
+
+function injectV68Card(){
+  var pPrn = getEl('p-prn');
+  if(!pPrn || getEl('v68CloudBox')) return;
+  var tpl = getEl('v68TplCloudCard');
+  if(!tpl || !tpl.content) return;
+  var v67Panel = getEl('v67ExpPanel');
+  if(v67Panel && v67Panel.nextSibling) pPrn.insertBefore(tpl.content.cloneNode(true), v67Panel.nextSibling);
+  else pPrn.insertBefore(tpl.content.cloneNode(true), pPrn.firstChild);
+  updateCloudCardUI();
+}
+
+var origSbV68 = WP.buildSidebar;
+if(typeof origSbV68 === 'function'){
+  WP.buildSidebar = function(){ var r = origSbV68.apply(this, arguments); injectV68Card(); return r; };
+}
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el) return;
+  if(el.id === 'v68AutoSave'){
+    meta.autoSave = !!el.checked;
+    saveLs(LS_META_KEY, meta);
+  } else if(el.id === 'v68SyncLocalEvs'){
+    meta.syncLocalEvs = !!el.checked;
+    saveLs(LS_META_KEY, meta);
+    if(meta.autoSave) scheduleAutoPush(600);
+  }
+});
+
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t) return;
+  if(t.id === 'bV68Push'){
+    e.preventDefault();
+    WP.pushCloudFullV68(true);
+  } else if(t.id === 'bV68Pull'){
+    e.preventDefault();
+    WP.pullCloudFullV68({ force: true, manual: true }).then(function(r){
+      if(r && r.applied && typeof WP.syncGas === 'function'){
+        /* Also refresh Google Calendar events so overrides apply to all visible dates */
+        WP.syncGas();
+      }
+    });
+  }
+});
+
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'hidden' && pushTimer){
+    clearTimeout(pushTimer);
+    pushTimer = null;
+    WP.pushCloudFullV68(false);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  injectV68Card();
+  if(typeof WP.canSync === 'function' && WP.canSync()){
+    setTimeout(function(){
+      if(!cloudHydrated && !pullInFlight){
+        WP.pullCloudFullV68({ seedIfMissing: true });
+      }
+    }, 350);
+  }
+});
+})();
+window.__wpDone = 'V68CloudFullSync';
+</script>

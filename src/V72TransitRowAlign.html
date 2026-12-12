@@ -1,0 +1,663 @@
+<style id="wp-v72-style">
+/* ===== v72 Horizontal Same-Row Alignment (Station Name & Time) ===== */
+.tr-chain.v72-row-aligned {
+  align-items: flex-start !important;
+}
+.tr-chain.v72-row-aligned > .tr-node {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tr-chain.v72-row-aligned > .tr-node > .tr-stn,
+.tr-chain.v72-row-aligned > .tr-node > .tr-st-name {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+.tr-chain.v72-row-aligned > .tr-node > .tr-tm,
+.tr-chain.v72-row-aligned > .tr-node > .tr-st-times {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+.tr-v72-tm-spacer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Inner wrapper keeps inline station text + small suffix on the same flow line */
+.tr-v72-stn-txt {
+  display: inline-block;
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.15;
+}
+.tr-v72-small {
+  font-size: var(--v72-sm-sz, 78%);
+  font-weight: 600;
+  opacity: 0.88;
+  line-height: 1.05;
+  display: inline;
+}
+.tr-v72-small.is-block {
+  display: block;
+  margin-top: 0.5px;
+}
+
+/* Vertical Alignment Modes for Small Station Text & Station Name Box */
+.v72-st-valign-top .tr-chain.v72-row-aligned > .tr-node > .tr-stn,
+.v72-st-valign-top .tr-chain.v72-row-aligned > .tr-node > .tr-st-name {
+  justify-content: flex-start !important;
+}
+.v72-st-valign-bottom .tr-chain.v72-row-aligned > .tr-node > .tr-stn,
+.v72-st-valign-bottom .tr-chain.v72-row-aligned > .tr-node > .tr-st-name {
+  justify-content: flex-end !important;
+}
+.v72-st-valign-middle .tr-chain.v72-row-aligned > .tr-node > .tr-stn,
+.v72-st-valign-middle .tr-chain.v72-row-aligned > .tr-node > .tr-st-name {
+  justify-content: center !important;
+}
+
+/* Inline small text vertical alignment (applies to both horizontal & vertical layouts) */
+.v72-st-valign-top .tr-stn .tr-v72-small,
+.v72-st-valign-top .tr-stn small,
+.v72-st-valign-top .tr-stn .tr-stn-sub,
+.v72-st-valign-top .tr-stn .tr-st-sub,
+.v72-st-valign-top .tr-stn .tr-stn-paren,
+.v72-st-valign-top .tr-st-name .tr-v72-small,
+.v72-st-valign-top .tr-st-name small {
+  vertical-align: top !important;
+}
+.v72-st-valign-bottom .tr-stn .tr-v72-small,
+.v72-st-valign-bottom .tr-stn small,
+.v72-st-valign-bottom .tr-stn .tr-stn-sub,
+.v72-st-valign-bottom .tr-stn .tr-st-sub,
+.v72-st-valign-bottom .tr-stn .tr-stn-paren,
+.v72-st-valign-bottom .tr-st-name .tr-v72-small,
+.v72-st-valign-bottom .tr-st-name small {
+  vertical-align: bottom !important;
+}
+.v72-st-valign-middle .tr-stn .tr-v72-small,
+.v72-st-valign-middle .tr-stn small,
+.v72-st-valign-middle .tr-stn .tr-stn-sub,
+.v72-st-valign-middle .tr-stn .tr-st-sub,
+.v72-st-valign-middle .tr-stn .tr-stn-paren,
+.v72-st-valign-middle .tr-st-name .tr-v72-small,
+.v72-st-valign-middle .tr-st-name small {
+  vertical-align: middle !important;
+}
+
+/* Time Box Vertical Alignment Inside Same Row */
+.v72-tm-valign-top .tr-chain.v72-row-aligned > .tr-node > .tr-tm,
+.v72-tm-valign-top .tr-chain.v72-row-aligned > .tr-node > .tr-st-times {
+  justify-content: flex-start !important;
+}
+.v72-tm-valign-middle .tr-chain.v72-row-aligned > .tr-node > .tr-tm,
+.v72-tm-valign-middle .tr-chain.v72-row-aligned > .tr-node > .tr-st-times {
+  justify-content: center !important;
+}
+.v72-tm-valign-bottom .tr-chain.v72-row-aligned > .tr-node > .tr-tm,
+.v72-tm-valign-bottom .tr-chain.v72-row-aligned > .tr-node > .tr-st-times {
+  justify-content: flex-end !important;
+}
+</style>
+
+<template id="v72TplAlignBox">
+  <div id="v72AlignBox" class="subbox" style="margin-top:4px;">
+    <div class="ctitle"><span>横並び行揃え・駅名小文字の縦位置（v72）</span></div>
+    <label class="sw-r"><span>横並び時、同じ行の駅名と時刻の高さを揃える</span><span class="sw"><input type="checkbox" data-v72="trHorizRowAlign"><i></i></span></label>
+    <div id="v72AlignSubOpts">
+      <div class="g2">
+        <div>
+          <label class="lbl">駅名（小文字表示含む）の縦揃え</label>
+          <select class="sel" data-v72="trStSmallVAlign">
+            <option value="bottom">下寄せ（時刻側・ベースライン揃え）</option>
+            <option value="top">上寄せ（上端揃え）</option>
+            <option value="middle">中央寄せ</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">時刻の縦揃え（行内高さ揃え時）</label>
+          <select class="sel" data-v72="trTmVAlign">
+            <option value="top">上寄せ（駅名直下に揃える）</option>
+            <option value="middle">中央寄せ</option>
+            <option value="bottom">下寄せ</option>
+          </select>
+        </div>
+      </div>
+      <label class="sw-r"><span>時刻がない駅にも同じ高さの余白を入れてのりば位置を揃える</span><span class="sw"><input type="checkbox" data-v72="trHorizTmSpacer"><i></i></span></label>
+    </div>
+    <label class="sw-r"><span>駅名の括弧内（地下鉄・路線名等）を小文字表示する</span><span class="sw"><input type="checkbox" data-v72="trStSmallParen"><i></i></span></label>
+    <div id="v72SmallOpts">
+      <div class="g2">
+        <div>
+          <label class="lbl">小文字部分の配置</label>
+          <select class="sel" data-v72="trStSmallLayout">
+            <option value="inline">駅名の横に小文字表示（上/下寄せ連動）</option>
+            <option value="newline">改行して小文字表示</option>
+          </select>
+        </div>
+        <div>
+          <div class="rng-h"><span>小文字サイズ</span><span class="rng-v" data-v72-val="trStSmallSize" data-u="%"></span></div>
+          <input type="range" min="60" max="95" step="2" data-v72="trStSmallSize" data-ty="i">
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V72TransitRowAlign';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V72_DEFAULTS = {
+  trHorizRowAlign: true,     /* Align station name & time heights per visual row in horizontal layout */
+  trHorizTmSpacer: true,     /* Insert matching spacer on nodes without time so platforms align too */
+  trStSmallVAlign: 'bottom', /* top | bottom | middle */
+  trTmVAlign: 'top',         /* top | middle | bottom */
+  trStSmallParen: true,      /* Format parenthesized station suffixes like (地下鉄) as small text */
+  trStSmallLayout: 'inline', /* inline | newline */
+  trStSmallSize: 78          /* 60..95 % */
+};
+
+WP.ensureV72Defaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.v) WP.S.v = {};
+  var v = WP.S.v, def = WP.V72_DEFAULTS, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(v[ks[i]] === undefined) v[ks[i]] = def[ks[i]];
+  }
+};
+
+/* ===== 1. Format Station Names With Optional Small Parenthesized Suffixes ===== */
+function formatStationNodesV72(card, v){
+  var smallParen = (v.trStSmallParen !== false);
+  var isBlock = (v.trStSmallLayout === 'newline');
+  var stEls = card.querySelectorAll('.tr-stn, .tr-st-name');
+
+  for(var i = 0; i < stEls.length; i++){
+    var el = stEls[i];
+    if(el.querySelector('.tr-v72-stn-txt')) continue;
+
+    /* Preserve existing child markup if already structured, otherwise wrap cleanly */
+    var hasChildEl = !!(el.children && el.children.length);
+    if(hasChildEl){
+      var wrap0 = document.createElement('span');
+      wrap0.className = 'tr-v72-stn-txt';
+      while(el.firstChild) wrap0.appendChild(el.firstChild);
+      el.appendChild(wrap0);
+      continue;
+    }
+
+    var raw = el.textContent || '';
+    var wrap = document.createElement('span');
+    wrap.className = 'tr-v72-stn-txt';
+
+    if(smallParen && /[（(][^）)]+[）)]/.test(raw)){
+      var re = /([（(][^）)]+[）)])/g;
+      var last = 0, m;
+      while((m = re.exec(raw)) !== null){
+        if(m.index > last){
+          wrap.appendChild(document.createTextNode(raw.slice(last, m.index)));
+        }
+        var sp = document.createElement('span');
+        sp.className = 'tr-v72-small' + (isBlock ? ' is-block' : '');
+        sp.textContent = m[1];
+        wrap.appendChild(sp);
+        last = m.index + m[0].length;
+      }
+      if(last < raw.length){
+        wrap.appendChild(document.createTextNode(raw.slice(last)));
+      }
+    } else {
+      wrap.textContent = raw;
+    }
+    el.textContent = '';
+    el.appendChild(wrap);
+  }
+}
+
+/* Hook WP.renderTransitCard to Stamp Station Small-Text Markup & Per-Transit Alignment Attributes */
+var origRenderTrV72 = WP.renderTransitCard;
+if(typeof origRenderTrV72 === 'function'){
+  WP.renderTransitCard = function(ev, inGridStyle){
+    WP.ensureV72Defaults();
+    var html = origRenderTrV72.apply(this, arguments);
+    if(!html || !ev) return html;
+    var S = WP.S || {};
+    var v = Object.assign({}, WP.V72_DEFAULTS, S.v || {});
+    var ov = (ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+    var effStVAlign = ov.trStSmallVAlign || v.trStSmallVAlign || 'bottom';
+    var effTmVAlign = ov.trTmVAlign || v.trTmVAlign || 'top';
+
+    var tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    var card = tmp.firstElementChild;
+    if(!card || !card.classList || !card.classList.contains('tr-card')) return html;
+
+    formatStationNodesV72(card, v);
+
+    card.classList.remove('v72-st-valign-top', 'v72-st-valign-bottom', 'v72-st-valign-middle');
+    card.classList.add('v72-st-valign-' + effStVAlign);
+
+    card.classList.remove('v72-tm-valign-top', 'v72-tm-valign-bottom', 'v72-tm-valign-middle');
+    card.classList.add('v72-tm-valign-' + effTmVAlign);
+
+    var smPct = Math.max(60, Math.min(95, Number(v.trStSmallSize) || 78));
+    card.style.setProperty('--v72-sm-sz', smPct + '%');
+    if(ov.trStSmallVAlign) card.dataset.v72StValign = ov.trStSmallVAlign;
+    return tmp.innerHTML;
+  };
+}
+
+/* ===== 2. Visual-Row Alignment Engine (Self-Contained for Screen, Print & Export) ===== */
+WP.alignHorizontalTransitRowsV72 = function(root, state){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+  var S = state || (window.WP && window.WP.S) || {};
+  var v = Object.assign({}, (window.WP && window.WP.V72_DEFAULTS) || {
+    trHorizRowAlign: true,
+    trHorizTmSpacer: true,
+    trStSmallVAlign: 'bottom',
+    trTmVAlign: 'top',
+    trStSmallSize: 78
+  }, S.v || {});
+
+  var alignOn = (v.trHorizRowAlign !== false);
+  var useSpacer = (v.trHorizTmSpacer !== false);
+  var stValign = v.trStSmallVAlign || 'bottom';
+  var tmValign = v.trTmVAlign || 'top';
+  var smPct = Math.max(60, Math.min(95, Number(v.trStSmallSize) || 78));
+
+  function findDirectPart(node, cls1, cls2){
+    var kids = node.children || [];
+    for(var i = 0; i < kids.length; i++){
+      var c = kids[i];
+      if(!c || !c.classList) continue;
+      if(c.classList.contains(cls1) || (cls2 && c.classList.contains(cls2))) return c;
+    }
+    return null;
+  }
+
+  var cards = elRoot.querySelectorAll('.tr-card');
+  for(var ci = 0; ci < cards.length; ci++){
+    var card = cards[ci];
+    var cardStAlign = (card.dataset && card.dataset.v72StValign) ? card.dataset.v72StValign : stValign;
+    card.classList.remove('v72-st-valign-top', 'v72-st-valign-bottom', 'v72-st-valign-middle');
+    card.classList.add('v72-st-valign-' + cardStAlign);
+    card.classList.remove('v72-tm-valign-top', 'v72-tm-valign-bottom', 'v72-tm-valign-middle');
+    card.classList.add('v72-tm-valign-' + tmValign);
+    card.style.setProperty('--v72-sm-sz', smPct + '%');
+
+    /* Skip Vertical Layouts */
+    if((card.dataset && card.dataset.v71Vert === '1') || card.querySelector('.tr-v71-wrap, .tr-vert, .tr-vert-svg')){
+      continue;
+    }
+
+    var chains = card.querySelectorAll('.tr-chain');
+    for(var chi = 0; chi < chains.length; chi++){
+      var chain = chains[chi];
+
+      /* 1. Reset Prior Measurements for Idempotency */
+      var oldSpacers = chain.querySelectorAll('.tr-v72-tm-spacer');
+      for(var si = 0; si < oldSpacers.length; si++){
+        if(oldSpacers[si] && oldSpacers[si].parentNode) oldSpacers[si].parentNode.removeChild(oldSpacers[si]);
+      }
+
+      var chKids = chain.children || [];
+      var items = [];
+      for(var ki = 0; ki < chKids.length; ki++){
+        var child = chKids[ki];
+        if(!child || !child.classList) continue;
+        if(child.classList.contains('tr-node')){
+          var stEl0 = findDirectPart(child, 'tr-stn', 'tr-st-name');
+          var tmEl0 = findDirectPart(child, 'tr-tm', 'tr-st-times');
+          if(stEl0) stEl0.style.minHeight = '';
+          if(tmEl0) tmEl0.style.minHeight = '';
+          items.push({ el: child, isNode: true, stEl: stEl0, tmEl: tmEl0 });
+        } else if(child.classList.contains('tr-leg')){
+          child.style.marginTop = '';
+          items.push({ el: child, isNode: false });
+        }
+      }
+
+      if(!alignOn || items.length < 2){
+        chain.classList.remove('v72-row-aligned');
+        continue;
+      }
+
+      chain.classList.add('v72-row-aligned');
+
+      /* Skip if chain is hidden / zero-width (e.g., closed details panel) */
+      if(chain.offsetWidth < 10) continue;
+
+      /* 2. Group Direct Children Into Exact Visual Rows After Flex-Wrap */
+      var rows = [];
+      var curRow = null;
+      var prevLeft = -1;
+      var rowMaxBot = -1;
+
+      for(var idx = 0; idx < items.length; idx++){
+        var it = items[idx];
+        var left = it.el.offsetLeft;
+        var top = it.el.offsetTop;
+        var bot = top + (it.el.offsetHeight || 1);
+
+        var wrapped = !curRow || (left < prevLeft - 2) || (top >= rowMaxBot - 2);
+        if(wrapped){
+          curRow = { nodes: [], legs: [] };
+          rows.push(curRow);
+          rowMaxBot = bot;
+        } else {
+          if(bot > rowMaxBot) rowMaxBot = bot;
+        }
+        prevLeft = left;
+
+        if(it.isNode) curRow.nodes.push(it);
+        else curRow.legs.push(it);
+      }
+
+      /* 3. Equalize Station Name Height & Time Height Within Each Visual Row */
+      for(var ri = 0; ri < rows.length; ri++){
+        var rNodes = rows[ri].nodes;
+        if(rNodes.length < 2) continue;
+
+        var maxStH = 0;
+        var maxTmH = 0;
+        for(var ni = 0; ni < rNodes.length; ni++){
+          var nd = rNodes[ni];
+          if(nd.stEl){
+            var sh = nd.stEl.getBoundingClientRect ? nd.stEl.getBoundingClientRect().height : nd.stEl.offsetHeight;
+            /* Normalize by zoom scale if inside scaled #a4 */
+            var shOff = nd.stEl.offsetHeight;
+            var effSh = shOff > 0 ? shOff : Math.ceil(sh);
+            if(effSh > maxStH) maxStH = effSh;
+          }
+          if(nd.tmEl){
+            var thOff = nd.tmEl.offsetHeight;
+            var th = nd.tmEl.getBoundingClientRect ? nd.tmEl.getBoundingClientRect().height : thOff;
+            var effTh = thOff > 0 ? thOff : Math.ceil(th);
+            if(effTh > maxTmH) maxTmH = effTh;
+          }
+        }
+
+        for(var n2 = 0; n2 < rNodes.length; n2++){
+          var nd2 = rNodes[n2];
+          if(nd2.stEl && maxStH > 0){
+            nd2.stEl.style.minHeight = Math.ceil(maxStH) + 'px';
+          }
+          if(maxTmH > 0){
+            if(nd2.tmEl){
+              nd2.tmEl.style.minHeight = Math.ceil(maxTmH) + 'px';
+            } else if(useSpacer && nd2.stEl){
+              var spTm = document.createElement('div');
+              spTm.className = 'tr-tm tr-v72-tm-spacer';
+              spTm.setAttribute('aria-hidden', 'true');
+              spTm.style.minHeight = Math.ceil(maxTmH) + 'px';
+              spTm.textContent = '\u00A0';
+              if(nd2.stEl.nextSibling) nd2.el.insertBefore(spTm, nd2.stEl.nextSibling);
+              else nd2.el.appendChild(spTm);
+            }
+          }
+        }
+      }
+    }
+  }
+};
+
+function runAllRowAlign(){
+  var roots = [getEl('a4'), getEl('trLivePrev'), getEl('v55TrPrev'), getEl('v69TrPrev')];
+  for(var i = 0; i < roots.length; i++){
+    if(roots[i]){
+      try { WP.alignHorizontalTransitRowsV72(roots[i], WP.S); } catch(e){}
+    }
+  }
+}
+
+/* ===== 3. Sidebar & Modal Controls Wiring ===== */
+function injectV72Controls(){
+  WP.ensureV72Defaults();
+
+  /* 3A. Inject into #p-disp Transit Section (Right After v71VertBox or v40TrBox) */
+  if(!getEl('v72AlignBox')){
+    var tpl = getEl('v72TplAlignBox');
+    var anchor = getEl('v71VertBox') || getEl('v40TrBox') || getEl('v44AttBox') || getEl('v63OvlBox');
+    if(tpl && tpl.content && anchor && anchor.parentNode){
+      anchor.parentNode.insertBefore(tpl.content.cloneNode(true), anchor.nextSibling);
+    }
+  }
+
+  /* 3B. Add Per-Transit Station Vertical Alignment Control into Unified Modal (#v69TrUnifiedSec) */
+  var modSec = getEl('v69TrUnifiedSec');
+  if(modSec && !modSec.querySelector('[data-v69="trStSmallVAlign"]')){
+    var trDenseSel = modSec.querySelector('[data-v69="trDense"]');
+    var rowWrap = trDenseSel ? trDenseSel.closest('.g2') : null;
+    if(rowWrap && rowWrap.parentNode){
+      var div = document.createElement('div');
+      div.style.marginTop = '2px';
+      var lbl = document.createElement('label');
+      lbl.className = 'lbl';
+      lbl.textContent = '駅名（小文字表示含む）の縦揃え（個別）';
+      var sel = document.createElement('select');
+      sel.className = 'sel';
+      sel.dataset.v69 = 'trStSmallVAlign';
+      var opts = [['', '全体設定を継承'], ['bottom', '下寄せ'], ['top', '上寄せ'], ['middle', '中央寄せ']];
+      for(var i = 0; i < opts.length; i++){
+        var op = document.createElement('option');
+        op.value = opts[i][0];
+        op.textContent = opts[i][1];
+        sel.appendChild(op);
+      }
+      div.appendChild(lbl);
+      div.appendChild(sel);
+      rowWrap.parentNode.insertBefore(div, rowWrap.nextSibling);
+    }
+  }
+}
+
+function syncV72UI(){
+  if(!WP.S || !WP.S.v) return;
+  WP.ensureV72Defaults();
+  var v = WP.S.v;
+
+  var ins = document.querySelectorAll('[data-v72]');
+  for(var i = 0; i < ins.length; i++){
+    var el = ins[i], val = v[el.dataset.v72];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  }
+  var rds = document.querySelectorAll('[data-v72-val]');
+  for(var j = 0; j < rds.length; j++){
+    var rEl = rds[j], rv = v[rEl.dataset.v72Val];
+    if(rv !== undefined) rEl.textContent = String(rv) + (rEl.dataset.u || '');
+  }
+  var subO = getEl('v72AlignSubOpts');
+  if(subO) subO.style.display = (v.trHorizRowAlign !== false) ? '' : 'none';
+  var smO = getEl('v72SmallOpts');
+  if(smO) smO.style.display = (v.trStSmallParen !== false) ? '' : 'none';
+}
+
+function setV72Opt(key, val){
+  if(!WP.S) return;
+  WP.ensureV72Defaults();
+  WP.S.v[key] = val;
+  syncV72UI();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderPreviews === 'function'){ try { WP.renderPreviews(); } catch(e){} }
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+/* ===== 4. Hook Lifecycle, Condensed Text (Including v69 Exact Capture) & Standalone Print ===== */
+var origRenderV72 = WP.renderSheet;
+if(typeof origRenderV72 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV72Defaults();
+    var r = origRenderV72.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4){
+      try { WP.alignHorizontalTransitRowsV72(a4, WP.S); } catch(e){}
+      /* Re-run transit relative attachment if card height changed by row alignment */
+      if(typeof WP.positionAttachedTransits === 'function'){
+        try { WP.positionAttachedTransits(a4); } catch(e){}
+      }
+    }
+    return r;
+  };
+}
+
+/* Hook fitCondensedText so v69 Exact Image/PDF Capture & All Previews Always Run Row Alignment */
+var origFitCondV72 = WP.fitCondensedText;
+if(typeof origFitCondV72 === 'function'){
+  WP.fitCondensedText = function(root){
+    var r = origFitCondV72.apply(this, arguments);
+    try { WP.alignHorizontalTransitRowsV72(root || getEl('a4'), WP.S); } catch(e){}
+    return r;
+  };
+}
+
+var origPrevV72 = WP.renderPreviews;
+if(typeof origPrevV72 === 'function'){
+  WP.renderPreviews = function(){
+    var r = origPrevV72.apply(this, arguments);
+    setTimeout(runAllRowAlign, 15);
+    return r;
+  };
+}
+
+var origSbV72 = WP.buildSidebar;
+if(typeof origSbV72 === 'function'){
+  WP.buildSidebar = function(){
+    WP.ensureV72Defaults();
+    var r = origSbV72.apply(this, arguments);
+    injectV72Controls();
+    syncV72UI();
+    return r;
+  };
+}
+
+var origSyncV72 = WP.syncUI;
+if(typeof origSyncV72 === 'function'){
+  WP.syncUI = function(){
+    WP.ensureV72Defaults();
+    var r = origSyncV72.apply(this, arguments);
+    injectV72Controls();
+    syncV72UI();
+    return r;
+  };
+}
+
+var origOpenV72 = WP.openEvM;
+if(typeof origOpenV72 === 'function'){
+  WP.openEvM = function(ev){
+    injectV72Controls();
+    var r = origOpenV72.apply(this, arguments);
+    var sel = document.querySelector('#v69TrUnifiedSec [data-v69="trStSmallVAlign"]');
+    if(sel) sel.value = (ev && ev.trOv && ev.trOv.trStSmallVAlign) ? ev.trOv.trStSmallVAlign : '';
+    setTimeout(runAllRowAlign, 30);
+    return r;
+  };
+}
+
+/* Persist Per-Transit trStSmallVAlign on #eSav */
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV72Defaults();
+  injectV72Controls();
+  syncV72UI();
+
+  setTimeout(function(){
+    var savBtn = getEl('eSav');
+    if(savBtn && !savBtn._v72Bound){
+      savBtn._v72Bound = true;
+      var origSav = savBtn.onclick;
+      savBtn.onclick = function(e){
+        var targetId = getEl('eId') ? getEl('eId').value : '';
+        var prevLen = (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.length : 0;
+        var isTran = !!(getEl('eTranBox') && getEl('eTranBox').style.display !== 'none');
+        var sel = document.querySelector('#v69TrUnifiedSec [data-v69="trStSmallVAlign"]');
+        var va = sel ? sel.value : '';
+        if(typeof origSav === 'function') origSav.call(this, e);
+        if(!isTran || !WP.S || !Array.isArray(WP.S.evs)) return;
+        var ev = null;
+        if(targetId){
+          for(var i = 0; i < WP.S.evs.length; i++){
+            if(WP.S.evs[i] && WP.S.evs[i].id === targetId){ ev = WP.S.evs[i]; break; }
+          }
+        } else if(WP.S.evs.length > prevLen){
+          ev = WP.S.evs[WP.S.evs.length - 1];
+        }
+        if(!ev) return;
+        if(va){
+          ev.trOv = Object.assign({}, ev.trOv || {}, { trStSmallVAlign: va });
+        } else if(ev.trOv && ev.trOv.trStSmallVAlign){
+          delete ev.trOv.trStSmallVAlign;
+        }
+        if(typeof WP.save === 'function') WP.save(true);
+        if(typeof WP.renderSheet === 'function') WP.renderSheet();
+      };
+    }
+    runAllRowAlign();
+  }, 240);
+});
+
+/* Embed Styles & Alignment Script into Standalone Print / PDF Document */
+var origPrintV72 = WP.buildPrintDocument;
+if(typeof origPrintV72 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV72Defaults();
+    var out = origPrintV72.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var stEl = getEl('wp-v72-style');
+    var css = stEl ? stEl.textContent : '';
+    var pState = { v: WP.S ? WP.S.v : {} };
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var WP=window.WP=window.WP||{};' +
+      'WP.V72_DEFAULTS=' + JSON.stringify(WP.V72_DEFAULTS) + ';' +
+      'WP.alignHorizontalTransitRowsV72=' + WP.alignHorizontalTransitRowsV72.toString() + ';' +
+      'var ST=' + JSON.stringify(pState) + ';' +
+      'window.addEventListener("load",function(){setTimeout(function(){' +
+        'var ps=document.querySelectorAll(".pr-page");' +
+        'for(var i=0;i<ps.length;i++){try{WP.alignHorizontalTransitRowsV72(ps[i],ST);}catch(e){}}' +
+      '},25);});})();' + closeTag;
+    if(css) out.doc = out.doc.replace('</head>', '<style>' + css + '</style></head>');
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v72) return;
+  if(el.type === 'checkbox' || el.tagName === 'SELECT') return;
+  var ty = el.dataset.ty;
+  var val = (ty === 'i') ? parseInt(el.value, 10) : (ty === 'f' ? parseFloat(el.value) : el.value);
+  setV72Opt(el.dataset.v72, val);
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v72) return;
+  setV72Opt(el.dataset.v72, (el.type === 'checkbox') ? !!el.checked : el.value);
+});
+
+if(document.fonts && document.fonts.ready){
+  document.fonts.ready.then(function(){ setTimeout(runAllRowAlign, 40); });
+}
+
+var rszTmr = null;
+window.addEventListener('resize', function(){
+  if(rszTmr) clearTimeout(rszTmr);
+  rszTmr = setTimeout(runAllRowAlign, 120);
+});
+})();
+window.__wpDone = 'V72TransitRowAlign';
+</script>

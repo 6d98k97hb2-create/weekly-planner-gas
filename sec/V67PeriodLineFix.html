@@ -1,0 +1,360 @@
+<style id="wp-v67-per-style">
+:is(#a4,.pr-page) .dc .ttb,
+:is(#a4,.pr-page) .dc .tt-band,
+:is(#a4,.pr-page) .pl-blk {
+  box-sizing: border-box !important;
+}
+.v67-per-end-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  pointer-events: none;
+  box-sizing: border-box;
+  z-index: 3;
+}
+.v67-per-end-line.v67-above-ev {
+  z-index: 13;
+}
+.v67-pl-end-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  pointer-events: none;
+  box-sizing: border-box;
+  z-index: 4;
+}
+</style>
+
+<template id="v67TplPerBox">
+  <div id="v67PerLineBox" class="subbox" style="margin-top:5px;">
+    <div class="ctitle"><span>時限の終わりの線（終了線）設定（v67）</span></div>
+    <label class="sw-r"><span>時限の終わりの線を確実に表示する</span><span class="sw"><input type="checkbox" data-v67p="perEndLineOn"><i></i></span></label>
+    <div id="v67PerOpts">
+      <div class="g2">
+        <div>
+          <label class="lbl">線種</label>
+          <select class="sel" data-v67p="perEndLineStyle">
+            <option value="dashed">破線（標準）</option>
+            <option value="solid">実線</option>
+            <option value="dotted">点線</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">線の色</label>
+          <select class="sel" data-v67p="perEndLineColMode">
+            <option value="theme">テーマカラー</option>
+            <option value="slate">グレー系</option>
+            <option value="custom">カスタム色</option>
+          </select>
+        </div>
+      </div>
+      <div id="v67PerColWrap" style="margin-top:3px;">
+        <label class="lbl">終了線カスタム色</label>
+        <input type="color" data-v67p="perEndLineCol">
+      </div>
+      <div class="g2">
+        <div>
+          <div class="rng-h"><span>線の太さ</span><span class="rng-v" data-v67p-val="perEndLineW" data-u="px"></span></div>
+          <input type="range" min="1" max="2.5" step="0.5" data-v67p="perEndLineW" data-ty="f">
+        </div>
+        <div>
+          <div class="rng-h"><span>不透明度</span><span class="rng-v" data-v67p-val="perEndLineOp" data-u="%"></span></div>
+          <input type="range" min="15" max="100" step="5" data-v67p="perEndLineOp" data-ty="i">
+        </div>
+      </div>
+      <label class="sw-r"><span>予定ブロックの前面にも薄く終了線を通す</span><span class="sw"><input type="checkbox" data-v67p="perEndLineAbove"><i></i></span></label>
+    </div>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V67PeriodLineFix';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V67_PER_DEF = {
+  perEndLineOn: true,
+  perEndLineStyle: 'dashed',
+  perEndLineColMode: 'theme',
+  perEndLineCol: '#2563eb',
+  perEndLineW: 1,
+  perEndLineOp: 55,
+  perEndLineAbove: false
+};
+
+WP.ensureV67PerDefaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.v) WP.S.v = {};
+  var v = WP.S.v, def = WP.V67_PER_DEF, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(v[ks[i]] === undefined) v[ks[i]] = def[ks[i]];
+  }
+};
+
+/* Self-Contained Period End-Line Renderer (Works on Screen, Print, Image & Raw PDF) */
+WP.applyV67PeriodEndLines = function(root, state){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+  var S = state || (window.WP && window.WP.S) || {};
+  var v = Object.assign({}, WP.V67_PER_DEF, S.v || {});
+
+  var oldLines = elRoot.querySelectorAll('.v67-per-end-line, .v67-pl-end-line');
+  for(var oi = 0; oi < oldLines.length; oi++){
+    if(oldLines[oi] && oldLines[oi].parentNode) oldLines[oi].parentNode.removeChild(oldLines[oi]);
+  }
+  if(!v.perEndLineOn) return;
+
+  function parseMin(t){
+    if(window.WP && typeof window.WP.pTm === 'function'){
+      try { return window.WP.pTm(t); } catch(e){}
+    }
+    var m = String(t || '').match(/(\d{1,2}):(\d{2})/);
+    return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : NaN;
+  }
+
+  function toRgba(hex, opPct){
+    var h = String(hex || '#2563eb').replace('#', '').trim();
+    if(/^[0-9a-f]{3}$/i.test(h)) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    var n = /^[0-9a-f]{6}$/i.test(h) ? parseInt(h, 16) : 0x2563eb;
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    var a = Math.max(0.05, Math.min(1, Number(opPct) / 100));
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a.toFixed(3).replace(/\.?0+$/, '') + ')';
+  }
+
+  var baseHex = (v.perEndLineColMode === 'slate') ? '#475569'
+    : (v.perEndLineColMode === 'custom' ? (v.perEndLineCol || '#2563eb')
+    : ((S.d && S.d.ac) || '#2563eb'));
+  var lineW = Math.max(1, Number(v.perEndLineW) || 1);
+  var lineStyle = v.perEndLineStyle || 'dashed';
+  var lineCol = toRgba(baseHex, v.perEndLineOp != null ? v.perEndLineOp : 55);
+  var borderCss = lineW + 'px ' + lineStyle + ' ' + lineCol;
+
+  /* Collect Fallback End Positions from Period Lane (.pl-blk) if Present */
+  var laneEndPcts = [];
+  var plBlks = elRoot.querySelectorAll('.pl-blk');
+  for(var pi = 0; pi < plBlks.length; pi++){
+    var blk = plBlks[pi];
+    blk.style.boxSizing = 'border-box';
+    var plLine = document.createElement('div');
+    plLine.className = 'v67-pl-end-line';
+    plLine.style.borderBottom = borderCss;
+    blk.appendChild(plLine);
+
+    var pTop = parseFloat(blk.style.top), pH = parseFloat(blk.style.height);
+    if(!isNaN(pTop) && !isNaN(pH) && pH > 0){
+      laneEndPcts.push(pTop + pH);
+    } else if(blk.parentElement && blk.parentElement.clientHeight > 20){
+      laneEndPcts.push(((blk.offsetTop + blk.offsetHeight) / blk.parentElement.clientHeight) * 100);
+    }
+  }
+
+  /* Draw Period End Lines in Every Day Column (.dc) */
+  var dcs = elRoot.querySelectorAll('.dc');
+  for(var di = 0; di < dcs.length; di++){
+    var dc = dcs[di];
+    var colH = dc.clientHeight || 0;
+    var sMin = parseFloat(dc.dataset.sm);
+    var totMin = parseFloat(dc.dataset.tm);
+    if(isNaN(sMin)) sMin = (Number(v.sh) || 7) * 60;
+    if(isNaN(totMin) || totMin <= 0) totMin = Math.max(60, ((Number(v.eh) || 21) * 60) - sMin);
+    var eMin = sMin + totMin;
+
+    var endPcts = [];
+
+    /* Route A: Existing .ttb / .tt-band Elements Inside This Day Column */
+    var bands = dc.querySelectorAll('.ttb, .tt-band');
+    for(var bi = 0; bi < bands.length; bi++){
+      var bEl = bands[bi];
+      bEl.style.boxSizing = 'border-box';
+      var bTop = parseFloat(bEl.style.top);
+      var bH = parseFloat(bEl.style.height);
+      var pct = NaN;
+      if(String(bEl.style.top).indexOf('%') !== -1 && String(bEl.style.height).indexOf('%') !== -1 && !isNaN(bTop) && !isNaN(bH)){
+        pct = bTop + bH;
+      } else if(colH > 20 && bEl.offsetHeight > 0){
+        pct = ((bEl.offsetTop + bEl.offsetHeight) / colH) * 100;
+      }
+      if(!isNaN(pct) && pct > 0.1 && pct <= 100.5){
+        endPcts.push(pct);
+      }
+    }
+
+    /* Route B: Direct Period Data Fallback (When Hybrid Overlay is Active Without .ttb Bands) */
+    if(!endPcts.length && v.tt === 'overlay'){
+      var dtStr = dc.dataset.dt || '';
+      var isWkndOrHol = dc.classList.contains('sat') || dc.classList.contains('sun') || dc.classList.contains('hol');
+      var periods = null;
+      if(dtStr && window.WP && typeof window.WP.getTermForDate === 'function'){
+        try {
+          var tmObj = window.WP.getTermForDate(dtStr);
+          if(tmObj && Array.isArray(tmObj.periods) && tmObj.periods.length){
+            var skipDay = (isWkndOrHol && (tmObj.ignoreWknd || tmObj.skipWknd));
+            if(!skipDay) periods = tmObj.periods;
+          }
+        } catch(e){}
+      }
+      if(!periods && Array.isArray(S.periods) && S.periods.length && !isWkndOrHol){
+        periods = S.periods;
+      }
+      if(periods){
+        for(var k = 0; k < periods.length; k++){
+          var pe = parseMin(periods[k] && periods[k].e);
+          if(!isNaN(pe) && pe > sMin && pe <= eMin){
+            endPcts.push(((pe - sMin) / totMin) * 100);
+          }
+        }
+      } else if(laneEndPcts.length && !isWkndOrHol){
+        endPcts = laneEndPcts.slice();
+      }
+    }
+
+    /* Deduplicate Nearly Identical Positions and Append Line Elements */
+    endPcts.sort(function(a, b){ return a - b; });
+    var lastPct = -99;
+    for(var ei = 0; ei < endPcts.length; ei++){
+      var p = endPcts[ei];
+      if(Math.abs(p - lastPct) < 0.15) continue;
+      lastPct = p;
+      var line = document.createElement('div');
+      line.className = 'v67-per-end-line' + (v.perEndLineAbove ? ' v67-above-ev' : '');
+      line.style.borderBottom = borderCss;
+      if(p >= 99.5){
+        line.style.bottom = '0px';
+      } else {
+        line.style.top = 'calc(' + p.toFixed(4) + '% - ' + lineW + 'px)';
+      }
+      dc.appendChild(line);
+    }
+  }
+};
+
+function injectV67PerUI(){
+  WP.ensureV67PerDefaults();
+  if(getEl('v67PerLineBox')) return;
+  var tpl = getEl('v67TplPerBox');
+  if(!tpl || !tpl.content) return;
+  var pDisp = getEl('p-disp');
+  if(!pDisp) return;
+
+  var ttInput = pDisp.querySelector('[data-b="v.hybLane"], [data-b="v.ttOvOp"], [data-b="v.tt"]');
+  var hostSecIn = ttInput ? ttInput.closest('.sec-in') : null;
+  if(hostSecIn){
+    hostSecIn.appendChild(tpl.content.cloneNode(true));
+  } else {
+    var sec = getEl('v58OorSec');
+    if(sec && sec.nextSibling) pDisp.insertBefore(tpl.content.cloneNode(true), sec.nextSibling);
+    else pDisp.appendChild(tpl.content.cloneNode(true));
+  }
+}
+
+function syncV67PerUI(){
+  if(!WP.S || !WP.S.v) return;
+  WP.ensureV67PerDefaults();
+  var v = WP.S.v;
+  var ins = document.querySelectorAll('[data-v67p]');
+  for(var i = 0; i < ins.length; i++){
+    var el = ins[i], val = v[el.dataset.v67p];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  }
+  var rds = document.querySelectorAll('[data-v67p-val]');
+  for(var j = 0; j < rds.length; j++){
+    var rEl = rds[j], rv = v[rEl.dataset.v67pVal];
+    if(rv !== undefined) rEl.textContent = String(rv) + (rEl.dataset.u || '');
+  }
+  var opts = getEl('v67PerOpts');
+  if(opts) opts.style.display = v.perEndLineOn ? '' : 'none';
+  var colW = getEl('v67PerColWrap');
+  if(colW) colW.style.display = (v.perEndLineOn && v.perEndLineColMode === 'custom') ? '' : 'none';
+}
+
+function setV67PerOpt(key, val){
+  if(!WP.S) return;
+  WP.ensureV67PerDefaults();
+  WP.S.v[key] = val;
+  syncV67PerUI();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+var origRenderV67P = WP.renderSheet;
+if(typeof origRenderV67P === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV67PerDefaults();
+    var r = origRenderV67P.apply(this, arguments);
+    try { WP.applyV67PeriodEndLines(getEl('a4'), WP.S); } catch(e){}
+    return r;
+  };
+}
+
+var origSbV67P = WP.buildSidebar;
+if(typeof origSbV67P === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV67PerDefaults(); var r = origSbV67P.apply(this, arguments); injectV67PerUI(); syncV67PerUI(); return r; };
+}
+var origSyncV67P = WP.syncUI;
+if(typeof origSyncV67P === 'function'){
+  WP.syncUI = function(){ WP.ensureV67PerDefaults(); var r = origSyncV67P.apply(this, arguments); injectV67PerUI(); syncV67PerUI(); return r; };
+}
+
+var origPrintV67P = WP.buildPrintDocument;
+if(typeof origPrintV67P === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV67PerDefaults();
+    var out = origPrintV67P.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var stEl = getEl('wp-v67-per-style');
+    var css = stEl ? stEl.textContent : '';
+    var pSt = {
+      v: WP.S ? WP.S.v : {},
+      d: WP.S ? { ac: WP.S.d && WP.S.d.ac } : {},
+      periods: WP.S ? (WP.S.periods || []) : []
+    };
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var WP=window.WP=window.WP||{};' +
+      'WP.V67_PER_DEF=' + JSON.stringify(WP.V67_PER_DEF) + ';' +
+      'WP.applyV67PeriodEndLines=' + WP.applyV67PeriodEndLines.toString() + ';' +
+      'var ST=' + JSON.stringify(pSt) + ';' +
+      'window.addEventListener("DOMContentLoaded",function(){' +
+        'var ps=document.querySelectorAll(".pr-page");' +
+        'for(var i=0;i<ps.length;i++){try{WP.applyV67PeriodEndLines(ps[i],ST);}catch(e){}}' +
+      '});})();' + closeTag;
+    if(css) out.doc = out.doc.replace('</head>', '<style>' + css + '</style></head>');
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v67p) return;
+  if(el.type === 'checkbox' || el.tagName === 'SELECT') return;
+  var ty = el.dataset.ty;
+  var val = (ty === 'i') ? parseInt(el.value, 10) : (ty === 'f' ? parseFloat(el.value) : el.value);
+  setV67PerOpt(el.dataset.v67p, val);
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.v67p) return;
+  setV67PerOpt(el.dataset.v67p, (el.type === 'checkbox') ? !!el.checked : el.value);
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV67PerDefaults();
+  injectV67PerUI();
+  syncV67PerUI();
+  setTimeout(function(){
+    var a4 = getEl('a4');
+    if(a4 && WP.S){ try { WP.applyV67PeriodEndLines(a4, WP.S); } catch(e){} }
+  }, 200);
+});
+})();
+window.__wpDone = 'V67PeriodLineFix';
+</script>

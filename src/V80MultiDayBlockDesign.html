@@ -1,0 +1,686 @@
+<style id="wp-v80-style">
+/* ===== v80 Multi-Day Block Design Gallery & Live Preview ===== */
+.v80-prev-wrap {
+  background: repeating-conic-gradient(#f1f5f9 0% 25%, #fff 0% 50%) 50%/12px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px;
+  margin: 4px 0 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.v80-prev-lbl {
+  font-size: 8.8px;
+  font-weight: 700;
+  color: #64748b;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.v80-prev-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--v79-bh, 18px);
+  padding: 0 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  overflow: hidden;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.v80-gal {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  max-height: 156px;
+  overflow-y: auto;
+  padding: 2px 1px;
+  margin-top: 4px;
+}
+.v80-gal-btn {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 3px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+  min-width: 0;
+}
+.v80-gal-btn:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+.v80-gal-btn.on {
+  border-color: var(--ac, #2563eb);
+  box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.25);
+  background: #eff6ff;
+}
+.v80-gal-mini {
+  position: relative;
+  height: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 4px;
+  font-size: 7.8px;
+  font-weight: 800;
+  overflow: hidden;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.v80-gal-nm {
+  font-size: 8.2px;
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v80-gal-btn.on .v80-gal-nm {
+  color: var(--ac, #2563eb);
+}
+
+/* Ensure Standard Event Card Styles Sit Cleanly Inside Single-Line Spanning Bars */
+.gr.v79-ad-row .lch.v79-ad-chip.v80-blk {
+  padding: 0 5px !important;
+  line-height: 1.15 !important;
+}
+.gr.v79-ad-row .lch.v79-ad-chip.v80-blk.v80-pill {
+  border-radius: 99px !important;
+  padding: 0 7px !important;
+}
+.mg .mce.v79-mo-span.v80-blk {
+  padding: 0 4px !important;
+  line-height: 1.1 !important;
+}
+.mg .mce.v79-mo-span.v80-blk.v80-pill {
+  border-radius: 99px !important;
+  padding: 0 6px !important;
+}
+.v80-blk.cont-l {
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+.v80-blk.cont-r {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+.v80-hint {
+  font-size: 9px;
+  color: #64748b;
+  line-height: 1.35;
+  margin-top: 3px;
+}
+</style>
+
+<template id="v80TplStyleBox">
+  <div id="v80StyleBox" style="margin-top:4px;">
+    <div class="v80-prev-wrap">
+      <div class="v80-prev-lbl">
+        <span>複数日予定 ブロックデザイン プレビュー</span>
+        <span id="v80CurStyleLbl"></span>
+      </div>
+      <div id="v80PrevBar" class="v80-prev-bar"></div>
+    </div>
+    <div id="v80StyleGal" class="v80-gal"></div>
+    <label class="sw-r" style="margin-top:4px;">
+      <span>選択したデザインを単日の終日予定にも適用する</span>
+      <span class="sw"><input type="checkbox" id="v80ApplyAllDayChk"><i></i></span>
+    </label>
+    <div class="v80-hint">予定編集モーダルの「個別ブロックデザイン」を設定した予定は、個別設定が優先されます。</div>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V80MultiDayBlockDesign';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V80_FALLBACK_STYLES = [
+  ['left-bar', '左アクセント帯'],
+  ['pastel', 'パステル淡色'],
+  ['solid', 'ベタ塗り'],
+  ['outline', '枠線のみ'],
+  ['top-bar', '上部カラーバー'],
+  ['header-bar', 'ヘッダー帯'],
+  ['grad', 'グラデ塗り'],
+  ['soft-grad', '淡グラデ'],
+  ['glass', 'すりガラス'],
+  ['dashed', '破線メモ'],
+  ['double', '二重枠'],
+  ['stripe', '斜めストライプ'],
+  ['dots', 'ドット柄'],
+  ['minimal', 'ミニマル'],
+  ['brutal', 'ネオブルータル']
+];
+
+WP.ensureV80Defaults = function(){
+  if(typeof WP.ensureV79Defaults === 'function') WP.ensureV79Defaults();
+  if(!WP.S) return;
+  if(!WP.S.v) WP.S.v = {};
+  if(WP.S.v.mdApplyAllDay === undefined) WP.S.v.mdApplyAllDay = false;
+  if(!WP.S.v.mdStyle) WP.S.v.mdStyle = 'orig';
+};
+
+/* ===== 1. Dynamically Collect the Exact Same Block Style List Used by Normal Events ===== */
+WP.getNormalBlockStylesV80 = function(){
+  var list = [], seen = {};
+  function addPair(val, lbl){
+    var v = String(val || '').trim();
+    if(!v || v === 'orig' || seen[v]) return;
+    seen[v] = true;
+    list.push([v, String(lbl || v).trim()]);
+  }
+
+  /* Source A: Event Modal Individual Style Select (#eStOv) or Bulk Modal (#bmStSet) */
+  var srcSels = [
+    getEl('eStOv'),
+    getEl('bmStSet'),
+    document.querySelector('#p-look select[data-b="d.st"]'),
+    document.querySelector('#p-look select[data-b="d.cardStyle"]')
+  ];
+  for(var si = 0; si < srcSels.length; si++){
+    var sel = srcSels[si];
+    if(!sel || !sel.options || sel.options.length < 2) continue;
+    for(var oi = 0; oi < sel.options.length; oi++){
+      var op = sel.options[oi];
+      if(!op.value || op.value === '__keep__') continue;
+      addPair(op.value, op.textContent);
+    }
+    if(list.length >= 4) break;
+  }
+
+  /* Source B: Global Style Arrays (WP.CARD_STYLES / WP.BLK_STYLES / WP.STYLES) */
+  if(list.length < 4){
+    var arrs = [WP.CARD_STYLES, WP.BLK_STYLES, WP.STYLES];
+    for(var ai = 0; ai < arrs.length; ai++){
+      var arr = arrs[ai];
+      if(!Array.isArray(arr)) continue;
+      for(var i = 0; i < arr.length; i++){
+        var it = arr[i];
+        if(Array.isArray(it) && it[0]) addPair(it[0], it[1] || it[0]);
+        else if(it && typeof it === 'object' && (it.id || it.val)) addPair(it.id || it.val, it.nm || it.name || it.label || it.id);
+      }
+      if(list.length >= 4) break;
+    }
+  }
+
+  /* Source C: Style Gallery Buttons in #p-look */
+  if(list.length < 4){
+    var galBtns = document.querySelectorAll('#p-look [data-gst], #p-look [data-st]');
+    for(var gi = 0; gi < galBtns.length; gi++){
+      var gv = galBtns[gi].dataset.gst || galBtns[gi].dataset.st;
+      var gn = galBtns[gi].querySelector('.st-nm') ? galBtns[gi].querySelector('.st-nm').textContent : galBtns[gi].textContent;
+      addPair(gv, gn);
+    }
+  }
+
+  return list.length ? list : WP.V80_FALLBACK_STYLES.slice();
+};
+
+/* Map Legacy v77 Preset Keys to Matching Standard Block Style IDs */
+function normalizeMdStyleId(rawStyle, availList){
+  var s = String(rawStyle || '').trim();
+  if(!s || s === 'orig' || s === 'pill') return s || 'orig';
+  var has = function(id){
+    for(var i = 0; i < availList.length; i++){ if(availList[i][0] === id) return true; }
+    return false;
+  };
+  if(has(s)) return s;
+  if(s === 'bar' && has('solid')) return 'solid';
+  if(s === 'soft'){
+    if(has('pastel')) return 'pastel';
+    if(has('left-bar')) return 'left-bar';
+    if(has('accent')) return 'accent';
+  }
+  return s;
+}
+
+/* ===== 2. Compute Exact Normal Block CSS for Any Event & Style via WP.blkStyle ===== */
+WP.computeBlockCssV80 = function(ev, targetStyleId, state, isPrint){
+  var S = state || WP.S || {};
+  var d = S.d || {};
+  var avail = WP.getNormalBlockStylesV80();
+  var stId = normalizeMdStyleId(targetStyleId, avail);
+  var isPillWrap = (stId === 'pill');
+
+  /* Resolve Effective Style ID (If 'orig' or 'pill', Inherit Global Normal Event Style) */
+  var globalSt = d.st || d.cardStyle || (avail[0] ? avail[0][0] : 'left-bar');
+  var effSt = (!stId || stId === 'orig' || isPillWrap) ? globalSt : stId;
+
+  /* Clone Event With Style Override so WP.blkStyle Produces Exact Same Output as Normal Events */
+  var evClone = Object.assign({}, ev || {});
+  if(stId && stId !== 'orig' && !isPillWrap){
+    evClone.stOv = effSt;
+    evClone.styleOverride = effSt;
+    evClone.ov = Object.assign({}, evClone.ov || {}, { cardStyle: effSt });
+  }
+
+  var css = '';
+  if(typeof WP.blkStyle === 'function'){
+    /* Temporarily align WP.S.d.st / WP.S.d.cardStyle if overriding globally for multi-day */
+    var liveD = (WP.S && WP.S.d) ? WP.S.d : null;
+    var prevSt = liveD ? liveD.st : undefined;
+    var prevCardSt = liveD ? liveD.cardStyle : undefined;
+    var swapped = false;
+    if(liveD && effSt && stId && stId !== 'orig' && !isPillWrap){
+      liveD.st = effSt;
+      liveD.cardStyle = effSt;
+      swapped = true;
+    }
+    try {
+      css = WP.blkStyle(evClone, '', effSt) || WP.blkStyle(evClone) || '';
+    } catch(e){
+      try { css = WP.blkStyle(evClone) || ''; } catch(e2){ css = ''; }
+    } finally {
+      if(swapped && liveD){
+        liveD.st = prevSt;
+        liveD.cardStyle = prevCardSt;
+      }
+    }
+  }
+
+  return {
+    css: css,
+    effSt: effSt,
+    isPill: isPillWrap,
+    evClone: evClone,
+    usesCustomMdSt: !!(stId && stId !== 'orig' && !isPillWrap)
+  };
+};
+
+/* ===== 3. Apply Normal Block Designs Onto Rendered Multi-Day & All-Day Elements (Self-Contained for Screen & Print) ===== */
+WP.applyV80MultiDayBlockDesigns = function(root, state, isPrint){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+  var S = state || (window.WP && window.WP.S) || {};
+  var v = S.v || {};
+  if(v.mdEnable === false) return;
+
+  var mdStyle = v.mdStyle || 'orig';
+  var applyAllDay = !!v.mdApplyAllDay;
+  var preMap = window.__v80CssMap || {};
+
+  var evMap = {};
+  if(Array.isArray(S.evs)){
+    for(var i = 0; i < S.evs.length; i++){
+      if(S.evs[i] && S.evs[i].id) evMap[S.evs[i].id] = S.evs[i];
+    }
+  }
+
+  function applyOne(el, isMulti, preserveMode){
+    var eid = el.dataset && el.dataset.eid;
+    if(!eid) return;
+    var ev = evMap[eid];
+    if(!ev) return;
+
+    /* Respect Event-Specific Individual Block Design First (Exact Same Priority as Normal Events) */
+    var evOwnSt = ev.stOv || ev.styleOverride || (ev.ov && ev.ov.cardStyle) || '';
+    var targetSt = evOwnSt || ((isMulti || applyAllDay) ? mdStyle : 'orig');
+
+    /* Save Layout Geometry (Grid Coordinates or Absolute Coordinates) Before Rewriting style.cssText */
+    var geom = {
+      pos: el.style.position,
+      gc: el.style.gridColumn,
+      gr: el.style.gridRow,
+      top: el.style.top,
+      left: el.style.left,
+      width: el.style.width,
+      height: el.style.height,
+      z: el.style.zIndex
+    };
+
+    var res = null;
+    if(preMap[eid]){
+      res = preMap[eid];
+    } else if(window.WP && typeof window.WP.computeBlockCssV80 === 'function'){
+      res = window.WP.computeBlockCssV80(ev, targetSt, S, isPrint);
+    }
+    if(!res || !res.css) return;
+
+    /* Remove Prior Style Classes */
+    var toDrop = [];
+    for(var cl = 0; cl < el.classList.length; cl++){
+      var cn = el.classList[cl];
+      if(cn === 'st-pill' || cn === 'v80-pill' || cn.indexOf('st-') === 0) toDrop.push(cn);
+    }
+    for(var d0 = 0; d0 < toDrop.length; d0++) el.classList.remove(toDrop[d0]);
+
+    el.style.cssText = res.css;
+    el.classList.add('v80-blk');
+    if(res.effSt) el.classList.add('st-' + res.effSt);
+    if(res.isPill) el.classList.add('v80-pill');
+
+    /* Restore Exact Layout Geometry */
+    if(preserveMode === 'grid'){
+      el.style.position = 'relative';
+      el.style.top = '';
+      el.style.left = '';
+      el.style.right = '';
+      el.style.bottom = '';
+      el.style.width = '';
+      el.style.height = '';
+      el.style.zIndex = '';
+      el.style.gridColumn = geom.gc;
+      el.style.gridRow = geom.gr;
+    } else if(preserveMode === 'abs'){
+      el.style.position = 'absolute';
+      el.style.top = geom.top;
+      el.style.left = geom.left;
+      el.style.width = geom.width;
+      if(geom.height) el.style.height = geom.height;
+      if(geom.z) el.style.zIndex = geom.z;
+    }
+
+    /* Apply v55 Independent Background / Band Rules When Inheriting Global Design or When Event Has Own v55BgMode */
+    if(window.WP && typeof window.WP.applyV55ToEventEl === 'function'){
+      var hasEvOwnBg = !!(ev.v55BgMode);
+      if(!res.usesCustomMdSt || hasEvOwnBg){
+        try { window.WP.applyV55ToEventEl(el, res.evClone || ev, S, !!isPrint); } catch(err){}
+      }
+    }
+
+    /* Ensure Print SVG Hatch Overlay Stays Present Without Duplication */
+    if(isPrint && S.p && S.p.hatch && !el.querySelector('svg[aria-hidden="true"], svg.svg-hatch') && window.WP && typeof window.WP.svgHatchOverlay === 'function'){
+      var pat = 'pat-diag-r';
+      if(Array.isArray(S.cals)){
+        for(var ci = 0; ci < S.cals.length; ci++){
+          if(S.cals[ci] && S.cals[ci].id === ev.cal && S.cals[ci].hatch){ pat = S.cals[ci].hatch; break; }
+        }
+      }
+      var tmpH = document.createElement('div');
+      tmpH.innerHTML = window.WP.svgHatchOverlay(pat);
+      if(tmpH.firstElementChild) el.insertBefore(tmpH.firstElementChild, el.firstChild);
+    }
+  }
+
+  /* A. Unified All-Day / Multi-Day Lane Chips (.gr.v79-ad-row .v79-ad-chip) */
+  var adChips = elRoot.querySelectorAll('.gr.v79-ad-row .v79-ad-chip[data-eid]');
+  for(var a = 0; a < adChips.length; a++){
+    applyOne(adChips[a], adChips[a].classList.contains('v79-md-span'), 'grid');
+  }
+
+  /* B. Month View Multi-Day Spanning Chips (.mg .v79-mo-span) */
+  var moSpans = elRoot.querySelectorAll('.mg .v79-mo-span[data-eid]');
+  for(var m = 0; m < moSpans.length; m++){
+    applyOne(moSpans[m], true, 'abs');
+  }
+
+  /* C. Timed Multi-Day Segments Inside Day Columns (.dc .v77-md-seg) */
+  var tmSegs = elRoot.querySelectorAll('.dc .v77-md-seg[data-eid]');
+  for(var t = 0; t < tmSegs.length; t++){
+    applyOne(tmSegs[t], true, 'abs');
+  }
+};
+
+/* Hook WP.applyV77MultiDayAll so Every Multi-Day Render Immediately Applies Standard Block Designs */
+var origApplyMdV80 = WP.applyV77MultiDayAll;
+if(typeof origApplyMdV80 === 'function'){
+  WP.applyV77MultiDayAll = function(root, state, isPrint){
+    var r = origApplyMdV80.apply(this, arguments);
+    try { WP.applyV80MultiDayBlockDesigns(root, state, isPrint); } catch(e){}
+    return r;
+  };
+}
+
+/* ===== 4. Sidebar UI: Populate Full Normal Style Select + Visual Gallery + Live Preview ===== */
+function renderV80GalleryAndPreview(){
+  if(!WP.S) return;
+  WP.ensureV80Defaults();
+  var v = WP.S.v || {};
+  var avail = WP.getNormalBlockStylesV80();
+  var curStyle = normalizeMdStyleId(v.mdStyle || 'orig', avail);
+
+  /* Populate Select With Exact Normal Block Styles */
+  var sel = document.querySelector('#v77MultiDaySec select[data-v77="mdStyle"]');
+  if(sel){
+    var sig = avail.map(function(x){ return x[0]; }).join(',');
+    if(sel.dataset.v80Sig !== sig){
+      sel.dataset.v80Sig = sig;
+      sel.textContent = '';
+      var op0 = document.createElement('option');
+      op0.value = 'orig';
+      op0.textContent = '通常予定と同じデザインを継承（推奨）';
+      sel.appendChild(op0);
+      for(var i = 0; i < avail.length; i++){
+        var op = document.createElement('option');
+        op.value = avail[i][0];
+        op.textContent = avail[i][1];
+        sel.appendChild(op);
+      }
+      var opP = document.createElement('option');
+      opP.value = 'pill';
+      opP.textContent = '丸カプセル帯（通常デザイン＋丸角）';
+      sel.appendChild(opP);
+    }
+    sel.value = curStyle;
+  }
+
+  var chkAll = getEl('v80ApplyAllDayChk');
+  if(chkAll) chkAll.checked = !!v.mdApplyAllDay;
+
+  /* Sample Event for Preview & Gallery */
+  var calId = (WP.S.cals && WP.S.cals[0] && WP.S.cals[0].id) || 'c1';
+  var sampleEv = { id: 'v80_prev_ev', cal: calId, title: '学会・合宿（連続予定）', date: WP.S.anchor || '2026-12-15', all: true };
+
+  /* Update Live Preview Bar */
+  var prevBar = getEl('v80PrevBar');
+  var curLbl = getEl('v80CurStyleLbl');
+  if(prevBar){
+    var pRes = WP.computeBlockCssV80(sampleEv, curStyle, WP.S, false);
+    prevBar.className = 'v80-prev-bar v80-blk' + (pRes.effSt ? (' st-' + pRes.effSt) : '') + (pRes.isPill ? ' v80-pill' : '');
+    prevBar.style.cssText = pRes.css || '';
+    prevBar.style.position = 'relative';
+    prevBar.style.height = (Math.max(14, Math.min(26, Number(v.mdBarH) || 18))) + 'px';
+    prevBar.style.padding = '0 6px';
+    if(!pRes.usesCustomMdSt && typeof WP.applyV55ToEventEl === 'function'){
+      try { WP.applyV55ToEventEl(prevBar, sampleEv, WP.S, false); } catch(err){}
+    }
+    prevBar.textContent = '';
+    var tSp = document.createElement('span');
+    tSp.className = 'v79-chip-ttl';
+    tSp.textContent = '学会・合宿（連続予定）';
+    prevBar.appendChild(tSp);
+    if(v.mdShowDaysBadge !== false){
+      var dSp = document.createElement('span');
+      dSp.className = 'v79-chip-days';
+      dSp.textContent = '3日間';
+      prevBar.appendChild(dSp);
+    }
+  }
+  if(curLbl){
+    var lblTxt = '通常デザイン継承';
+    if(curStyle === 'pill') lblTxt = '丸カプセル帯';
+    else if(curStyle !== 'orig'){
+      for(var k = 0; k < avail.length; k++){ if(avail[k][0] === curStyle){ lblTxt = avail[k][1]; break; } }
+    }
+    curLbl.textContent = lblTxt;
+  }
+
+  /* Render Clickable Visual Style Gallery */
+  var gal = getEl('v80StyleGal');
+  if(gal){
+    gal.textContent = '';
+    var galItems = [['orig', '通常継承']].concat(avail, [['pill', '丸カプセル']]);
+    for(var g = 0; g < galItems.length; g++){
+      var stKey = galItems[g][0], stNm = galItems[g][1];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'v80-gal-btn' + (curStyle === stKey ? ' on' : '');
+      btn.dataset.v80St = stKey;
+
+      var mini = document.createElement('div');
+      var mRes = WP.computeBlockCssV80(sampleEv, stKey, WP.S, false);
+      mini.className = 'v80-gal-mini v80-blk' + (mRes.effSt ? (' st-' + mRes.effSt) : '') + (mRes.isPill ? ' v80-pill' : '');
+      mini.style.cssText = mRes.css || '';
+      mini.style.position = 'relative';
+      mini.style.height = '15px';
+      mini.style.padding = '0 4px';
+      if(!mRes.usesCustomMdSt && typeof WP.applyV55ToEventEl === 'function'){
+        try { WP.applyV55ToEventEl(mini, sampleEv, WP.S, false); } catch(err){}
+      }
+      mini.textContent = '連続予定';
+
+      var nm = document.createElement('div');
+      nm.className = 'v80-gal-nm';
+      nm.textContent = stNm;
+
+      btn.appendChild(mini);
+      btn.appendChild(nm);
+      gal.appendChild(btn);
+    }
+  }
+}
+
+function injectV80UI(){
+  WP.ensureV80Defaults();
+  var sec = getEl('v77MultiDaySec');
+  if(!sec) return;
+  var optsWrap = getEl('v77OptsWrap') || sec.querySelector('.sec-in');
+  if(!optsWrap) return;
+
+  /* Relabel Dropdown Clearly */
+  var mdSel = sec.querySelector('select[data-v77="mdStyle"]');
+  if(mdSel && mdSel.parentElement){
+    var lbl = mdSel.parentElement.querySelector('.lbl');
+    if(lbl) lbl.textContent = '複数日予定のブロックデザイン';
+  }
+
+  if(!getEl('v80StyleBox')){
+    var tpl = getEl('v80TplStyleBox');
+    if(tpl && tpl.content){
+      var g2 = mdSel ? mdSel.closest('.g2') : null;
+      if(g2 && g2.parentNode) g2.parentNode.insertBefore(tpl.content.cloneNode(true), g2.nextSibling);
+      else optsWrap.appendChild(tpl.content.cloneNode(true));
+    }
+  }
+  renderV80GalleryAndPreview();
+}
+
+/* ===== 5. Lifecycle & Print / PDF Integration ===== */
+var origSbV80 = WP.buildSidebar;
+if(typeof origSbV80 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV80Defaults(); var r = origSbV80.apply(this, arguments); injectV80UI(); return r; };
+}
+var origSyncV80 = WP.syncUI;
+if(typeof origSyncV80 === 'function'){
+  WP.syncUI = function(){ WP.ensureV80Defaults(); var r = origSyncV80.apply(this, arguments); injectV80UI(); return r; };
+}
+var origPrevV80 = WP.renderPreviews;
+if(typeof origPrevV80 === 'function'){
+  WP.renderPreviews = function(){ var r = origPrevV80.apply(this, arguments); renderV80GalleryAndPreview(); return r; };
+}
+
+/* Standalone Print / PDF Support: Precompute Exact Block CSS for Every Multi-Day & All-Day Event */
+var origPrintV80 = WP.buildPrintDocument;
+if(typeof origPrintV80 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV80Defaults();
+    var out = origPrintV80.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var stEl = getEl('wp-v80-style');
+    var css = stEl ? stEl.textContent : '';
+    var S = WP.S || {};
+    var v = S.v || {};
+    var mdStyle = v.mdStyle || 'orig';
+    var applyAllDay = !!v.mdApplyAllDay;
+    var cssMap = {};
+
+    if(Array.isArray(S.evs)){
+      for(var i = 0; i < S.evs.length; i++){
+        var e = S.evs[i];
+        if(!e || !e.id || e.type === 'transit') continue;
+        var hasEnd = !!(e.endDate && e.endDate > e.date) || !!(e.ov && e.ov.endDate && e.ov.endDate > e.date);
+        if(!e.all && !hasEnd) continue;
+        var evOwnSt = e.stOv || e.styleOverride || (e.ov && e.ov.cardStyle) || '';
+        var tSt = evOwnSt || ((hasEnd || applyAllDay) ? mdStyle : 'orig');
+        var res = WP.computeBlockCssV80(e, tSt, S, true);
+        if(res && res.css){
+          cssMap[e.id] = { css: res.css, effSt: res.effSt, isPill: res.isPill, usesCustomMdSt: res.usesCustomMdSt };
+        }
+      }
+    }
+
+    var pEvs = [];
+    if(Array.isArray(S.evs)){
+      for(var j = 0; j < S.evs.length; j++){
+        var e2 = S.evs[j];
+        if(!e2 || !e2.id || e2.type === 'transit') continue;
+        if(cssMap[e2.id]){
+          pEvs.push({ id: e2.id, cal: e2.cal, stOv: e2.stOv, styleOverride: e2.styleOverride, ov: e2.ov || null, v55BgMode: e2.v55BgMode });
+        }
+      }
+    }
+    var pSt = { v: v, p: S.p ? { hatch: !!S.p.hatch } : {}, cals: S.cals || [], evs: pEvs };
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var WP=window.WP=window.WP||{};' +
+      'window.__v80CssMap=' + JSON.stringify(cssMap) + ';' +
+      'WP.applyV80MultiDayBlockDesigns=' + WP.applyV80MultiDayBlockDesigns.toString() + ';' +
+      'var ST=' + JSON.stringify(pSt) + ';' +
+      'window.addEventListener("load",function(){setTimeout(function(){' +
+        'var ps=document.querySelectorAll(".pr-page");' +
+        'for(var i=0;i<ps.length;i++){try{WP.applyV80MultiDayBlockDesigns(ps[i],ST,true);}catch(e){}}' +
+      '},65);});})();' + closeTag;
+
+    if(css) out.doc = out.doc.replace('</head>', '<style>' + css + '</style></head>');
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* Delegated Listeners */
+document.addEventListener('click', function(e){
+  var btn = e.target && e.target.closest ? e.target.closest('#v80StyleGal [data-v80-st]') : null;
+  if(!btn) return;
+  e.preventDefault();
+  WP.ensureV80Defaults();
+  WP.S.v.mdStyle = btn.dataset.v80St || 'orig';
+  renderV80GalleryAndPreview();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el) return;
+  if(el.id === 'v80ApplyAllDayChk'){
+    WP.ensureV80Defaults();
+    WP.S.v.mdApplyAllDay = !!el.checked;
+    if(typeof WP.save === 'function') WP.save(true);
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    return;
+  }
+  if((el.dataset && (el.dataset.v77 === 'mdStyle' || el.dataset.v77 === 'mdShowDaysBadge')) ||
+     (el.dataset && el.dataset.b && el.dataset.b.indexOf('d.') === 0)){
+    setTimeout(renderV80GalleryAndPreview, 25);
+  }
+});
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(el && el.dataset && el.dataset.v77 === 'mdBarH'){
+    setTimeout(renderV80GalleryAndPreview, 20);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV80Defaults();
+  injectV80UI();
+  setTimeout(function(){
+    injectV80UI();
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+  }, 540);
+});
+})();
+window.__wpDone = 'V80MultiDayBlockDesign';
+</script>

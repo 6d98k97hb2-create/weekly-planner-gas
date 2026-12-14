@@ -1,0 +1,721 @@
+<style id="wp-v76-style">
+/* ===== 1. Dark / Black Background Transit Font Color Support ===== */
+.tr-card.tr-v76-dark {
+  color: var(--v76-main, #ffffff) !important;
+}
+.tr-card.tr-v76-dark .tr-stn,
+.tr-card.tr-v76-dark .tr-st-name,
+.tr-card.tr-v76-dark .tr-v74-big,
+.tr-card.tr-v76-dark .tr-v74-sm,
+.tr-card.tr-v76-dark .tr-v74-big-blk,
+.tr-card.tr-v76-dark .tr-v74-sm-blk {
+  color: var(--v76-main, #ffffff) !important;
+}
+.tr-card.tr-v76-dark .tr-tm,
+.tr-card.tr-v76-dark .tr-st-times,
+.tr-card.tr-v76-dark .tr-v75-tm-col,
+.tr-card.tr-v76-dark .tr-v71-tm-col,
+.tr-card.tr-v76-dark .tr-vtm,
+.tr-card.tr-v76-dark .tr-head,
+.tr-card.tr-v76-dark .tr-head-l {
+  color: var(--v76-time, #e2e8f0) !important;
+}
+.tr-card.tr-v76-dark .tr-head {
+  border-bottom-color: rgba(255, 255, 255, 0.24) !important;
+}
+.tr-card.tr-v76-dark .tr-v74-tm-stack.has-div .tr-v74-tm-r:first-child {
+  border-bottom-color: rgba(255, 255, 255, 0.35) !important;
+}
+.tr-card.tr-v76-dark .tr-leg-sub,
+.tr-card.tr-v76-dark .tr-walk-min,
+.tr-card.tr-v76-dark .tr-v75-leg-body,
+.tr-card.tr-v76-dark .tr-v71-leg-body {
+  color: var(--v76-sub, #cbd5e1) !important;
+}
+.tr-card.tr-v76-dark .tr-v76-dark-txt {
+  color: var(--v76-sub, #cbd5e1) !important;
+}
+.tr-card.tr-v76-dark .tr-v76-dark-strong {
+  color: var(--v76-time, #f8fafc) !important;
+}
+/* Brighten walk lines & walk pictogram on dark card */
+.tr-card.tr-v76-dark .tr-leg-bar.walk,
+.tr-card.tr-v76-dark .tr-leg-bar.is-walk,
+.tr-card.tr-v76-dark .tr-v75-seg.is-walk,
+.tr-card.tr-v76-dark .tr-v71-line-seg.is-walk {
+  border-color: rgba(226, 232, 240, 0.72) !important;
+}
+.tr-card.tr-v76-dark svg[fill="#475569"] {
+  fill: var(--v76-sub, #cbd5e1) !important;
+}
+.tr-card.tr-v76-dark .tr-v75-svg line[stroke="#64748b"],
+.tr-card.tr-v76-dark .tr-v71-rail-svg line[stroke="#64748b"] {
+  stroke: rgba(226, 232, 240, 0.72) !important;
+}
+
+/* Dark-Surface Adaptation for Sub-Nodes, Platforms, Fare Pill & Rail Icon Backing */
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-node,
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-v75-card .tr-v75-st-body,
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-v71-card .tr-v71-st-body {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-node.term,
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-node.is-terminal,
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-v75-card .tr-v75-row.is-term .tr-v75-st-body,
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-v71-card .tr-v71-row.is-term .tr-v71-st-body {
+  background: rgba(255, 255, 255, 0.20) !important;
+  border-color: rgba(255, 255, 255, 0.36) !important;
+}
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-pl:not(.v64-plat-nonchar),
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-st-plat:not(.v64-plat-nonchar),
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-plat:not(.v64-plat-nonchar) {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: var(--v76-time, #f1f5f9) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-pl.v64-plat-nonchar,
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-st-plat.v64-plat-nonchar,
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-plat.v64-plat-nonchar {
+  color: var(--v76-time, #f1f5f9) !important;
+}
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-fare,
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-fare-pill {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: var(--v76-main, #ffffff) !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-v75-rail-ic,
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-v71-rail-ic-wrap {
+  background: rgba(15, 23, 42, 0.85) !important;
+}
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-v75-dot.st-ring,
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-v71-dot.st-ring {
+  background: #0f172a !important;
+}
+.tr-card.tr-v76-dark.tr-v76-adapt .tr-exit-card {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--v76-sub, #e2e8f0);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+/* Dark Background Live Sample Box in Sidebar */
+.v76-dark-prev {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 5px;
+  margin-bottom: 5px;
+  pointer-events: none;
+}
+
+/* ===== 2. Hide Today's Date Marker During Print / Print Preview / Export (Default ON) ===== */
+html #a4.v76-hide-today .dh.tod .dh-num,
+html .pr-page.v76-hide-today .dh.tod .dh-num,
+html #a4.v76-hide-today .is-today .dh-num,
+html .pr-page.v76-hide-today .is-today .dh-num {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  color: inherit !important;
+}
+html #a4.v76-hide-today .dh.tod:not(.sat):not(.sun):not(.hol),
+html .pr-page.v76-hide-today .dh.tod:not(.sat):not(.sun):not(.hol),
+html #a4.v76-hide-today .is-today:not(.is-sat):not(.is-sun):not(.is-hol),
+html .pr-page.v76-hide-today .is-today:not(.is-sat):not(.is-sun):not(.is-hol) {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html #a4.v76-hide-today .dh.tod,
+html .pr-page.v76-hide-today .dh.tod {
+  box-shadow: none !important;
+  outline: none !important;
+}
+html #a4.v76-hide-today .mc .mch > span[style*="background"],
+html .pr-page.v76-hide-today .mc .mch > span[style*="background"],
+html #a4.v76-hide-today .mcal .tod,
+html .pr-page.v76-hide-today .mcal .tod,
+html #a4.v76-hide-today .mcal .today,
+html .pr-page.v76-hide-today .mcal .today {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: inherit !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+
+@media print {
+  html.v76-pr-hide-today #a4 .dh.tod .dh-num,
+  html.v76-pr-hide-today #a4 .is-today .dh-num,
+  html.v76-pr-hide-today .pr-page .dh.tod .dh-num {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    color: inherit !important;
+  }
+  html.v76-pr-hide-today #a4 .dh.tod:not(.sat):not(.sun):not(.hol),
+  html.v76-pr-hide-today .pr-page .dh.tod:not(.sat):not(.sun):not(.hol) {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+  html.v76-pr-hide-today #a4 .mc .mch > span[style*="background"],
+  html.v76-pr-hide-today .pr-page .mc .mch > span[style*="background"],
+  html.v76-pr-hide-today #a4 .mcal .tod,
+  html.v76-pr-hide-today .pr-page .mcal .tod {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: inherit !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}
+</style>
+
+<!-- 1. Dark-Background Transit Font Color Options (Injected into #v55TrDesignSec) -->
+<template id="v76TplDarkFontBox">
+  <div id="v76DarkFontBox" class="subbox" style="margin-top:5px;">
+    <div class="ctitle"><span>黒背景・濃色背景向けフォント色オプション（v76）</span></div>
+    <div id="v76DarkPrevWrap" class="v76-dark-prev"><div id="v76DarkPrevCard"></div></div>
+    <div>
+      <label class="lbl">黒背景・濃色背景のフォント色モード</label>
+      <select class="sel" data-v76d="trDarkFontMode">
+        <option value="auto">自動判定（黒/濃背景を検知して白系へ切替・推奨）</option>
+        <option value="light-pure">黒背景向け・純白（文字 #fff / 時刻 #e2e8f0）</option>
+        <option value="light-soft">黒背景向け・ソフト白（文字 #f1f5f9 / 時刻 #cbd5e1）</option>
+        <option value="light-warm">黒背景向け・クリーム白（文字 #fefce8 / 時刻 #fde68a）</option>
+        <option value="light-cyan">黒背景向け・クール青白（文字 #f0f9ff / 時刻 #bae6fd）</option>
+        <option value="custom">カスタム（駅名・時刻・路線補足を個別指定）</option>
+        <option value="off">オフ（従来のまま）</option>
+      </select>
+    </div>
+    <div id="v76CustomCols" class="g3" style="margin-top:3px;">
+      <div><label class="lbl">駅名・文字色</label><input type="color" data-v76d="trDarkMainCol"></div>
+      <div><label class="lbl">時刻・ヘッダ色</label><input type="color" data-v76d="trDarkTimeCol"></div>
+      <div><label class="lbl">路線・徒歩色</label><input type="color" data-v76d="trDarkSubCol"></div>
+    </div>
+    <label class="sw-r"><span>黒背景時は駅チップ・のりば・枠もダーク配色に適応</span><span class="sw"><input type="checkbox" data-v76d="trDarkNodeAdapt"><i></i></span></label>
+  </div>
+</template>
+
+<!-- 2. Hide Today's Date Marker on Print Switch (Injected into #p-prn 印刷時最適化) -->
+<template id="v76TplPrHideToday">
+  <label id="v76PrHideTodayRow" class="sw-r">
+    <span>印刷・出力時は今日の日付マークをオフにする</span>
+    <span class="sw"><input type="checkbox" id="v76PrHideTodayChk"><i></i></span>
+  </label>
+</template>
+
+<script>
+window.__wpStart = 'V76DarkTransitAndPrintToday';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V76_DEFAULTS = {
+  trDarkFontMode: 'auto', /* auto | light-pure | light-soft | light-warm | light-cyan | custom | off */
+  trDarkMainCol: '#ffffff',
+  trDarkTimeCol: '#e2e8f0',
+  trDarkSubCol: '#cbd5e1',
+  trDarkNodeAdapt: true,
+  prHideToday: true
+};
+
+WP.ensureV76Defaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.d) WP.S.d = {};
+  if(!WP.S.p) WP.S.p = {};
+  var d = WP.S.d, p = WP.S.p, def = WP.V76_DEFAULTS;
+  if(d.trDarkFontMode === undefined) d.trDarkFontMode = def.trDarkFontMode;
+  if(d.trDarkMainCol === undefined)  d.trDarkMainCol  = def.trDarkMainCol;
+  if(d.trDarkTimeCol === undefined)  d.trDarkTimeCol  = def.trDarkTimeCol;
+  if(d.trDarkSubCol === undefined)   d.trDarkSubCol   = def.trDarkSubCol;
+  if(d.trDarkNodeAdapt === undefined) d.trDarkNodeAdapt = def.trDarkNodeAdapt;
+  if(p.prHideToday === undefined)    p.prHideToday    = def.prHideToday;
+};
+
+/* ===== 1. Self-Contained Dark-Background Detector & Font Color Applicator ===== */
+WP.applyV76DarkTransit = function(root, state, forceCardMode){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+  var S = state || (window.WP && window.WP.S) || {};
+  var d = S.d || {};
+  var globalMode = d.trDarkFontMode || 'auto';
+  var adaptNodes = (d.trDarkNodeAdapt !== false);
+
+  var PRESETS = {
+    'light-pure': ['#ffffff', '#e2e8f0', '#cbd5e1'],
+    'light-soft': ['#f1f5f9', '#cbd5e1', '#94a3b8'],
+    'light-warm': ['#fefce8', '#fde68a', '#fcd34d'],
+    'light-cyan': ['#f0f9ff', '#bae6fd', '#7dd3fc']
+  };
+
+  function parseColorRgba(str){
+    var s = String(str || '').trim();
+    if(!s || s === 'transparent' || s === 'none') return null;
+    var m = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+    if(m){
+      return { r: parseFloat(m[1]), g: parseFloat(m[2]), b: parseFloat(m[3]), a: (m[4] !== undefined ? parseFloat(m[4]) : 1) };
+    }
+    var h = s.match(/#([0-9a-f]{3}|[0-9a-f]{6})\b/i);
+    if(h){
+      var hex = h[1];
+      if(hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+      var n = parseInt(hex, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
+    }
+    return null;
+  }
+
+  function calcEffectiveLum(rgba){
+    if(!rgba) return 255;
+    var a = Math.max(0, Math.min(1, isFinite(rgba.a) ? rgba.a : 1));
+    if(a <= 0.02) return 255;
+    var r = rgba.r * a + 255 * (1 - a);
+    var g = rgba.g * a + 255 * (1 - a);
+    var b = rgba.b * a + 255 * (1 - a);
+    return (r * 299 + g * 587 + b * 114) / 1000;
+  }
+
+  function isCardBgDark(card, ev){
+    if(window.getComputedStyle){
+      var cs = window.getComputedStyle(card);
+      var bgRgba = parseColorRgba(cs.backgroundColor);
+      if(bgRgba && bgRgba.a > 0.12){
+        return calcEffectiveLum(bgRgba) < 145;
+      }
+      if(cs.backgroundImage && cs.backgroundImage !== 'none' && cs.backgroundImage.indexOf('gradient') !== -1){
+        var gRgba = parseColorRgba(cs.backgroundImage);
+        if(gRgba) return calcEffectiveLum(gRgba) < 145;
+      }
+    }
+    var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+    var bgMode = ov.v55BgMode || d.trBgMode || '';
+    var bgCol = ov.v55BgCol || d.trBgCol || '';
+    var bgOp = (ov.v55BgOp !== undefined && ov.v55BgOp !== '') ? Number(ov.v55BgOp) : (d.trBgOp != null ? Number(d.trBgOp) : 100);
+    if(bgMode === 'custom' && bgCol){
+      var c0 = parseColorRgba(bgCol);
+      if(c0){ c0.a = bgOp / 100; return calcEffectiveLum(c0) < 145; }
+    }
+    return false;
+  }
+
+  var evMap = {};
+  if(Array.isArray(S.evs)){
+    for(var i = 0; i < S.evs.length; i++){
+      if(S.evs[i] && S.evs[i].id) evMap[S.evs[i].id] = S.evs[i];
+    }
+  }
+
+  var cards = (elRoot.classList && elRoot.classList.contains('tr-card'))
+    ? [elRoot]
+    : elRoot.querySelectorAll('.tr-card');
+
+  for(var ci = 0; ci < cards.length; ci++){
+    var card = cards[ci];
+    var ev = (card.dataset && card.dataset.eid) ? evMap[card.dataset.eid] : null;
+    var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+    var effMode = forceCardMode || ov.v76DarkFont || globalMode;
+
+    card.classList.remove('tr-v76-dark', 'tr-v76-adapt');
+    card.style.removeProperty('--v76-main');
+    card.style.removeProperty('--v76-time');
+    card.style.removeProperty('--v76-sub');
+
+    if(effMode === 'off') continue;
+
+    var shouldApply = false;
+    var palette = PRESETS['light-pure'];
+
+    if(effMode === 'auto'){
+      var txLightIntent = (ov.v69TxMode === 'light') || (!ov.v69TxMode && d.trTxMode === 'light');
+      if(isCardBgDark(card, ev) || txLightIntent){
+        shouldApply = true;
+        palette = PRESETS['light-pure'];
+      }
+    } else if(effMode === 'custom'){
+      shouldApply = true;
+      palette = [
+        d.trDarkMainCol || '#ffffff',
+        d.trDarkTimeCol || '#e2e8f0',
+        d.trDarkSubCol  || '#cbd5e1'
+      ];
+    } else if(PRESETS[effMode]){
+      shouldApply = true;
+      palette = PRESETS[effMode];
+    }
+
+    if(!shouldApply) continue;
+
+    card.classList.add('tr-v76-dark');
+    if(adaptNodes) card.classList.add('tr-v76-adapt');
+    card.style.setProperty('--v76-main', palette[0]);
+    card.style.setProperty('--v76-time', palette[1]);
+    card.style.setProperty('--v76-sub',  palette[2]);
+
+    /* Rescue inline dark-colored text inside fare breakdown & unbadged line/dest labels (keeps bright colors intact) */
+    var candidates = card.querySelectorAll('.tr-v71-p-line, .tr-v71-p-dest:not(.has-bg), .tr-v71-p-type.no-bg, .tr-leg-rich > span:not(.tr-tp-badge):not(.tr-dest-badge), div[style*="border-top:1px dotted"] span, div[style*="border-top:1px dotted"] strong');
+    for(var j = 0; j < candidates.length; j++){
+      var nd = candidates[j];
+      nd.classList.remove('tr-v76-dark-txt', 'tr-v76-dark-strong');
+      var curCol = window.getComputedStyle ? parseColorRgba(window.getComputedStyle(nd).color) : parseColorRgba(nd.style.color);
+      if(!curCol || calcEffectiveLum(curCol) < 120){
+        nd.classList.add(nd.tagName === 'STRONG' ? 'tr-v76-dark-strong' : 'tr-v76-dark-txt');
+      }
+    }
+  }
+};
+
+/* ===== 2. Print Today-Marker Suppression Helper ===== */
+WP.applyV76PrintToday = function(root, state, isPrintView){
+  var S = state || (window.WP && window.WP.S) || {};
+  var hideOnPrint = !(S.p && S.p.prHideToday === false);
+  if(document.documentElement){
+    document.documentElement.classList.toggle('v76-pr-hide-today', hideOnPrint);
+  }
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+  elRoot.classList.toggle('v76-hide-today', !!(hideOnPrint && isPrintView));
+};
+
+/* ===== 3. Dark Transit Preview Inside Sidebar ===== */
+function renderV76DarkPreview(){
+  var box = getEl('v76DarkPrevCard');
+  if(!box || !WP.S) return;
+  WP.ensureV76Defaults();
+  var sample = {
+    id: 'tr_v76_dark_prev',
+    type: 'transit',
+    cal: (WP.S.cals && WP.S.cals[0] && WP.S.cals[0].id) || 'c1',
+    s: '07:49', e: '08:13', dur: 24, fare: 430,
+    stations: [
+      { name: '中津', arr: '', dep: '07:49', arrP: '', depP: '1番線', exit: '' },
+      { name: '大阪梅田', arr: '07:51', dep: '08:00', arrP: '1番線', depP: '4番線', exit: '' },
+      { name: '蛍池', arr: '08:13', dep: '', arrP: '1番線', depP: '', exit: '東口' }
+    ],
+    legs: [
+      { ln: 'OsakaMetro御堂筋線 天王寺行', col: '#E5171F', c: 'M', s: 'circle-fill', w: false, fare: 190 },
+      { ln: '阪急宝塚本線急行 宝塚行', col: '#0068B7', c: 'HK', s: 'hankyu', w: false, fare: 240 }
+    ],
+    trOv: { v55BgMode: 'custom', v55BgCol: '#0f172a', v55BgOp: '100' }
+  };
+  if(typeof WP.renderTransitCard === 'function'){
+    box.innerHTML = WP.renderTransitCard(sample, '');
+    var card = box.querySelector('.tr-card');
+    if(card){
+      card.style.backgroundColor = '#0f172a';
+      card.style.borderColor = '#334155';
+    }
+    WP.applyV76DarkTransit(box, { d: WP.S.d, evs: [sample] });
+  }
+}
+
+/* ===== 4. UI Injection (Sidebar #p-look, #p-prn & Modal #v69TrUnifiedSec) ===== */
+function injectV76UI(){
+  WP.ensureV76Defaults();
+
+  /* 4A. Dark-Background Font Color Box inside #v55TrDesignSec */
+  if(!getEl('v76DarkFontBox')){
+    var trSec = getEl('v55TrDesignSec');
+    var secIn = trSec ? trSec.querySelector('.sec-in') : null;
+    var tplD = getEl('v76TplDarkFontBox');
+    if(secIn && tplD && tplD.content){
+      var v71Col = getEl('v71ColBox');
+      if(v71Col && v71Col.parentNode === secIn) secIn.insertBefore(tplD.content.cloneNode(true), v71Col);
+      else secIn.appendChild(tplD.content.cloneNode(true));
+    }
+  }
+
+  /* 4B. Hide Today on Print Switch inside #p-prn 印刷時最適化 */
+  if(!getEl('v76PrHideTodayRow')){
+    var pPrn = getEl('p-prn');
+    var tplP = getEl('v76TplPrHideToday');
+    if(pPrn && tplP && tplP.content){
+      var noShInp = pPrn.querySelector('input[data-b="p.noSh"]');
+      var hostIn = noShInp ? noShInp.closest('.sec-in') : null;
+      if(hostIn){
+        hostIn.appendChild(tplP.content.cloneNode(true));
+      } else {
+        var expC = getEl('v69ExpCenter');
+        if(expC) expC.appendChild(tplP.content.cloneNode(true));
+      }
+    }
+  }
+
+  /* 4C. Per-Transit Dark Font Mode Selector inside Unified Modal (#v69TrUnifiedSec) */
+  var modSec = getEl('v69TrUnifiedSec');
+  if(modSec && !modSec.querySelector('[data-v69="v76DarkFont"]')){
+    var txSel = modSec.querySelector('[data-v69="v69TxMode"]');
+    var rowWrap = txSel ? txSel.closest('.g2') : null;
+    if(rowWrap && rowWrap.parentNode){
+      var div = document.createElement('div');
+      div.style.marginTop = '2px';
+      var lbl = document.createElement('label');
+      lbl.className = 'lbl';
+      lbl.textContent = '黒背景・濃色背景フォント色（個別 / v76）';
+      var sel = document.createElement('select');
+      sel.className = 'sel';
+      sel.dataset.v69 = 'v76DarkFont';
+      var opts = [
+        ['', '全体設定を継承'],
+        ['auto', '自動判定（黒/濃背景なら白系へ）'],
+        ['light-pure', '黒背景向け・純白'],
+        ['light-soft', '黒背景向け・ソフト白'],
+        ['light-warm', '黒背景向け・クリーム白'],
+        ['light-cyan', '黒背景向け・クール青白'],
+        ['custom', '全体のカスタム黒背景文字色を使用'],
+        ['off', 'オフ（通常文字色のまま）']
+      ];
+      for(var i = 0; i < opts.length; i++){
+        var op = document.createElement('option');
+        op.value = opts[i][0];
+        op.textContent = opts[i][1];
+        sel.appendChild(op);
+      }
+      div.appendChild(lbl);
+      div.appendChild(sel);
+      rowWrap.parentNode.insertBefore(div, rowWrap.nextSibling);
+    }
+  }
+}
+
+function syncV76UI(){
+  if(!WP.S) return;
+  WP.ensureV76Defaults();
+  var d = WP.S.d, p = WP.S.p;
+
+  var els = document.querySelectorAll('[data-v76d]');
+  for(var i = 0; i < els.length; i++){
+    var el = els[i], val = d[el.dataset.v76d];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  }
+  var cWrap = getEl('v76CustomCols');
+  if(cWrap) cWrap.style.display = (d.trDarkFontMode === 'custom') ? 'grid' : 'none';
+
+  var prChk = getEl('v76PrHideTodayChk');
+  if(prChk) prChk.checked = (p.prHideToday !== false);
+
+  WP.applyV76PrintToday(getEl('a4'), WP.S, !!(WP.ppMode || WP.prNow));
+  renderV76DarkPreview();
+}
+
+function applyAllV76OnPage(){
+  var a4 = getEl('a4');
+  if(a4 && WP.S){
+    WP.applyV76PrintToday(a4, WP.S, !!(WP.ppMode || WP.prNow));
+    WP.applyV76DarkTransit(a4, WP.S);
+  }
+  var prevIds = ['trLivePrev', 'v55TrPrev', 'v75VertPrevCard'];
+  for(var i = 0; i < prevIds.length; i++){
+    var pe = getEl(prevIds[i]);
+    if(pe && WP.S) WP.applyV76DarkTransit(pe, WP.S);
+  }
+  renderV76DarkPreview();
+}
+
+/* ===== 5. Lifecycle Hooks ===== */
+var origRenderV76 = WP.renderSheet;
+if(typeof origRenderV76 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV76Defaults();
+    var r = origRenderV76.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4){
+      try { WP.applyV76PrintToday(a4, WP.S, !!(WP.ppMode || WP.prNow)); } catch(e){}
+      try { WP.applyV76DarkTransit(a4, WP.S); } catch(e){}
+    }
+    return r;
+  };
+}
+
+var origPrevV76 = WP.renderPreviews;
+if(typeof origPrevV76 === 'function'){
+  WP.renderPreviews = function(){
+    var r = origPrevV76.apply(this, arguments);
+    setTimeout(applyAllV76OnPage, 20);
+    return r;
+  };
+}
+
+var origSbV76 = WP.buildSidebar;
+if(typeof origSbV76 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV76Defaults(); var r = origSbV76.apply(this, arguments); injectV76UI(); syncV76UI(); return r; };
+}
+
+var origSyncV76 = WP.syncUI;
+if(typeof origSyncV76 === 'function'){
+  WP.syncUI = function(){ WP.ensureV76Defaults(); var r = origSyncV76.apply(this, arguments); injectV76UI(); syncV76UI(); return r; };
+}
+
+var origOpenV76 = WP.openEvM;
+if(typeof origOpenV76 === 'function'){
+  WP.openEvM = function(ev){
+    injectV76UI();
+    var r = origOpenV76.apply(this, arguments);
+    var sel = document.querySelector('#v69TrUnifiedSec [data-v69="v76DarkFont"]');
+    var val = (ev && ev.trOv && ev.trOv.v76DarkFont) ? ev.trOv.v76DarkFont : '';
+    if(sel) sel.value = val;
+    setTimeout(function(){
+      var mp = getEl('v69TrPrev');
+      if(mp && WP.S) WP.applyV76DarkTransit(mp, WP.S, val || '');
+    }, 30);
+    return r;
+  };
+}
+
+/* Hook Standalone Print / PDF Document */
+var origPrintV76 = WP.buildPrintDocument;
+if(typeof origPrintV76 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV76Defaults();
+    var out = origPrintV76.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var stEl = getEl('wp-v76-style');
+    var css = stEl ? stEl.textContent : '';
+    var hideToday = !(WP.S && WP.S.p && WP.S.p.prHideToday === false);
+    var pEvs = [];
+    if(WP.S && Array.isArray(WP.S.evs)){
+      for(var i = 0; i < WP.S.evs.length; i++){
+        var e = WP.S.evs[i];
+        if(e && e.type === 'transit') pEvs.push({ id: e.id, trOv: e.trOv || null });
+      }
+    }
+    var pState = {
+      d: WP.S ? {
+        trDarkFontMode: WP.S.d && WP.S.d.trDarkFontMode,
+        trDarkMainCol: WP.S.d && WP.S.d.trDarkMainCol,
+        trDarkTimeCol: WP.S.d && WP.S.d.trDarkTimeCol,
+        trDarkSubCol: WP.S.d && WP.S.d.trDarkSubCol,
+        trDarkNodeAdapt: WP.S.d && WP.S.d.trDarkNodeAdapt,
+        trTxMode: WP.S.d && WP.S.d.trTxMode,
+        trBgMode: WP.S.d && WP.S.d.trBgMode,
+        trBgCol: WP.S.d && WP.S.d.trBgCol,
+        trBgOp: WP.S.d && WP.S.d.trBgOp
+      } : {},
+      p: { prHideToday: hideToday },
+      evs: pEvs
+    };
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var WP=window.WP=window.WP||{};' +
+      'WP.applyV76DarkTransit=' + WP.applyV76DarkTransit.toString() + ';' +
+      'WP.applyV76PrintToday=' + WP.applyV76PrintToday.toString() + ';' +
+      'var ST=' + JSON.stringify(pState) + ';' +
+      'window.addEventListener("load",function(){setTimeout(function(){' +
+        'var ps=document.querySelectorAll(".pr-page");' +
+        'for(var i=0;i<ps.length;i++){try{WP.applyV76PrintToday(ps[i],ST,true);WP.applyV76DarkTransit(ps[i],ST);}catch(e){}}' +
+      '},60);});})();' + closeTag;
+    if(css) out.doc = out.doc.replace('</head>', '<style>' + css + '</style></head>');
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* Delegated Listeners */
+function onDarkOptChange(el){
+  WP.ensureV76Defaults();
+  WP.S.d[el.dataset.v76d] = (el.type === 'checkbox') ? !!el.checked : el.value;
+  syncV76UI();
+  if(typeof WP.save === 'function') WP.save(true);
+  applyAllV76OnPage();
+}
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(!el || !el.dataset) return;
+  if(el.dataset.v76d && el.type !== 'checkbox' && el.tagName !== 'SELECT'){
+    onDarkOptChange(el);
+    return;
+  }
+  if(el.closest && el.closest('#v69TrUnifiedSec')){
+    setTimeout(function(){
+      var sel = document.querySelector('#v69TrUnifiedSec [data-v69="v76DarkFont"]');
+      var mp = getEl('v69TrPrev');
+      if(mp && WP.S) WP.applyV76DarkTransit(mp, WP.S, sel ? sel.value : '');
+    }, 30);
+  }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el) return;
+  if(el.id === 'v76PrHideTodayChk'){
+    WP.ensureV76Defaults();
+    WP.S.p.prHideToday = !!el.checked;
+    WP.applyV76PrintToday(getEl('a4'), WP.S, !!(WP.ppMode || WP.prNow));
+    if(typeof WP.save === 'function') WP.save(true);
+    return;
+  }
+  if(el.dataset && el.dataset.v76d){
+    onDarkOptChange(el);
+    return;
+  }
+  if(el.closest && el.closest('#v69TrUnifiedSec')){
+    setTimeout(function(){
+      var sel = document.querySelector('#v69TrUnifiedSec [data-v69="v76DarkFont"]');
+      var mp = getEl('v69TrPrev');
+      if(mp && WP.S) WP.applyV76DarkTransit(mp, WP.S, sel ? sel.value : '');
+    }, 30);
+  }
+});
+
+/* Persist Per-Transit v76DarkFont After v69/v74 Save Hooks */
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV76Defaults();
+  injectV76UI();
+  syncV76UI();
+
+  setTimeout(function(){
+    injectV76UI();
+    syncV76UI();
+    applyAllV76OnPage();
+
+    var savBtn = getEl('eSav');
+    if(savBtn && !savBtn._v76Bound){
+      savBtn._v76Bound = true;
+      var origSav = savBtn.onclick;
+      savBtn.onclick = function(e){
+        var targetId = getEl('eId') ? getEl('eId').value : '';
+        var prevLen = (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.length : 0;
+        var isTran = !!(getEl('eTranBox') && getEl('eTranBox').style.display !== 'none');
+        var sel = document.querySelector('#v69TrUnifiedSec [data-v69="v76DarkFont"]');
+        var dfVal = sel ? sel.value : '';
+        if(typeof origSav === 'function') origSav.call(this, e);
+        if(!isTran || !WP.S || !Array.isArray(WP.S.evs)) return;
+        var ev = null;
+        if(targetId){
+          for(var i = 0; i < WP.S.evs.length; i++){
+            if(WP.S.evs[i] && WP.S.evs[i].id === targetId){ ev = WP.S.evs[i]; break; }
+          }
+        } else if(WP.S.evs.length > prevLen){
+          ev = WP.S.evs[WP.S.evs.length - 1];
+        }
+        if(!ev) return;
+        if(dfVal){
+          ev.trOv = Object.assign({}, ev.trOv || {}, { v76DarkFont: dfVal });
+        } else if(ev.trOv && ev.trOv.v76DarkFont){
+          delete ev.trOv.v76DarkFont;
+        }
+        if(typeof WP.save === 'function') WP.save(true);
+        if(typeof WP.renderSheet === 'function') WP.renderSheet();
+      };
+    }
+  }, 400);
+});
+})();
+window.__wpDone = 'V76DarkTransitAndPrintToday';
+</script>

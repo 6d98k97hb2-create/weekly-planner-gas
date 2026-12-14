@@ -1,0 +1,404 @@
+<template id="v84TplParenBox">
+  <div id="v84ParenBox" class="subbox" style="margin-top:4px;">
+    <div class="ctitle"><span>駅名の括弧省略（(地下鉄)・(大阪府) 等 / v84）</span></div>
+    <div>
+      <label class="lbl">駅名の括弧表記の省略モード</label>
+      <select class="sel" data-v84="trParenOmitMode">
+        <option value="all">すべての括弧を省略（(地下鉄)・(大阪府)・(阪急線) 等・推奨）</option>
+        <option value="transit-pref">鉄道・会社・都道府県のみ省略（その他の括弧は残す）</option>
+        <option value="pref-only">都道府県のみ省略（(大阪府)・(兵庫県) 等）</option>
+        <option value="off">省略しない（そのまま表示）</option>
+      </select>
+    </div>
+    <label class="sw-r"><span>運賃内訳の駅名からも括弧を省略する</span><span class="sw"><input type="checkbox" data-v84="trParenOmitFare"><i></i></span></label>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V84StationParenOmitFix';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V84_DEFAULTS = {
+  trParenOmitMode: 'all', /* all | transit-pref | pref-only | off */
+  trParenOmitFare: true
+};
+
+/* ===== 1. Detect Any Legacy Paren-Omit Control in #p-disp for Two-Way Sync ===== */
+var legacyCtrlKey = '';
+var legacyCtrlEl = null;
+
+function findLegacyParenControl(){
+  if(legacyCtrlEl && document.body && document.body.contains(legacyCtrlEl)){
+    return { el: legacyCtrlEl, key: legacyCtrlKey };
+  }
+  legacyCtrlEl = null;
+  legacyCtrlKey = '';
+
+  var pDisp = getEl('p-disp');
+  if(!pDisp) return null;
+
+  var knownKeys = [
+    'trOmitParen', 'trStripParen', 'trStOmitParen', 'trHideParen',
+    'trParenOmit', 'trNoParen', 'trOmitStParen', 'trStParenOmit', 'trCleanSt'
+  ];
+  for(var k = 0; k < knownKeys.length; k++){
+    var hit = pDisp.querySelector('[data-b="v.' + knownKeys[k] + '"]');
+    if(hit){
+      legacyCtrlEl = hit;
+      legacyCtrlKey = knownKeys[k];
+      return { el: hit, key: knownKeys[k] };
+    }
+  }
+
+  var els = pDisp.querySelectorAll('input[type="checkbox"][data-b^="v."], select[data-b^="v."]');
+  for(var i = 0; i < els.length; i++){
+    var el = els[i];
+    var bKey = (el.dataset.b || '').slice(2);
+    if(!bKey || bKey === 'trStSmallParen' || /plat|colon|zero|arr|dep|yuki/i.test(bKey)) continue;
+    var host = el.closest('label.sw-r') || el.parentElement;
+    var txt = host ? (host.textContent || '') : '';
+    if(/(?:括弧|カッコ|\(地下鉄|（地下鉄|\(大阪|（大阪|都道府県)/.test(txt) &&
+       /(?:省略|非表示|削除|除去|消す)/.test(txt)){
+      legacyCtrlEl = el;
+      legacyCtrlKey = bKey;
+      return { el: el, key: bKey };
+    }
+  }
+  return null;
+}
+
+WP.ensureV84Defaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.v) WP.S.v = {};
+  var v = WP.S.v;
+  if(v.trParenOmitFare === undefined) v.trParenOmitFare = WP.V84_DEFAULTS.trParenOmitFare;
+  if(v.trParenOmitMode === undefined){
+    var leg = findLegacyParenControl();
+    if(leg && leg.key && v[leg.key] !== undefined){
+      var lv = v[leg.key];
+      var isOff = (lv === false || lv === 'off' || lv === 'none' || lv === 'keep' || lv === '0');
+      v.trParenOmitMode = isOff ? 'off' : 'all';
+    } else {
+      v.trParenOmitMode = WP.V84_DEFAULTS.trParenOmitMode;
+    }
+  }
+};
+
+/* ===== 2. Station Parenthesis Stripping Engine (Handles Half/Full-Width, Multiple & Prefectures) ===== */
+var PREF_ONLY_RE = /^(?:北海道|東京都|京都府|大阪府|(?:青森|岩手|宮城|秋田|山形|福島|茨城|栃木|群馬|埼玉|千葉|神奈川|新潟|富山|石川|福井|山梨|長野|岐阜|静岡|愛知|三重|滋賀|兵庫|奈良|和歌山|鳥取|島根|岡山|広島|山口|徳島|香川|愛媛|高知|福岡|佐賀|長崎|熊本|大分|宮崎|鹿児島|沖縄)県|大阪|兵庫|京都|奈良|滋賀|和歌山|東京|神奈川|埼玉|千葉|愛知|福岡|札幌|仙台|広島|神戸|横浜|名古屋)$/;
+var TRANSIT_TAG_RE = /(?:地下鉄|メトロ|OsakaMetro|大阪メトロ|東京メトロ|都営|市営|市バス|JR|ＪＲ|阪急|阪神|京阪|近鉄|南海|泉北|山陽|神鉄|神戸電鉄|能勢|北急|北大阪急行|モノレール|ニュートラム|ポートライナー|六甲ライナー|嵐電|叡電|東急|小田急|京王|西武|東武|京成|京急|相鉄|名鉄|西鉄|新幹線|私鉄|在来線|バス|停留所|線$|鉄道$|電鉄$|軌道$)/i;
+
+WP.stripStationParensV84 = function(str, mode){
+  var raw = String(str || '');
+  if(!raw || !mode || mode === 'off') return raw;
+  if(!/[（(]/.test(raw)) return raw;
+
+  var out = raw.replace(/[\s\u3000]*[（(]([^）)]*)[）)]/g, function(full, inner){
+    var body = String(inner || '').trim();
+    if(mode === 'all') return '';
+    /* Split combined tags like "大阪府・地下鉄" or "阪急/大阪" */
+    var segs = body.split(/[・･\/\s　,、]+/).filter(Boolean);
+    if(mode === 'pref-only'){
+      if(PREF_ONLY_RE.test(body)) return '';
+      if(segs.length > 1 && segs.every(function(sg){ return PREF_ONLY_RE.test(sg); })) return '';
+      return full;
+    }
+    if(mode === 'transit-pref'){
+      if(PREF_ONLY_RE.test(body) || TRANSIT_TAG_RE.test(body)) return '';
+      if(segs.length > 1 && segs.every(function(sg){ return PREF_ONLY_RE.test(sg) || TRANSIT_TAG_RE.test(sg); })) return '';
+      return full;
+    }
+    return full;
+  });
+
+  out = out.replace(/[\s\u3000]{2,}/g, ' ').trim();
+  /* Never wipe out the entire station name if it was wholly enclosed in parens */
+  return out || raw;
+};
+
+function stripParensInsideEl(el, mode){
+  if(!el || !mode || mode === 'off') return;
+  /* Fast path: plain text without child elements */
+  if(!el.children || !el.children.length){
+    var t0 = el.textContent || '';
+    if(/[（(]/.test(t0)){
+      var c0 = WP.stripStationParensV84(t0, mode);
+      if(c0 !== t0) el.textContent = c0;
+    }
+    return;
+  }
+
+  /* TreeWalker path: preserves v74 small-text spans, v43 condense spans, and .wp-en spans */
+  var fullBefore = (el.textContent || '').trim();
+  if(!/[（(]/.test(fullBefore)) return;
+
+  var walker = document.createTreeWalker(el, 4 /* SHOW_TEXT */, null, false);
+  var nodes = [], nd;
+  while((nd = walker.nextNode())){
+    if(nd.nodeValue && /[（(]/.test(nd.nodeValue)) nodes.push(nd);
+  }
+  for(var i = 0; i < nodes.length; i++){
+    var tn = nodes[i];
+    var orig = tn.nodeValue;
+    /* Handle trailing/inline parens inside each text node safely */
+    var next = orig.replace(/[\s\u3000]*[（(]([^）)]*)[）)]/g, function(full, inner){
+      var chk = WP.stripStationParensV84('駅' + full, mode);
+      return (chk === '駅') ? '' : full;
+    });
+    if(next !== orig) tn.nodeValue = next;
+  }
+  /* Fallback if a single parenthesis spanned across multiple child spans (e.g., .wp-en inside "(JR)") */
+  if(/[（(][^）)]*[）)]/.test(el.textContent || '')){
+    var strippedAll = WP.stripStationParensV84(el.textContent || '', mode);
+    if(strippedAll && strippedAll !== (el.textContent || '').trim()){
+      /* Check if only parenthesis children remain removable */
+      var spans = el.querySelectorAll('span');
+      var removedAny = false;
+      for(var s = 0; s < spans.length; s++){
+        var st = (spans[s].textContent || '').trim();
+        if(/^[（(][^）)]*[）)]$/.test(st) && WP.stripStationParensV84('駅' + st, mode) === '駅'){
+          if(spans[s].parentNode) spans[s].parentNode.removeChild(spans[s]);
+          removedAny = true;
+        }
+      }
+      if(!removedAny && !el.querySelector('.tr-v74-sm, .tr-v74-sm-blk')){
+        el.textContent = strippedAll;
+      }
+    }
+  }
+}
+
+function resolveEffectiveParenMode(ev, state){
+  var S = state || WP.S || {};
+  var v = S.v || {};
+  var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+  if(ov.trParenOmitMode) return ov.trParenOmitMode;
+  return v.trParenOmitMode || 'all';
+}
+
+WP.applyParenOmitToCardHtmlV84 = function(html, ev){
+  if(!html) return html;
+  WP.ensureV84Defaults();
+  var S = WP.S || {};
+  var v = S.v || {};
+  var mode = resolveEffectiveParenMode(ev, S);
+  if(!mode || mode === 'off') return html;
+  if(!/[（(]/.test(html)) return html;
+
+  var tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  var card = tmp.firstElementChild;
+  if(!card || !card.classList || !card.classList.contains('tr-card')) return html;
+
+  /* 1. Station Name Nodes Across All Horizontal & Vertical Layouts */
+  var stEls = card.querySelectorAll('.tr-stn, .tr-st-name');
+  for(var i = 0; i < stEls.length; i++){
+    stripParensInsideEl(stEls[i], mode);
+  }
+
+  /* 2. Fare Breakdown Station Names (e.g., "中津(地下鉄)〜梅田(地下鉄) ¥190") */
+  if(v.trParenOmitFare !== false){
+    var fbSpans = card.querySelectorAll('div[style*="border-top:1px dotted"] span');
+    for(var f = 0; f < fbSpans.length; f++){
+      var sp = fbSpans[f];
+      if((sp.textContent || '').indexOf('〜') !== -1){
+        var kids = sp.childNodes || [];
+        for(var k = 0; k < kids.length; k++){
+          if(kids[k].nodeType === 3 && /[（(]/.test(kids[k].nodeValue)){
+            kids[k].nodeValue = WP.stripStationParensV84(kids[k].nodeValue, mode);
+          }
+        }
+      }
+    }
+  }
+
+  return tmp.innerHTML;
+};
+
+/* ===== 3. Hook BOTH Vertical Renderer (V75) & General Transit Renderer ===== */
+var origVertV84 = WP.renderV75VerticalCard;
+if(typeof origVertV84 === 'function'){
+  WP.renderV75VerticalCard = function(ev, inGridStyle, variant){
+    var html = origVertV84.apply(this, arguments);
+    return WP.applyParenOmitToCardHtmlV84(html, ev);
+  };
+}
+
+var origTrV84 = WP.renderTransitCard;
+if(typeof origTrV84 === 'function'){
+  WP.renderTransitCard = function(ev, inGridStyle){
+    var html = origTrV84.apply(this, arguments);
+    return WP.applyParenOmitToCardHtmlV84(html, ev);
+  };
+}
+
+/* ===== 4. Sidebar & Modal UI Wiring (With Automatic Legacy Switch Two-Way Sync) ===== */
+function injectV84UI(){
+  WP.ensureV84Defaults();
+
+  if(!getEl('v84ParenBox')){
+    var tpl = getEl('v84TplParenBox');
+    var anchor = getEl('v40TrBox') || getEl('v71VertBox') || getEl('v72AlignBox');
+    if(tpl && tpl.content && anchor && anchor.parentNode){
+      anchor.parentNode.insertBefore(tpl.content.cloneNode(true), anchor.nextSibling);
+    }
+  }
+
+  /* Add Per-Transit Override Inside Unified Modal (#v69TrUnifiedSec) */
+  var modSec = getEl('v69TrUnifiedSec');
+  if(modSec && !modSec.querySelector('[data-v69="trParenOmitMode"]')){
+    var exSel = modSec.querySelector('[data-v69="trExit"]');
+    var rowWrap = exSel ? exSel.closest('.g3, .g2') : null;
+    if(rowWrap && rowWrap.parentNode){
+      var div = document.createElement('div');
+      div.style.marginTop = '2px';
+      var lbl = document.createElement('label');
+      lbl.className = 'lbl';
+      lbl.textContent = '駅名の括弧省略（(地下鉄)・(大阪府) 等 / 個別）';
+      var sel = document.createElement('select');
+      sel.className = 'sel';
+      sel.dataset.v69 = 'trParenOmitMode';
+      var opts = [
+        ['', '全体設定を継承'],
+        ['all', 'すべての括弧を省略'],
+        ['transit-pref', '鉄道・会社・都道府県のみ省略'],
+        ['pref-only', '都道府県のみ省略'],
+        ['off', '省略しない']
+      ];
+      for(var i = 0; i < opts.length; i++){
+        var o = document.createElement('option');
+        o.value = opts[i][0];
+        o.textContent = opts[i][1];
+        sel.appendChild(o);
+      }
+      div.appendChild(lbl);
+      div.appendChild(sel);
+      rowWrap.parentNode.insertBefore(div, rowWrap.nextSibling);
+    }
+  }
+}
+
+function syncV84UI(){
+  if(!WP.S || !WP.S.v) return;
+  WP.ensureV84Defaults();
+  var v = WP.S.v;
+  var els = document.querySelectorAll('[data-v84]');
+  for(var i = 0; i < els.length; i++){
+    var el = els[i], val = v[el.dataset.v84];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  }
+}
+
+function syncLegacyFromV84(mode){
+  var leg = findLegacyParenControl();
+  if(!leg || !leg.el || !WP.S || !WP.S.v) return;
+  if(leg.el.type === 'checkbox'){
+    var on = (mode !== 'off');
+    leg.el.checked = on;
+    WP.S.v[leg.key] = on;
+  }
+}
+
+var origSbV84 = WP.buildSidebar;
+if(typeof origSbV84 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV84Defaults(); var r = origSbV84.apply(this, arguments); injectV84UI(); syncV84UI(); return r; };
+}
+var origSyncV84 = WP.syncUI;
+if(typeof origSyncV84 === 'function'){
+  WP.syncUI = function(){ WP.ensureV84Defaults(); var r = origSyncV84.apply(this, arguments); injectV84UI(); syncV84UI(); return r; };
+}
+var origOpenV84 = WP.openEvM;
+if(typeof origOpenV84 === 'function'){
+  WP.openEvM = function(ev){
+    injectV84UI();
+    var r = origOpenV84.apply(this, arguments);
+    var sel = document.querySelector('#v69TrUnifiedSec [data-v69="trParenOmitMode"]');
+    if(sel) sel.value = (ev && ev.trOv && ev.trOv.trParenOmitMode) ? ev.trOv.trParenOmitMode : '';
+    return r;
+  };
+}
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el) return;
+
+  /* v84 Controls Changed */
+  if(el.dataset && el.dataset.v84){
+    WP.ensureV84Defaults();
+    var key = el.dataset.v84;
+    var val = (el.type === 'checkbox') ? !!el.checked : el.value;
+    WP.S.v[key] = val;
+    if(key === 'trParenOmitMode') syncLegacyFromV84(val);
+    syncV84UI();
+    if(typeof WP.save === 'function') WP.save(true);
+    if(typeof WP.renderPreviews === 'function'){ try { WP.renderPreviews(); } catch(err){} }
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    return;
+  }
+
+  /* Legacy Paren-Omit Control Changed -> Keep v84 Synced Automatically */
+  var leg = findLegacyParenControl();
+  if(leg && el === leg.el){
+    WP.ensureV84Defaults();
+    var isOn = (el.type === 'checkbox') ? !!el.checked : (el.value !== 'off' && el.value !== 'none' && el.value !== 'keep' && el.value !== '');
+    WP.S.v.trParenOmitMode = isOn ? (WP.S.v.trParenOmitMode !== 'off' ? WP.S.v.trParenOmitMode : 'all') : 'off';
+    syncV84UI();
+    if(typeof WP.save === 'function') WP.save(true);
+    if(typeof WP.renderPreviews === 'function'){ try { WP.renderPreviews(); } catch(err){} }
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+  }
+});
+
+/* Persist Per-Transit trParenOmitMode on #eSav */
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV84Defaults();
+  injectV84UI();
+  syncV84UI();
+
+  setTimeout(function(){
+    injectV84UI();
+    syncV84UI();
+
+    var savBtn = getEl('eSav');
+    if(savBtn && !savBtn._v84Bound){
+      savBtn._v84Bound = true;
+      var origSav = savBtn.onclick;
+      savBtn.onclick = function(e){
+        var targetId = getEl('eId') ? getEl('eId').value : '';
+        var prevLen = (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.length : 0;
+        var isTran = !!(getEl('eTranBox') && getEl('eTranBox').style.display !== 'none');
+        var sel = document.querySelector('#v69TrUnifiedSec [data-v69="trParenOmitMode"]');
+        var pmVal = sel ? sel.value : '';
+        if(typeof origSav === 'function') origSav.call(this, e);
+        if(!isTran || !WP.S || !Array.isArray(WP.S.evs)) return;
+        var ev = null;
+        if(targetId){
+          for(var i = 0; i < WP.S.evs.length; i++){
+            if(WP.S.evs[i] && WP.S.evs[i].id === targetId){ ev = WP.S.evs[i]; break; }
+          }
+        } else if(WP.S.evs.length > prevLen){
+          ev = WP.S.evs[WP.S.evs.length - 1];
+        }
+        if(!ev) return;
+        if(pmVal){
+          ev.trOv = Object.assign({}, ev.trOv || {}, { trParenOmitMode: pmVal });
+        } else if(ev.trOv && ev.trOv.trParenOmitMode){
+          delete ev.trOv.trParenOmitMode;
+        }
+        if(typeof WP.save === 'function') WP.save(true);
+        if(typeof WP.renderSheet === 'function') WP.renderSheet();
+      };
+    }
+
+    if(typeof WP.renderPreviews === 'function'){ try { WP.renderPreviews(); } catch(err){} }
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+  }, 620);
+});
+})();
+window.__wpDone = 'V84StationParenOmitFix';
+</script>

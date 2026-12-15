@@ -1,0 +1,717 @@
+<style id="wp-v99-style">
+/* ===== 1. Zero Shadows on All Dark-Mode Hybrid Watermarks & Period Overlays ===== */
+:is(#a4.v92-dark, .pr-page.v92-dark) .v95-hyb-wm-txt,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v95-hyb-lbl,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v96-per-ov-badge,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v96-per-ov-wm,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v98-per-ov-shell,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v98-per-ov-wm-txt,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v98-per-ov-chip,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v99-ev-bg-mirror,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v99-ev-bg-mirror * {
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+
+/* ===== 2. 3-Layer Event Card Stacking (Bg: 0 < Redrawn Background Mirror: 1 < Event Text: 3) ===== */
+:is(#a4.v92-dark, .pr-page.v92-dark) .ev.v99-layered,
+:is(#a4.v92-dark, .pr-page.v92-dark) .ev-blk.v99-layered {
+  isolation: isolate;
+}
+.v99-ev-bg-mirror {
+  position: absolute !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  z-index: 1 !important;
+}
+.v99-bg-line {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none !important;
+  box-sizing: border-box !important;
+}
+.v99-wm-clone {
+  position: absolute !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+.v99-wm-clone.is-wm {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+}
+</style>
+
+<!-- Opacity & See-Through Controls (Injected into #v94DarkExtraWrap) -->
+<template id="v99TplControls">
+  <div id="v99CtrlWrap" style="display:flex;flex-direction:column;gap:4px;margin-top:2px;">
+    <label class="sw-r">
+      <span>ダーク時に罫線・時限線・透かしを予定ブロックへ透かす（v99）</span>
+      <span class="sw"><input type="checkbox" data-v99p="v99DarkSeeThroughOn"><i></i></span>
+    </label>
+    <div id="v99SlidersWrap" style="display:flex;flex-direction:column;gap:4px;">
+      <div>
+        <div class="rng-h">
+          <span>予定上の背景透かし透明度（影なし）</span>
+          <span class="rng-v" data-v99p-val="v99DarkOvlWmAlpha" data-u="%"></span>
+        </div>
+        <input type="range" min="5" max="100" step="2" data-v99p="v99DarkOvlWmAlpha" data-ty="i">
+      </div>
+      <div>
+        <div class="rng-h">
+          <span>予定上に透かす罫線・時限線の濃さ</span>
+          <span class="rng-v" data-v99p-val="v99DarkOvlLineAlpha" data-u="%"></span>
+        </div>
+        <input type="range" min="5" max="80" step="2" data-v99p="v99DarkOvlLineAlpha" data-ty="i">
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V99DarkLayeringAndSeeThrough';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V99_DEFAULTS_P = {
+  v99DarkSeeThroughOn: true, /* Re-draw grid lines, period start/end lines & watermarks behind event text */
+  v99DarkOvlWmAlpha: 38,     /* 5..100 (%) shadowless opacity for overlapped period watermark */
+  v99DarkOvlLineAlpha: 28    /* 5..80 (%) opacity for see-through grid & period start/end lines */
+};
+
+WP.ensureV99Defaults = function(){
+  if(typeof WP.ensureV98Defaults === 'function') WP.ensureV98Defaults();
+  if(!WP.S) return;
+  if(!WP.S.p) WP.S.p = {};
+  var p = WP.S.p, def = WP.V99_DEFAULTS_P, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(p[ks[i]] === undefined) p[ks[i]] = def[ks[i]];
+  }
+};
+
+/* ========================================================================
+   CORE: SELF-CONTAINED DARK UNDER-TEXT SEE-THROUGH REDRAW ENGINE
+   Overrides WP.applyV96DarkPeriodOverlay so Screen, Image Export, Raw PDF,
+   and Standalone Print (which serializes WP.applyV96DarkPeriodOverlay) ALL
+   keep Event Text on top while showing grid lines, period start/end lines,
+   and shadowless period watermarks cleanly through every event block!
+   ======================================================================== */
+WP.applyV96DarkPeriodOverlay = function(root, state){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+
+  /* 1. Cleanup Any Prior v96 / v98 / v99 Overlay Elements & Restore Child Layering */
+  var oldOvs = elRoot.querySelectorAll('.v96-per-ov-badge, .v96-per-ov-wm, .v98-per-ov-shell, .v99-ev-bg-mirror');
+  for(var oi = 0; oi < oldOvs.length; oi++){
+    if(oldOvs[oi] && oldOvs[oi].parentNode) oldOvs[oi].parentNode.removeChild(oldOvs[oi]);
+  }
+  var hidSrcs = elRoot.querySelectorAll('[data-v98-orig-vis]');
+  for(var hi = 0; hi < hidSrcs.length; hi++){
+    var hs = hidSrcs[hi];
+    var ov = hs.dataset.v98OrigVis;
+    if(ov) hs.style.visibility = ov;
+    else hs.style.removeProperty('visibility');
+    delete hs.dataset.v98OrigVis;
+  }
+  var prevLayered = elRoot.querySelectorAll('.v99-layered');
+  for(var pl = 0; pl < prevLayered.length; pl++){
+    prevLayered[pl].classList.remove('v99-layered');
+  }
+  var liftedKids = elRoot.querySelectorAll('[data-v99-lifted="1"]');
+  for(var lk = 0; lk < liftedKids.length; lk++){
+    var nd = liftedKids[lk];
+    var origPos = nd.dataset.v99OrigPos || '';
+    var origZ   = nd.dataset.v99OrigZ || '';
+    if(origPos) nd.style.position = origPos; else nd.style.removeProperty('position');
+    if(origZ)   nd.style.zIndex   = origZ;   else nd.style.removeProperty('z-index');
+    delete nd.dataset.v99Lifted;
+    delete nd.dataset.v99OrigPos;
+    delete nd.dataset.v99OrigZ;
+  }
+
+  if(!elRoot.classList.contains('v92-dark')) return;
+  var S = state || (window.WP && window.WP.S) || {};
+  var p = S.p || {};
+  var v = S.v || {};
+
+  var seeThroughOn = (p.v99DarkSeeThroughOn !== false);
+  var perMode = p.v96DarkPerOvlMode || 'badge';
+  var wmAlphaPct   = Math.max(5, Math.min(100, (p.v99DarkOvlWmAlpha != null) ? Number(p.v99DarkOvlWmAlpha) : 38));
+  var lineAlphaPct = Math.max(5, Math.min(80,  (p.v99DarkOvlLineAlpha != null) ? Number(p.v99DarkOvlLineAlpha) : 28));
+
+  if(!seeThroughOn && perMode === 'off') return;
+
+  /* Respect explicit user settings that hide period labels or overlapped labels */
+  var hybLblMode = String(v.hybLbl || v.hybLabel || v.ttLbl || '').toLowerCase();
+  var hidePerLabels = (hybLblMode === 'none' || hybLblMode === 'off' || hybLblMode === 'hide');
+  var hybOvlMode = String(v.hybOvl || v.hybOverlap || v.ttOvl || '').toLowerCase();
+  if(/^(?:hide|hide-lbl|hide-label|hide-band|none)$/.test(hybOvlMode)) hidePerLabels = true;
+  var showPerWm = (perMode !== 'off' && !hidePerLabels);
+
+  function markTouched(el){
+    if(!el || !el.dataset) return;
+    if(el.dataset.v92Touched !== '1'){
+      el.dataset.v92Touched = '1';
+      el.dataset.v92OrigCss = el.getAttribute('style') || '';
+    }
+  }
+  function parseRgba(str){
+    var s = String(str || '').trim();
+    if(!s || s === 'transparent' || s === 'none') return null;
+    var m = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+    if(m) return { r: parseFloat(m[1]), g: parseFloat(m[2]), b: parseFloat(m[3]), a: (m[4] !== undefined ? parseFloat(m[4]) : 1) };
+    var h = s.match(/#([0-9a-f]{3}|[0-9a-f]{6})\b/i);
+    if(h){
+      var x = h[1];
+      if(x.length === 3) x = x[0]+x[0]+x[1]+x[1]+x[2]+x[2];
+      var n = parseInt(x, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
+    }
+    return null;
+  }
+  function relLum(rgb){
+    if(!rgb) return 0;
+    var ch = function(c){
+      var u = Math.max(0, Math.min(255, c)) / 255;
+      return u <= 0.03928 ? (u / 12.92) : Math.pow((u + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * ch(rgb.r) + 0.7152 * ch(rgb.g) + 0.0722 * ch(rgb.b);
+  }
+  function hasVisibleText(el){
+    if(!el || el.nodeType !== 1) return false;
+    if(!(el.textContent || '').trim()) return false;
+    var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    if(cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+    if(el.style && el.style.display === 'none') return false;
+    return true;
+  }
+  function isWatermarkStyleChild(el, bandEl){
+    var cls = typeof el.className === 'string' ? el.className : '';
+    if(/\bv95-hyb-wm-txt\b/.test(cls)) return true;
+    if(/\bv95-hyb-lbl\b/.test(cls)) return false;
+    var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    var fs = cs ? parseFloat(cs.fontSize) : 0;
+    var bW = bandEl.offsetWidth || 0, bH = bandEl.offsetHeight || 0;
+    var cW = el.offsetWidth || 0, cH = el.offsetHeight || 0;
+    return (fs >= 13) || /wm|water|ghost/i.test(cls) ||
+           (bW > 0 && cW >= bW * 0.52) || (bH > 0 && cH >= bH * 0.52);
+  }
+  function copyTypography(src, dst, cs){
+    if(!cs) return;
+    var props = [
+      'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight',
+      'letterSpacing', 'textAlign', 'whiteSpace', 'boxSizing',
+      'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+      'borderRadius', 'display', 'flexDirection', 'alignItems', 'justifyContent'
+    ];
+    for(var i = 0; i < props.length; i++){
+      var pr = props[i];
+      if(cs[pr]) dst.style[pr] = cs[pr];
+    }
+  }
+
+  /* Lift All Real Content Children of .ev Above .v99-ev-bg-mirror (z-index: 3 > 1) */
+  function liftEventContentChildren(evEl){
+    evEl.classList.add('v99-layered');
+    var kids = evEl.children || [];
+    for(var i = 0; i < kids.length; i++){
+      var ch = kids[i];
+      if(!ch || !ch.classList) continue;
+      if(ch.classList.contains('v99-ev-bg-mirror') || ch.classList.contains('svg-hatch')) continue;
+      if(ch.tagName && ch.tagName.toLowerCase() === 'svg' && ch.getAttribute('aria-hidden') === 'true') continue;
+
+      var cs = window.getComputedStyle ? window.getComputedStyle(ch) : null;
+      if(ch.dataset && ch.dataset.v99Lifted !== '1'){
+        ch.dataset.v99Lifted = '1';
+        ch.dataset.v99OrigPos = ch.style.position || '';
+        ch.dataset.v99OrigZ   = ch.style.zIndex || '';
+      }
+      if(!cs || cs.position === 'static'){
+        ch.style.position = 'relative';
+      }
+      var curZ = cs ? parseInt(cs.zIndex, 10) : NaN;
+      if(isNaN(curZ) || curZ < 3){
+        ch.style.zIndex = '3';
+      }
+    }
+  }
+
+  var dcs = elRoot.querySelectorAll('.dc');
+  for(var d = 0; d < dcs.length; d++){
+    var dc = dcs[d];
+    var dcRect = dc.getBoundingClientRect();
+    if(!dcRect || dcRect.width <= 0 || dcRect.height <= 0) continue;
+    var sx = (dc.offsetWidth > 0)  ? (dcRect.width  / dc.offsetWidth)  : 1;
+    var sy = (dc.offsetHeight > 0) ? (dcRect.height / dc.offsetHeight) : 1;
+    if(sx <= 0.05) sx = 1;
+    if(sy <= 0.05) sy = 1;
+
+    /* Collect visible event blocks in this day column */
+    var evItems = [];
+    var kids = dc.children || [];
+    for(var k = 0; k < kids.length; k++){
+      var ch = kids[k];
+      if(!ch.classList) continue;
+      if((ch.classList.contains('ev') || ch.classList.contains('ev-blk')) && !ch.classList.contains('v77-hidden-timed')){
+        var er = ch.getBoundingClientRect();
+        if(er && er.width > 4 && er.height > 4){
+          evItems.push({ el: ch, rect: er });
+        }
+      }
+    }
+    if(!evItems.length) continue;
+
+    /* 2. Collect ALL Background Horizontal Lines in This Column (Grid Lines + Period Start/End Lines) */
+    var bgLines = []; /* { yDc, width, style, kind: 'period'|'major'|'aux' } */
+
+    if(seeThroughOn){
+      /* 2A. Interval Grid Lines (.gl) */
+      var gls = dc.querySelectorAll('.gl');
+      for(var gi = 0; gi < gls.length; gi++){
+        var gl = gls[gi];
+        var gcs = window.getComputedStyle ? window.getComputedStyle(gl) : null;
+        if(gcs && (gcs.display === 'none' || gcs.visibility === 'hidden')) continue;
+        var bw = gcs ? parseFloat(gcs.borderTopWidth) : 1;
+        if(!bw || bw <= 0) continue;
+        var bSt = (gcs && gcs.borderTopStyle) || (gl.style && gl.style.borderTopStyle) || 'solid';
+        if(bSt === 'none') continue;
+        var gr = gl.getBoundingClientRect();
+        var yDc = (gr.top - dcRect.top) / sy;
+        var isAux = (bSt === 'dashed' || bSt === 'dotted');
+        bgLines.push({ yDc: yDc, width: Math.max(1, bw), style: bSt, kind: isAux ? 'aux' : 'major' });
+      }
+
+      /* 2B. V67 Period End Lines (.v67-per-end-line) */
+      var v67s = dc.querySelectorAll('.v67-per-end-line');
+      for(var vi = 0; vi < v67s.length; vi++){
+        var vl = v67s[vi];
+        var vcs = window.getComputedStyle ? window.getComputedStyle(vl) : null;
+        if(vcs && (vcs.display === 'none' || vcs.visibility === 'hidden')) continue;
+        var vbw = vcs ? parseFloat(vcs.borderBottomWidth) : 1;
+        if(!vbw || vbw <= 0) continue;
+        var vbSt = (vcs && vcs.borderBottomStyle) || 'dashed';
+        if(vbSt === 'none') continue;
+        var vr = vl.getBoundingClientRect();
+        var vyDc = (vr.bottom - dcRect.top) / sy - vbw;
+        bgLines.push({ yDc: vyDc, width: Math.max(1, vbw), style: vbSt, kind: 'period' });
+      }
+    }
+
+    /* 2C. Hybrid Period Bands (.v95-hyb-band, .ttb, .tt-band): Start/End Borders + Exact Watermark Geometries */
+    var bandWms = []; /* { src, cs, bEl, isWm, leftDc, topDc, w, h, hasTransform, transform, directTxt } */
+    var rawBands = dc.querySelectorAll('.v95-hyb-band, .ttb, .tt-band');
+    var seenBands = [];
+    for(var bi = 0; bi < rawBands.length; bi++){
+      var bEl = rawBands[bi];
+      if(seenBands.indexOf(bEl) !== -1) continue;
+      seenBands.push(bEl);
+
+      var bcs = window.getComputedStyle ? window.getComputedStyle(bEl) : null;
+      if(bcs && (bcs.display === 'none' || bcs.visibility === 'hidden')) continue;
+      var br = bEl.getBoundingClientRect();
+      if(!br || br.height <= 2) continue;
+
+      if(seeThroughOn && bcs){
+        var topBw = parseFloat(bcs.borderTopWidth) || 0;
+        var botBw = parseFloat(bcs.borderBottomWidth) || 0;
+        var topSt = bcs.borderTopStyle || 'dashed';
+        var botSt = bcs.borderBottomStyle || 'dashed';
+        if(topBw > 0 && topSt !== 'none'){
+          bgLines.push({ yDc: (br.top - dcRect.top) / sy, width: Math.max(1, topBw), style: topSt, kind: 'period' });
+        }
+        if(botBw > 0 && botSt !== 'none'){
+          bgLines.push({ yDc: (br.bottom - dcRect.top) / sy - botBw, width: Math.max(1, botBw), style: botSt, kind: 'period' });
+        }
+      }
+
+      if(showPerWm){
+        var bKids = bEl.children || [];
+        var foundChild = false;
+        for(var bk = 0; bk < bKids.length; bk++){
+          var sc = bKids[bk];
+          if(!hasVisibleText(sc)) continue;
+          foundChild = true;
+          var scs = window.getComputedStyle ? window.getComputedStyle(sc) : null;
+          var sr = sc.getBoundingClientRect();
+          if(!sr || sr.width <= 0 || sr.height <= 0) continue;
+          bandWms.push({
+            src: sc,
+            cs: scs,
+            bEl: bEl,
+            isWm: isWatermarkStyleChild(sc, bEl),
+            leftDc: (sr.left - dcRect.left) / sx,
+            topDc:  (sr.top  - dcRect.top)  / sy,
+            w: sr.width / sx,
+            h: sr.height / sy,
+            hasTransform: !!(scs && scs.transform && scs.transform !== 'none'),
+            transform: scs ? scs.transform : 'none',
+            directTxt: ''
+          });
+        }
+        if(!foundChild){
+          var dtTxt = '';
+          for(var cn = 0; cn < bEl.childNodes.length; cn++){
+            if(bEl.childNodes[cn].nodeType === 3) dtTxt += bEl.childNodes[cn].nodeValue;
+          }
+          dtTxt = dtTxt.trim();
+          if(dtTxt){
+            bandWms.push({
+              src: bEl,
+              cs: bcs,
+              bEl: bEl,
+              isWm: true,
+              leftDc: (br.left - dcRect.left) / sx,
+              topDc:  (br.top  - dcRect.top)  / sy,
+              w: br.width / sx,
+              h: br.height / sy,
+              hasTransform: false,
+              transform: 'none',
+              directTxt: dtTxt
+            });
+          }
+        }
+      }
+    }
+
+    /* Deduplicate background lines at identical Y (Priority: period > major > aux) */
+    var kindPrio = { period: 3, major: 2, aux: 1 };
+    bgLines.sort(function(a, b){ return (a.yDc - b.yDc) || (kindPrio[b.kind] - kindPrio[a.kind]); });
+    var uniqLines = [];
+    for(var ul = 0; ul < bgLines.length; ul++){
+      var cur = bgLines[ul];
+      if(uniqLines.length && Math.abs(cur.yDc - uniqLines[uniqLines.length - 1].yDc) < 1.5){
+        if(kindPrio[cur.kind] > kindPrio[uniqLines[uniqLines.length - 1].kind]){
+          uniqLines[uniqLines.length - 1] = cur;
+        }
+      } else {
+        uniqLines.push(cur);
+      }
+    }
+
+    /* 3. Redraw Intersecting Lines & Shadowless Watermarks INSIDE Each Event Block (Behind Event Text!) */
+    for(var ei = 0; ei < evItems.length; ei++){
+      var evEl = evItems[ei].el;
+      var er = evItems[ei].rect;
+      var evCs = window.getComputedStyle ? window.getComputedStyle(evEl) : null;
+      var bdLeft = evCs ? (parseFloat(evCs.borderLeftWidth) || 0) : 0;
+      var bdTop  = evCs ? (parseFloat(evCs.borderTopWidth)  || 0) : 0;
+      var evTopDc  = (er.top - dcRect.top) / sy;
+      var evLeftDc = (er.left - dcRect.left) / sx;
+      var evW = er.width / sx;
+      var evH = er.height / sy;
+      var evBotDc = evTopDc + evH;
+      var evRightDc = evLeftDc + evW;
+
+      /* Optional translucent mode: soften dark event card alpha as well */
+      var bgRgba = evCs ? parseRgba(evCs.backgroundColor) : null;
+      if(perMode === 'translucent' && bgRgba && bgRgba.a > 0.72){
+        markTouched(evEl);
+        evEl.style.setProperty('background-color', 'rgba(' + bgRgba.r + ',' + bgRgba.g + ',' + bgRgba.b + ',0.68)', 'important');
+        bgRgba.a = 0.68;
+      }
+
+      /* Pick crisp contrasting ink based on THIS event card's actual surface luminance */
+      var cardBgEff = bgRgba ? {
+        r: Math.round(bgRgba.r * bgRgba.a + 15 * (1 - bgRgba.a)),
+        g: Math.round(bgRgba.g * bgRgba.a + 23 * (1 - bgRgba.a)),
+        b: Math.round(bgRgba.b * bgRgba.a + 42 * (1 - bgRgba.a))
+      } : { r: 24, g: 34, b: 52 };
+      var isLightCard = (relLum(cardBgEff) > 0.42);
+      var inkRgb = isLightCard ? '15,23,42' : '255,255,255';
+      var bgAlphaFactor = (bgRgba && isFinite(bgRgba.a)) ? Math.max(0.35, Math.min(1, bgRgba.a)) : 1;
+
+      var mirror = document.createElement('div');
+      mirror.className = 'v99-ev-bg-mirror';
+      mirror.setAttribute('aria-hidden', 'true');
+      var mirrorHasAnything = false;
+
+      /* 3A. Mirror Grid Lines & Period Start/End Lines Inside Event Card */
+      if(seeThroughOn && uniqLines.length){
+        var baseLineA = (lineAlphaPct / 100) * bgAlphaFactor;
+        for(var li = 0; li < uniqLines.length; li++){
+          var ln = uniqLines[li];
+          if(ln.yDc <= evTopDc + 1.5 || ln.yDc >= evBotDc - 1.5) continue;
+          var localY = ln.yDc - evTopDc - bdTop;
+          var lnAlpha = (ln.kind === 'period')
+            ? Math.min(0.85, baseLineA * 1.25)
+            : (ln.kind === 'aux' ? (baseLineA * 0.65) : baseLineA);
+          var lineDiv = document.createElement('div');
+          lineDiv.className = 'v99-bg-line';
+          lineDiv.style.top = localY.toFixed(2) + 'px';
+          lineDiv.style.borderTop = ln.width + 'px ' + ln.style + ' rgba(' + inkRgb + ',' + lnAlpha.toFixed(3) + ')';
+          mirror.appendChild(lineDiv);
+          mirrorHasAnything = true;
+        }
+      }
+
+      /* 3B. Mirror Shadowless Hybrid Period Watermark / Label at Exact Original Coordinates */
+      if(showPerWm && bandWms.length){
+        var wmA = (wmAlphaPct / 100) * bgAlphaFactor;
+        var forceWm = (perMode === 'watermark');
+
+        for(var wi = 0; wi < bandWms.length; wi++){
+          var wItem = bandWms[wi];
+          var wRight = wItem.leftDc + wItem.w;
+          var wBot   = wItem.topDc  + wItem.h;
+          if(wRight <= evLeftDc || wItem.leftDc >= evRightDc || wBot <= evTopDc || wItem.topDc >= evBotDc){
+            continue;
+          }
+
+          var clone = wItem.directTxt ? document.createElement('div') : wItem.src.cloneNode(true);
+          if(clone.removeAttribute) clone.removeAttribute('id');
+          if(wItem.directTxt) clone.textContent = wItem.directTxt;
+
+          copyTypography(wItem.src, clone, wItem.cs);
+          clone.classList.remove('v95-hyb-lbl', 'v95-hyb-wm-txt', 'v98-per-ov-chip', 'v98-per-ov-wm-txt');
+          clone.classList.add('v99-wm-clone');
+
+          var relL = wItem.leftDc - evLeftDc - bdLeft;
+          var relT = wItem.topDc  - evTopDc  - bdTop;
+          clone.style.setProperty('position', 'absolute', 'important');
+          clone.style.setProperty('left', relL.toFixed(2) + 'px', 'important');
+          clone.style.setProperty('top',  relT.toFixed(2) + 'px', 'important');
+          clone.style.setProperty('right', 'auto', 'important');
+          clone.style.setProperty('bottom', 'auto', 'important');
+          clone.style.setProperty('width',  Math.ceil(wItem.w + 1) + 'px', 'important');
+          clone.style.setProperty('height', Math.ceil(wItem.h + 1) + 'px', 'important');
+          clone.style.setProperty('margin', '0px', 'important');
+          clone.style.setProperty('transform', wItem.hasTransform ? wItem.transform : 'none', 'important');
+          clone.style.setProperty('text-shadow', 'none', 'important');
+          clone.style.setProperty('box-shadow', 'none', 'important');
+          clone.style.setProperty('opacity', '1', 'important');
+
+          var renderAsWm = forceWm || wItem.isWm;
+          if(renderAsWm){
+            clone.classList.add('is-wm');
+            clone.style.setProperty('color', 'rgba(' + inkRgb + ',' + wmA.toFixed(3) + ')', 'important');
+            clone.style.setProperty('background', 'transparent', 'important');
+            clone.style.setProperty('background-color', 'transparent', 'important');
+            clone.style.setProperty('border', 'none', 'important');
+            var subTx = clone.querySelectorAll('span, div, b, strong, small');
+            for(var st = 0; st < subTx.length; st++){
+              subTx[st].style.setProperty('color', 'rgba(' + inkRgb + ',' + wmA.toFixed(3) + ')', 'important');
+              subTx[st].style.setProperty('background', 'transparent', 'important');
+              subTx[st].style.setProperty('border', 'none', 'important');
+              subTx[st].style.setProperty('text-shadow', 'none', 'important');
+              subTx[st].style.setProperty('box-shadow', 'none', 'important');
+              subTx[st].style.setProperty('opacity', '1', 'important');
+            }
+          } else {
+            /* Compact chip label (behind event text, zero shadow, honors wmAlphaPct) */
+            var chipBgA = Math.min(0.65, wmA * 0.55).toFixed(3);
+            var chipBdA = Math.min(0.75, wmA * 0.72).toFixed(3);
+            clone.style.setProperty('color', 'rgba(' + inkRgb + ',' + Math.min(1, wmA * 1.15).toFixed(3) + ')', 'important');
+            clone.style.setProperty('background-color', isLightCard ? ('rgba(255,255,255,' + chipBgA + ')') : ('rgba(15,23,42,' + chipBgA + ')'), 'important');
+            clone.style.setProperty('border', '1px solid rgba(' + inkRgb + ',' + chipBdA + ')', 'important');
+          }
+
+          mirror.appendChild(clone);
+          mirrorHasAnything = true;
+        }
+      }
+
+      if(mirrorHasAnything){
+        liftEventContentChildren(evEl);
+        evEl.appendChild(mirror);
+      }
+    }
+  }
+};
+
+/* ===== 2. Hook Light-Mode Cleanup ===== */
+var origClearV99 = WP.clearV92DarkMode;
+if(typeof origClearV99 === 'function'){
+  WP.clearV92DarkMode = function(root){
+    var elRoot = root || getEl('a4');
+    if(elRoot){
+      var ms = elRoot.querySelectorAll('.v99-ev-bg-mirror');
+      for(var i = 0; i < ms.length; i++){
+        if(ms[i] && ms[i].parentNode) ms[i].parentNode.removeChild(ms[i]);
+      }
+      var lEvs = elRoot.querySelectorAll('.v99-layered');
+      for(var j = 0; j < lEvs.length; j++) lEvs[j].classList.remove('v99-layered');
+      var lKids = elRoot.querySelectorAll('[data-v99-lifted="1"]');
+      for(var k = 0; k < lKids.length; k++){
+        var nd = lKids[k];
+        if(nd.dataset.v99OrigPos) nd.style.position = nd.dataset.v99OrigPos;
+        else nd.style.removeProperty('position');
+        if(nd.dataset.v99OrigZ) nd.style.zIndex = nd.dataset.v99OrigZ;
+        else nd.style.removeProperty('z-index');
+        delete nd.dataset.v99Lifted;
+        delete nd.dataset.v99OrigPos;
+        delete nd.dataset.v99OrigZ;
+      }
+    }
+    return origClearV99.apply(this, arguments);
+  };
+}
+
+/* ===== 3. SVG <foreignObject> Export & Standalone Print CSS Injection ===== */
+(function patchSvgV99(){
+  if(window.__v99SvgPatched) return;
+  window.__v99SvgPatched = true;
+  if(typeof window.Blob !== 'function') return;
+  var PrevBlob = window.Blob;
+  var V99Blob = function(parts, opts){
+    if(opts && opts.type && /svg\+xml/i.test(String(opts.type)) && Array.isArray(parts)){
+      try {
+        var st99 = getEl('wp-v99-style');
+        var css = st99 ? st99.textContent : '';
+        if(css){
+          var safeCss = css.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          var tag = '<style id="wp-v99-svg" type="text/css">' + safeCss + '</style>';
+          var np = [];
+          for(var i = 0; i < parts.length; i++){
+            var pt = parts[i];
+            if(typeof pt === 'string' && pt.indexOf('<foreignObject') !== -1 && pt.indexOf('wp-v99-svg') === -1){
+              var m = pt.match(/<svg\b[^>]*>/i);
+              if(m){
+                var idx = m.index + m[0].length;
+                pt = pt.slice(0, idx) + tag + pt.slice(idx);
+              }
+            }
+            np.push(pt);
+          }
+          return new PrevBlob(np, opts);
+        }
+      } catch(e){}
+    }
+    return new PrevBlob(parts, opts);
+  };
+  V99Blob.prototype = PrevBlob.prototype;
+  try { Object.setPrototypeOf(V99Blob, PrevBlob); } catch(e){}
+  window.Blob = V99Blob;
+})();
+
+var origPrintV99 = WP.buildPrintDocument;
+if(typeof origPrintV99 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV99Defaults();
+    var out = origPrintV99.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var st99 = getEl('wp-v99-style');
+    if(st99){
+      out.doc = out.doc.replace('</head>', '<style id="wp-v99-print">' + st99.textContent + '</style></head>');
+    }
+    return out;
+  };
+}
+
+/* ===== 4. Sidebar UI Injection & Sync (Inside #v94DarkExtraWrap) ===== */
+function injectV99UI(){
+  WP.ensureV99Defaults();
+
+  /* Relabel v96DarkPerOvlMode clearly to reflect behind-text & shadowless behavior */
+  var perSel = document.querySelector('#v96DarkPerWrap select[data-v96p="v96DarkPerOvlMode"]');
+  if(perSel && perSel.dataset.v99Relabeled !== '1'){
+    perSel.dataset.v99Relabeled = '1';
+    var map = {
+      'badge':       '予定文字の背後に同位置で透かし表示（影なし・推奨）',
+      'watermark':   '予定文字の背後に白透かし文字で表示（枠・影なし）',
+      'translucent': '予定背景を半透明化＋同位置で透かし表示',
+      'off':         'オフ（被り透かしなし）'
+    };
+    for(var i = 0; i < perSel.options.length; i++){
+      if(map[perSel.options[i].value]) perSel.options[i].textContent = map[perSel.options[i].value];
+    }
+  }
+
+  var host = getEl('v94DarkExtraWrap') || getEl('v91SubOpts');
+  if(host && !getEl('v99CtrlWrap')){
+    var tpl = getEl('v99TplControls');
+    if(tpl && tpl.content){
+      host.appendChild(tpl.content.cloneNode(true));
+    }
+  }
+  syncV99UI();
+}
+
+function syncV99UI(){
+  if(!WP.S || !WP.S.p) return;
+  WP.ensureV99Defaults();
+  var p = WP.S.p;
+
+  var els = document.querySelectorAll('[data-v99p]');
+  for(var i = 0; i < els.length; i++){
+    var el = els[i], val = p[el.dataset.v99p];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  }
+  var rds = document.querySelectorAll('[data-v99p-val]');
+  for(var j = 0; j < rds.length; j++){
+    var rEl = rds[j], rv = p[rEl.dataset.v99pVal];
+    if(rv !== undefined) rEl.textContent = String(rv) + (rEl.dataset.u || '');
+  }
+  var slW = getEl('v99SlidersWrap');
+  if(slW){
+    var showSl = (p.v99DarkSeeThroughOn !== false) || ((p.v96DarkPerOvlMode || 'badge') !== 'off');
+    slW.style.display = showSl ? 'flex' : 'none';
+  }
+}
+
+function onV99Change(el){
+  WP.ensureV99Defaults();
+  var key = el.dataset.v99p;
+  var val = (el.type === 'checkbox') ? !!el.checked : (el.dataset.ty === 'i' ? parseInt(el.value, 10) : el.value);
+  WP.S.p[key] = val;
+  syncV99UI();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+var origSbV99 = WP.buildSidebar;
+if(typeof origSbV99 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV99Defaults(); var r = origSbV99.apply(this, arguments); injectV99UI(); return r; };
+}
+var origSyncV99 = WP.syncUI;
+if(typeof origSyncV99 === 'function'){
+  WP.syncUI = function(){ WP.ensureV99Defaults(); var r = origSyncV99.apply(this, arguments); injectV99UI(); return r; };
+}
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(el && el.dataset && el.dataset.v99p && el.type !== 'checkbox'){
+    onV99Change(el);
+  }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset) return;
+  if(el.dataset.v99p){
+    onV99Change(el);
+  } else if(el.dataset.v96p){
+    setTimeout(syncV99UI, 20);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV99Defaults();
+  injectV99UI();
+  setTimeout(function(){
+    injectV99UI();
+    var a4 = getEl('a4');
+    if(a4 && a4.classList.contains('v92-dark')){
+      try { WP.applyV96DarkPeriodOverlay(a4, WP.S); } catch(e){}
+    }
+  }, 980);
+});
+})();
+window.__wpDone = 'V99DarkLayeringAndSeeThrough';
+</script>

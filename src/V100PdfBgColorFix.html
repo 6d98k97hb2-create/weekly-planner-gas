@@ -1,0 +1,737 @@
+<style id="wp-v100-style">
+/* ===== v100 Exact Background Color Preservation for Print & PDF ===== */
+#a4, #a4 *,
+.pr-page, .pr-page * {
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+  color-adjust: exact !important;
+}
+
+.v100-paper-svg-bg {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  display: block !important;
+}
+
+#a4.v100-has-bg,
+.pr-page.v100-has-bg {
+  background-color: var(--v100-page-bg) !important;
+  background: var(--v100-page-bg) !important;
+}
+
+@media print {
+  html, body {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  html.v100-print-bg-on,
+  html.v100-print-bg-on body,
+  html.v100-print-bg-on .shell,
+  html.v100-print-bg-on .main,
+  html.v100-print-bg-on .stage,
+  html.v100-print-bg-on .scaler {
+    background: var(--v100-page-bg, #ffffff) !important;
+    background-color: var(--v100-page-bg, #ffffff) !important;
+  }
+  #a4.v100-has-bg,
+  .pr-page.v100-has-bg {
+    background: var(--v100-page-bg) !important;
+    background-color: var(--v100-page-bg) !important;
+  }
+}
+</style>
+
+<template id="v100TplPdfBgCtrl">
+  <label id="v100PdfBgRow" class="sw-r" style="margin-top:4px;">
+    <span>PDF・印刷時に背景色（紙・ダーク・予定）をそのまま出力（v100）</span>
+    <span class="sw"><input type="checkbox" data-v100p="v100PdfKeepBg"><i></i></span>
+  </label>
+</template>
+
+<script>
+window.__wpStart = 'V100PdfBgColorFix';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V100_DEFAULTS_P = {
+  v100PdfKeepBg: true
+};
+
+WP.ensureV100Defaults = function(){
+  if(typeof WP.ensureV99Defaults === 'function') WP.ensureV99Defaults();
+  if(!WP.S) return;
+  if(!WP.S.p) WP.S.p = {};
+  if(WP.S.p.v100PdfKeepBg === undefined){
+    WP.S.p.v100PdfKeepBg = WP.V100_DEFAULTS_P.v100PdfKeepBg;
+  }
+};
+
+/* ===== 1. Color & Effective PDF Background Resolver ===== */
+function parseHexOrRgb(str){
+  var s = String(str || '').trim();
+  if(!s || s === 'transparent' || s === 'none') return null;
+  var m = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if(m){
+    var a = (m[4] !== undefined) ? parseFloat(m[4]) : 1;
+    if(a <= 0.02) return null;
+    return { r: parseFloat(m[1]), g: parseFloat(m[2]), b: parseFloat(m[3]), a: a };
+  }
+  var h = s.match(/#([0-9a-f]{3}|[0-9a-f]{6})\b/i);
+  if(h){
+    var x = h[1];
+    if(x.length === 3) x = x[0]+x[0]+x[1]+x[1]+x[2]+x[2];
+    var n = parseInt(x, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
+  }
+  return null;
+}
+
+function rgbToHex(r, g, b){
+  var cl = function(x){ var v = Math.max(0, Math.min(255, Math.round(x))); return (v < 16 ? '0' : '') + v.toString(16); };
+  return '#' + cl(r) + cl(g) + cl(b);
+}
+
+function isDarkColorStr(str){
+  var c = parseHexOrRgb(str);
+  if(!c) return false;
+  return ((c.r * 299 + c.g * 587 + c.b * 114) / 1000) < 120;
+}
+
+function normalizeColorHex(str){
+  var c = parseHexOrRgb(str);
+  return c ? rgbToHex(c.r, c.g, c.b) : '';
+}
+
+/* Determine the Exact Paper Background & Dark Mode State for PDF / Print / Export */
+WP.resolvePdfBgSpecV100 = function(state, kind){
+  WP.ensureV100Defaults();
+  var S = state || WP.S || {};
+  var d = S.d || {};
+  var p = S.p || {};
+  var keepBg = (p.v100PdfKeepBg !== false);
+
+  /* Explicit user ink-saving whiteout for print */
+  if(kind === 'print' && (!keepBg || d.v93PaperPrintWhite)){
+    return { bg: '#ffffff', isDark: false, isMarginDark: false, stripWo: false, texKind: 'none', keepBg: keepBg };
+  }
+
+  var a4 = getEl('a4');
+  var a4IsDark = !!(a4 && a4.classList.contains('v92-dark'));
+  var darkTheme = p.v91DarkTheme || 'off';
+  var darkScope = p.v91DarkScope || 'img-only';
+
+  /* 1. Active Dark Export / Always-Dark Theme */
+  var darkApplies = (darkTheme !== 'off') && (
+    darkScope === 'always' ||
+    (darkScope === 'img-and-pdf' && (kind === 'pdf' || kind === 'print' || kind === 'export')) ||
+    (kind === 'export' && a4IsDark)
+  );
+  if(darkApplies){
+    var pal = (typeof WP.getDarkPaletteV92 === 'function') ? WP.getDarkPaletteV92(S) : null;
+    var dkBg = (pal && pal.bg) || p.v91DarkBgCol || '#0f172a';
+    return { bg: dkBg, isDark: true, isMarginDark: false, stripWo: true, texKind: 'none', keepBg: keepBg, fromDarkMode: true };
+  }
+
+  /* 2. V93 Paper Background Color or Black Paper Texture */
+  var pBg = String(d.v93PaperBg || 'auto').trim();
+  var tex = String(d.tex || 'none');
+  var texKind = (tex === 'grid' || tex === 'black-grid') ? 'grid' : ((tex === 'dot' || tex === 'black-dot') ? 'dot' : 'none');
+
+  if((!pBg || pBg === 'auto') && (tex === 'black' || tex === 'black-grid' || tex === 'black-dot')){
+    pBg = '#000000';
+  }
+  if(pBg && pBg !== 'auto'){
+    var hex93 = normalizeColorHex(pBg) || pBg;
+    var dk93 = isDarkColorStr(hex93);
+    return {
+      bg: hex93,
+      isDark: dk93 && !d.v93PaperMarginOnly,
+      isMarginDark: dk93 && !!d.v93PaperMarginOnly,
+      stripWo: keepBg,
+      texKind: texKind,
+      keepBg: keepBg
+    };
+  }
+
+  /* 3. Cream Texture or Theme Paper Background (S.d.bg) */
+  if(tex === 'cream'){
+    return { bg: '#fdfbf7', isDark: false, isMarginDark: false, stripWo: keepBg, texKind: 'none', keepBg: keepBg };
+  }
+  var themeBg = normalizeColorHex(d.bg);
+  if(themeBg){
+    var dkTh = isDarkColorStr(themeBg);
+    return { bg: themeBg, isDark: dkTh, isMarginDark: false, stripWo: keepBg, texKind: texKind, keepBg: keepBg };
+  }
+
+  /* 4. Live #a4 Computed Background Fallback */
+  if(a4 && window.getComputedStyle){
+    var liveHex = normalizeColorHex(window.getComputedStyle(a4).backgroundColor);
+    if(liveHex && liveHex !== '#ffffff'){
+      return { bg: liveHex, isDark: isDarkColorStr(liveHex), isMarginDark: false, stripWo: keepBg, texKind: texKind, keepBg: keepBg };
+    }
+  }
+
+  return { bg: '#ffffff', isDark: false, isMarginDark: false, stripWo: keepBg && !(p.eco === 'line' || p.eco === 'hatch'), texKind: 'none', keepBg: keepBg };
+};
+
+/* ===== 2. Physical Vector SVG <rect> Backdrop (Browsers ALWAYS Include Vector Artwork in PDF!) ===== */
+function setSvgBackdrop(root, bgHex){
+  if(!root) return;
+  var old = root.querySelectorAll(':scope > .v100-paper-svg-bg');
+  for(var i = 0; i < old.length; i++){
+    if(old[i] && old[i].parentNode) old[i].parentNode.removeChild(old[i]);
+  }
+  var hex = normalizeColorHex(bgHex);
+  if(!hex || hex.toLowerCase() === '#ffffff'){
+    root.classList.remove('v100-has-bg');
+    root.style.removeProperty('--v100-page-bg');
+    return;
+  }
+
+  root.classList.add('v100-has-bg');
+  root.style.setProperty('--v100-page-bg', hex);
+  root.style.setProperty('background-color', hex, 'important');
+
+  var svgNS = 'http://www.w3.org/2000/svg';
+  var svg = (root.ownerDocument || document).createElementNS(svgNS, 'svg');
+  svg.setAttribute('class', 'v100-paper-svg-bg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  var rect = (root.ownerDocument || document).createElementNS(svgNS, 'rect');
+  rect.setAttribute('x', '0');
+  rect.setAttribute('y', '0');
+  rect.setAttribute('width', '100');
+  rect.setAttribute('height', '100');
+  rect.setAttribute('fill', hex);
+  svg.appendChild(rect);
+  root.insertBefore(svg, root.firstChild);
+}
+
+WP.applyV100PdfBackground = function(root, state, kind){
+  var elRoot = root || getEl('a4');
+  if(!elRoot) return;
+  var S = state || WP.S || {};
+  var spec = WP.resolvePdfBgSpecV100(S, kind || 'screen');
+
+  if(spec.stripWo && elRoot.classList.contains('p-wo')){
+    elRoot.classList.remove('p-wo');
+  }
+
+  if(spec.isDark && !elRoot.classList.contains('v92-dark')){
+    if(typeof WP.applyV91DarkModeToRoot === 'function'){
+      var stUse = spec.fromDarkMode ? S : Object.assign({}, S, {
+        p: Object.assign({}, S.p || {}, {
+          v91DarkTheme: (spec.bg.toLowerCase() === '#000000' ? 'oled' : 'custom'),
+          v91DarkBgCol: spec.bg
+        })
+      });
+      try { WP.applyV91DarkModeToRoot(elRoot, stUse, true); } catch(e){}
+    }
+  }
+
+  setSvgBackdrop(elRoot, spec.bg);
+};
+
+/* ===== 3. Unified SVG <foreignObject> Patch (Covers BOTH Blob AND Image.src data:image/svg+xml!) ===== */
+function utf8BytesToBase64(bytes){
+  var bin = '';
+  for(var i = 0; i < bytes.length; i += 8192){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  }
+  return btoa(bin);
+}
+
+function buildCompleteSvgExportCssV100(){
+  var S = WP.S || {};
+  var spec = WP.resolvePdfBgSpecV100(S, 'export');
+  var a4 = getEl('a4');
+
+  var styleIds = [
+    'wp-v91-style', 'wp-v92-style', 'wp-v93-style', 'wp-v94-style',
+    'wp-v95-style', 'wp-v96-style', 'wp-v98-style', 'wp-v99-style', 'wp-v100-style'
+  ];
+  var cssParts = [];
+  for(var i = 0; i < styleIds.length; i++){
+    var st = getEl(styleIds[i]);
+    if(st && st.textContent) cssParts.push(st.textContent);
+  }
+
+  /* Copy all computed/inline custom properties from #a4 so var(--v92-*) etc. resolve identically inside SVG */
+  var varDecls = '--v100-page-bg:' + spec.bg + ';--v93-paper-bg:' + spec.bg + ';';
+  if(a4 && a4.style){
+    for(var si = 0; si < a4.style.length; si++){
+      var prop = a4.style[si];
+      if(prop && prop.indexOf('--') === 0){
+        var val = a4.style.getPropertyValue(prop);
+        if(val) varDecls += prop + ':' + val + ';';
+      }
+    }
+  }
+  if(spec.isDark && typeof WP.getDarkPaletteV92 === 'function'){
+    var pal = WP.getDarkPaletteV92(S);
+    if(pal){
+      varDecls += '--v91-bg:' + spec.bg + ';--v92-bg:' + spec.bg + ';' +
+        '--v91-surf:' + pal.surf + ';--v92-surf:' + pal.surf + ';' +
+        '--v91-surf2:' + pal.surf2 + ';--v92-surf2:' + pal.surf2 + ';' +
+        '--v91-fg:' + pal.fg + ';--v92-fg:' + pal.fg + ';--v92-sub:' + pal.sub + ';' +
+        '--v91-bd:' + pal.bdStrong + ';--v92-bd-strong:' + pal.bdStrong + ';' +
+        '--v92-bd-main:' + pal.bdMain + ';--v92-bd-sub:' + pal.bdSub + ';';
+    }
+  }
+
+  cssParts.push(':root,body,#a4,.pr-page{' + varDecls + 'background-color:' + spec.bg + '!important;background:' + spec.bg + '!important;}');
+
+  var safeCss = cssParts.join('\n').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  var rectTag = (spec.bg && spec.bg.toLowerCase() !== '#ffffff')
+    ? ('<rect class="v100-svg-bg-rect" width="100%" height="100%" fill="' + spec.bg + '"/>')
+    : '';
+  return '<style id="wp-v100-svg-bg" type="text/css">' + safeCss + '</style>' + rectTag;
+}
+
+function injectV100IntoSvgStr(svgStr){
+  if(typeof svgStr !== 'string' || svgStr.indexOf('<foreignObject') === -1) return svgStr;
+  if(svgStr.indexOf('wp-v100-svg-bg') !== -1) return svgStr;
+  var inj = buildCompleteSvgExportCssV100();
+  if(!inj) return svgStr;
+  var m = svgStr.match(/<svg\b[^>]*>/i);
+  if(m){
+    var idx = m.index + m[0].length;
+    return svgStr.slice(0, idx) + inj + svgStr.slice(idx);
+  }
+  return svgStr;
+}
+
+(function patchBothSvgChannelsV100(){
+  if(window.__v100SvgPatched) return;
+  window.__v100SvgPatched = true;
+
+  /* Channel A: Blob('image/svg+xml') */
+  if(typeof window.Blob === 'function'){
+    var PrevBlob = window.Blob;
+    var V100Blob = function(parts, opts){
+      if(opts && opts.type && /svg\+xml/i.test(String(opts.type)) && Array.isArray(parts)){
+        try {
+          var np = [];
+          for(var i = 0; i < parts.length; i++){
+            var pt = parts[i];
+            np.push((typeof pt === 'string' && pt.indexOf('<foreignObject') !== -1) ? injectV100IntoSvgStr(pt) : pt);
+          }
+          return new PrevBlob(np, opts);
+        } catch(e){}
+      }
+      return new PrevBlob(parts, opts);
+    };
+    V100Blob.prototype = PrevBlob.prototype;
+    try { Object.setPrototypeOf(V100Blob, PrevBlob); } catch(e){}
+    window.Blob = V100Blob;
+  }
+
+  /* Channel B: Image.src = 'data:image/svg+xml,...' (Used by iPad Safari / Raw PDF Exporters) */
+  try {
+    var desc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    if(desc && desc.set && desc.get){
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {
+        configurable: true,
+        enumerable: true,
+        get: function(){ return desc.get.call(this); },
+        set: function(val){
+          if(typeof val === 'string' && val.indexOf('data:image/svg+xml') === 0){
+            try {
+              var comma = val.indexOf(',');
+              if(comma !== -1){
+                var head = val.slice(0, comma + 1);
+                var body = val.slice(comma + 1);
+                if(/;base64/i.test(head)){
+                  var bin = atob(body);
+                  var bytes = new Uint8Array(bin.length);
+                  for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                  var dec = new TextDecoder('utf-8').decode(bytes);
+                  if(dec.indexOf('<foreignObject') !== -1 && dec.indexOf('wp-v100-svg-bg') === -1){
+                    var enc = new TextEncoder().encode(injectV100IntoSvgStr(dec));
+                    val = head + utf8BytesToBase64(enc);
+                  }
+                } else {
+                  var decU = decodeURIComponent(body);
+                  if(decU.indexOf('<foreignObject') !== -1 && decU.indexOf('wp-v100-svg-bg') === -1){
+                    val = head + encodeURIComponent(injectV100IntoSvgStr(decU));
+                  }
+                }
+              }
+            } catch(err){}
+          }
+          return desc.set.call(this, val);
+        }
+      });
+    }
+  } catch(e){}
+})();
+
+/* ===== 4. Self-Contained Print-Document Background & Dark Styler (For Standalone Print -> Save as PDF) ===== */
+function v100PrintBootstrapFn(cfg){
+  function parseRgb(str){
+    var s = String(str || '').trim();
+    if(!s || s === 'transparent' || s === 'none') return null;
+    var m = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+    if(m) return { r: parseFloat(m[1]), g: parseFloat(m[2]), b: parseFloat(m[3]), a: (m[4] !== undefined ? parseFloat(m[4]) : 1) };
+    var h = s.match(/#([0-9a-f]{3}|[0-9a-f]{6})\b/i);
+    if(h){
+      var x = h[1];
+      if(x.length === 3) x = x[0]+x[0]+x[1]+x[1]+x[2]+x[2];
+      var n = parseInt(x, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
+    }
+    return null;
+  }
+  function rgbHex(r, g, b){
+    var c = function(v){ var k = Math.max(0, Math.min(255, Math.round(v))); return (k < 16 ? '0' : '') + k.toString(16); };
+    return '#' + c(r) + c(g) + c(b);
+  }
+  function mix(a, b, t){
+    return { r: Math.round(a.r * t + b.r * (1 - t)), g: Math.round(a.g * t + b.g * (1 - t)), b: Math.round(a.b * t + b.b * (1 - t)), a: 1 };
+  }
+  function lum(c){
+    if(!c) return 1;
+    var f = function(v){ var s = Math.max(0, Math.min(255, v)) / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  }
+  function isGray(c){
+    if(!c) return false;
+    var mx = Math.max(c.r, c.g, c.b), mn = Math.min(c.r, c.g, c.b);
+    return (mx - mn) <= 28;
+  }
+
+  function applyPage(page){
+    if(!page) return;
+    if(cfg.stripWo) page.classList.remove('p-wo');
+
+    /* Always insert vector SVG <rect> backdrop so PDF keeps paper color even if print-backgrounds is off */
+    if(cfg.bg && cfg.bg.toLowerCase() !== '#ffffff'){
+      var old = page.querySelectorAll(':scope > .v100-paper-svg-bg');
+      for(var i = 0; i < old.length; i++) if(old[i].parentNode) old[i].parentNode.removeChild(old[i]);
+      page.classList.add('v100-has-bg');
+      page.style.setProperty('--v100-page-bg', cfg.bg);
+      page.style.setProperty('background-color', cfg.bg, 'important');
+      var svgNS = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('class', 'v100-paper-svg-bg');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('viewBox', '0 0 100 100');
+      var rect = document.createElementNS(svgNS, 'rect');
+      rect.setAttribute('width', '100');
+      rect.setAttribute('height', '100');
+      rect.setAttribute('fill', cfg.bg);
+      svg.appendChild(rect);
+      page.insertBefore(svg, page.firstChild);
+    }
+
+    if(!cfg.isDark) return;
+
+    /* Apply Full Dark Palette Classes & Variables */
+    page.classList.add('v91-dark', 'v92-dark', 'v93-paper-custom', 'v93-paper-dark');
+    if(cfg.texKind && cfg.texKind !== 'none') page.classList.add('v93-tex-black-' + cfg.texKind);
+    var p = cfg.pal || {};
+    var bgRgb = parseRgb(cfg.bg) || { r: 15, g: 23, b: 42 };
+    var surfRgb = parseRgb(p.surf) || { r: 30, g: 41, b: 59 };
+    var whiteRgb = { r: 255, g: 255, b: 255 };
+
+    /* Grid lines */
+    var gls = page.querySelectorAll('.gl');
+    for(var g = 0; g < gls.length; g++){
+      var st = gls[g].style.borderTopStyle || 'solid';
+      gls[g].style.setProperty('border-top-color', (st === 'dashed' || st === 'dotted') ? (p.bdSub || '#273548') : (p.bdMain || '#3b4c63'), 'important');
+    }
+
+    /* Event cards */
+    var cardMode = cfg.cardMode || 'auto-tint';
+    var evs = page.querySelectorAll('.ev, .lch, .mce, .v79-ad-chip, .v79-mo-span, .v77-md-bar');
+    for(var e = 0; e < evs.length; e++){
+      var el = evs[e];
+      var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      var curBg = cs ? parseRgb(cs.backgroundColor) : null;
+      var effW = curBg ? { r: curBg.r * curBg.a + 255 * (1 - curBg.a), g: curBg.g * curBg.a + 255 * (1 - curBg.a), b: curBg.b * curBg.a + 255 * (1 - curBg.a), a: 1 } : whiteRgb;
+      var bL = cs ? parseRgb(cs.borderLeftColor) : null;
+      var acc = (bL && lum(bL) < 0.72) ? bL : (curBg || { r: 59, g: 130, b: 246 });
+
+      if(cardMode === 'keep'){
+        if(cfg.invertGray !== false && isGray(acc)){
+          var isDarkCard = lum(effW) < 0.4;
+          if(isDarkCard){
+            el.classList.add('v94-gray-inv-light');
+            el.style.setProperty('background-color', '#e2e8f0', 'important');
+            el.style.setProperty('color', '#0f172a', 'important');
+          } else {
+            el.classList.add('v91-ev-dark', 'v94-gray-inv-dark');
+            el.style.setProperty('background-color', '#273244', 'important');
+            el.style.setProperty('color', '#f8fafc', 'important');
+          }
+        }
+        continue;
+      }
+
+      if(cardMode === 'solid-vivid' || lum(effW) >= 0.34){
+        var dt = mix(acc, cardMode === 'solid-vivid' ? bgRgb : surfRgb, cardMode === 'solid-vivid' ? 0.45 : 0.28);
+        el.classList.add('v91-ev-dark');
+        el.style.setProperty('background-color', rgbHex(dt.r, dt.g, dt.b), 'important');
+        el.style.setProperty('background-image', 'none', 'important');
+        el.style.setProperty('color', '#f8fafc', 'important');
+      }
+    }
+
+    /* Transit cards */
+    var trMode = cfg.trMode || 'invert';
+    if(trMode !== 'keep'){
+      var trs = page.querySelectorAll('.tr-card');
+      for(var t = 0; t < trs.length; t++){
+        var tc = trs[t];
+        var tcs = window.getComputedStyle ? window.getComputedStyle(tc) : null;
+        var tBg = tcs ? parseRgb(tcs.backgroundColor) : null;
+        var wasDark = (tBg && tBg.a > 0.25 && lum(tBg) < 0.22) || tc.classList.contains('tr-v76-dark');
+        if(trMode === 'invert' && wasDark){
+          tc.classList.remove('tr-v76-dark');
+          tc.classList.add('v92-tr-inv-light');
+          tc.style.setProperty('background-color', '#f8fafc', 'important');
+        } else if(!tc.classList.contains('tr-v69-frameless')){
+          tc.classList.add('tr-v76-dark');
+          tc.style.setProperty('background-color', p.surf || '#1e293b', 'important');
+          tc.style.setProperty('border-color', p.bdStrong || '#52637a', 'important');
+        }
+      }
+    }
+
+    /* Run v95 white hybrid watermark, v98 uniform bands & v99 see-through overlay if present */
+    if(window.WP && typeof window.WP.applyV95HybridWatermarkFix === 'function'){
+      try { window.WP.applyV95HybridWatermarkFix(page, cfg.st); } catch(err){}
+    }
+    if(window.WP && typeof window.WP.applyV98HybridUniform === 'function'){
+      try { window.WP.applyV98HybridUniform(page, cfg.st); } catch(err){}
+    }
+    if(window.WP && typeof window.WP.applyV96DarkPeriodOverlay === 'function'){
+      try { window.WP.applyV96DarkPeriodOverlay(page, cfg.st); } catch(err){}
+    }
+  }
+
+  function runAll(){
+    if(cfg.bg){
+      document.documentElement.classList.add('v100-print-bg-on');
+      document.documentElement.style.setProperty('--v100-page-bg', cfg.bg);
+      document.documentElement.style.setProperty('background-color', cfg.bg, 'important');
+      if(document.body) document.body.style.setProperty('background-color', cfg.bg, 'important');
+    }
+    var ps = document.querySelectorAll('.pr-page, #a4');
+    for(var i = 0; i < ps.length; i++) applyPage(ps[i]);
+  }
+
+  document.addEventListener('DOMContentLoaded', runAll);
+  window.addEventListener('load', function(){ runAll(); setTimeout(runAll, 120); });
+  if(document.readyState !== 'loading') runAll();
+}
+
+var origPrintV100 = WP.buildPrintDocument;
+if(typeof origPrintV100 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV100Defaults();
+    var out = origPrintV100.apply(this, arguments);
+    if(!out || !out.doc) return out;
+
+    var S = WP.S || {}, p = S.p || {}, v = S.v || {}, d = S.d || {};
+    var spec = WP.resolvePdfBgSpecV100(S, 'print');
+    var pal = (spec.isDark && typeof WP.getDarkPaletteV92 === 'function')
+      ? WP.getDarkPaletteV92(Object.assign({}, S, {
+          p: Object.assign({}, p, {
+            v91DarkTheme: spec.fromDarkMode ? p.v91DarkTheme : (spec.bg.toLowerCase() === '#000000' ? 'oled' : 'custom'),
+            v91DarkBgCol: spec.bg
+          })
+        }))
+      : null;
+
+    var cssList = [];
+    var st100 = getEl('wp-v100-style');
+    if(st100) cssList.push(st100.textContent);
+
+    if(spec.isDark){
+      var darkStyleIds = ['wp-v91-style', 'wp-v92-style', 'wp-v93-style', 'wp-v94-style', 'wp-v95-style', 'wp-v96-style', 'wp-v98-style', 'wp-v99-style'];
+      for(var i = 0; i < darkStyleIds.length; i++){
+        var elSt = getEl(darkStyleIds[i]);
+        if(elSt && out.doc.indexOf(darkStyleIds[i]) === -1){
+          cssList.push(elSt.textContent);
+        }
+      }
+    }
+
+    var varCss = '--v100-page-bg:' + spec.bg + ';--v93-paper-bg:' + spec.bg + ';';
+    if(spec.isDark && pal){
+      varCss += '--v91-bg:' + spec.bg + ';--v92-bg:' + spec.bg + ';' +
+        '--v91-surf:' + pal.surf + ';--v92-surf:' + pal.surf + ';' +
+        '--v91-surf2:' + pal.surf2 + ';--v92-surf2:' + pal.surf2 + ';' +
+        '--v91-fg:' + pal.fg + ';--v92-fg:' + pal.fg + ';--v92-sub:' + pal.sub + ';--v91-mut:' + pal.sub + ';--v92-mut:' + pal.mut + ';' +
+        '--v91-bd:' + pal.bdStrong + ';--v92-bd-strong:' + pal.bdStrong + ';--v92-bd-main:' + pal.bdMain + ';--v92-bd-sub:' + pal.bdSub + ';' +
+        '--v91-sat-bg:' + pal.satBg + ';--v92-sat-bg:' + pal.satBg + ';--v91-sun-bg:' + pal.sunBg + ';--v92-sun-bg:' + pal.sunBg + ';' +
+        '--v91-sat-hdr:' + pal.satHdr + ';--v92-sat-hdr:' + pal.satHdr + ';--v91-sun-hdr:' + pal.sunHdr + ';--v92-sun-hdr:' + pal.sunHdr + ';' +
+        '--v91-sat-fg:' + pal.satFg + ';--v92-sat-fg:' + pal.satFg + ';--v91-sun-fg:' + pal.sunFg + ';--v92-sun-fg:' + pal.sunFg + ';';
+    }
+
+    var printForceCss =
+      'html,body,.pr-page,#a4{' + varCss +
+        '-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important;' +
+      '}' +
+      '*{ -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important; color-adjust:exact!important; }' +
+      (spec.bg && spec.bg.toLowerCase() !== '#ffffff'
+        ? ('@media print{html,body,.pr-page,#a4{background:' + spec.bg + '!important;background-color:' + spec.bg + '!important;}} .pr-page{background:' + spec.bg + '!important;background-color:' + spec.bg + '!important;}')
+        : '');
+
+    var cfg = {
+      bg: spec.bg,
+      isDark: spec.isDark,
+      stripWo: spec.stripWo,
+      texKind: spec.texKind,
+      pal: pal,
+      cardMode: p.v91DarkCardMode || 'auto-tint',
+      invertGray: p.v94DarkInvertGray !== false,
+      trMode: p.v92DarkTransitMode || 'invert',
+      st: { v: v, p: p, d: { ac: d.ac } }
+    };
+
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(' + v100PrintBootstrapFn.toString() + ')(' + JSON.stringify(cfg) + ');' + closeTag;
+
+    out.doc = out.doc.replace('</head>', '<style id="wp-v100-print">' + cssList.join('\n') + '\n' + printForceCss + '</style></head>');
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* ===== 5. Hook RenderSheet, FitCondensed (V69 Offscreen Raw PDF Clones), Clear & Direct Print ===== */
+var origRenderV100 = WP.renderSheet;
+if(typeof origRenderV100 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV100Defaults();
+    var r = origRenderV100.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4){
+      try { WP.applyV100PdfBackground(a4, WP.S, (WP.ppMode || WP.prNow) ? 'print' : 'screen'); } catch(e){}
+    }
+    return r;
+  };
+}
+
+var origFitV100 = WP.fitCondensedText;
+if(typeof origFitV100 === 'function'){
+  WP.fitCondensedText = function(root){
+    var r = origFitV100.apply(this, arguments);
+    var tgt = root || getEl('a4');
+    if(tgt && (tgt.id === 'a4' || (tgt.classList && tgt.classList.contains('pr-page')))){
+      try { WP.applyV100PdfBackground(tgt, WP.S, tgt.classList.contains('pr-page') ? 'pdf' : 'screen'); } catch(e){}
+    }
+    return r;
+  };
+}
+
+var origClearV100 = WP.clearV92DarkMode;
+if(typeof origClearV100 === 'function'){
+  WP.clearV92DarkMode = function(root){
+    var elRoot = root || getEl('a4');
+    if(elRoot){
+      var bgs = elRoot.querySelectorAll(':scope > .v100-paper-svg-bg');
+      for(var i = 0; i < bgs.length; i++){
+        if(bgs[i] && bgs[i].parentNode) bgs[i].parentNode.removeChild(bgs[i]);
+      }
+      elRoot.classList.remove('v100-has-bg');
+      elRoot.style.removeProperty('--v100-page-bg');
+    }
+    return origClearV100.apply(this, arguments);
+  };
+}
+
+/* Direct window.print() / Cmd+P on Main Window */
+window.addEventListener('beforeprint', function(){
+  if(!WP.S) return;
+  var spec = WP.resolvePdfBgSpecV100(WP.S, 'print');
+  document.documentElement.classList.add('v100-print-bg-on');
+  document.documentElement.style.setProperty('--v100-page-bg', spec.bg);
+  var a4 = getEl('a4');
+  if(a4) WP.applyV100PdfBackground(a4, WP.S, 'print');
+});
+
+window.addEventListener('afterprint', function(){
+  document.documentElement.classList.remove('v100-print-bg-on');
+  document.documentElement.style.removeProperty('--v100-page-bg');
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+});
+
+/* ===== 6. Sidebar UI Wiring ===== */
+function injectV100UI(){
+  WP.ensureV100Defaults();
+
+  /* Clarify v91DarkScope label so user knows 'img-and-pdf' covers both Raw PDF & Print PDF */
+  var scopeSel = document.querySelector('#v91DarkImgBox select[data-v91="v91DarkScope"]');
+  if(scopeSel){
+    var optPdf = scopeSel.querySelector('option[value="img-and-pdf"]');
+    if(optPdf) optPdf.textContent = '画像出力＋全PDF（生PDF・印刷PDF）に適用';
+  }
+
+  if(!getEl('v100PdfBgRow')){
+    var tpl = getEl('v100TplPdfBgCtrl');
+    var host = getEl('v91DarkImgBox') || getEl('v69ExpCenter') || getEl('p-prn');
+    if(tpl && tpl.content && host){
+      var firstBox = host.querySelector('.ctitle');
+      if(host.id === 'v91DarkImgBox' && firstBox && firstBox.nextSibling){
+        host.insertBefore(tpl.content.cloneNode(true), firstBox.nextSibling);
+      } else {
+        host.appendChild(tpl.content.cloneNode(true));
+      }
+    }
+  }
+  syncV100UI();
+}
+
+function syncV100UI(){
+  if(!WP.S || !WP.S.p) return;
+  WP.ensureV100Defaults();
+  var chk = document.querySelector('input[data-v100p="v100PdfKeepBg"]');
+  if(chk) chk.checked = (WP.S.p.v100PdfKeepBg !== false);
+}
+
+var origSbV100 = WP.buildSidebar;
+if(typeof origSbV100 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV100Defaults(); var r = origSbV100.apply(this, arguments); injectV100UI(); return r; };
+}
+var origSyncV100 = WP.syncUI;
+if(typeof origSyncV100 === 'function'){
+  WP.syncUI = function(){ WP.ensureV100Defaults(); var r = origSyncV100.apply(this, arguments); injectV100UI(); return r; };
+}
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(el && el.dataset && el.dataset.v100p){
+    WP.ensureV100Defaults();
+    WP.S.p[el.dataset.v100p] = !!el.checked;
+    syncV100UI();
+    if(typeof WP.save === 'function') WP.save(true);
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV100Defaults();
+  injectV100UI();
+  setTimeout(function(){
+    injectV100UI();
+    var a4 = getEl('a4');
+    if(a4 && WP.S){
+      try { WP.applyV100PdfBackground(a4, WP.S, (WP.ppMode || WP.prNow) ? 'print' : 'screen'); } catch(e){}
+    }
+  }, 1020);
+});
+})();
+window.__wpDone = 'V100PdfBgColorFix';
+</script>

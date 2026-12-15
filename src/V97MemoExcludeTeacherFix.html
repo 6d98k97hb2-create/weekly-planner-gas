@@ -1,0 +1,312 @@
+<script>
+window.__wpStart = 'V97MemoExcludeTeacherFix';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+/* ===== Self-Contained Event Memo Fitter With Strict Teacher-Line Exclusion =====
+   Replaces WP.fitV96EventMemos so Screen, Image Export, Raw PDF, and Standalone
+   Print (which serializes WP.fitV96EventMemos.toString()) all share the exact logic. */
+WP.fitV96EventMemos = function(root, state){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+  var S = state || (window.WP && window.WP.S) || {};
+  var v = S.v || {};
+
+  var fillOn = (v.memoFillSpace !== false);
+  var keepBr = (v.memoKeepBreaks !== false);
+  var allowBareName = (v.tcNoLabel !== false && v.tcBare !== false);
+
+  var LABEL_PREFIX_RE = /^(?:[【\[（(]\s*(?:担当(?:教員|講師)?|講師|教員|先生|教官|教授|准教授|助教)\s*[】\]）)]\s*[:：／\/・\s　]*|(?:担当(?:教員|講師)?|講師|教員|先生|教官|教授|准教授|助教|Instructor|Teacher|Prof\.?)\s*[:：]\s*)/i;
+  var LABEL_SPACE_RE  = /^(?:担当(?:教員|講師)?|講師|教員|教官|教授|准教授|助教)\s+([^\s　].*)$/;
+  var HONORIFIC_END_RE = /(?:先生|講師|教授|准教授|助教|教官|氏|さん|様|T)$/i;
+  var HONORIFIC_LINE_RE = /^[一-龥々ヶヵぁ-んァ-ヶーA-Za-z\s　・]{1,14}(?:先生|講師|教授|准教授|助教|教官|氏|T)$/;
+  var BARE_NAME_PART_RE = /^[一-龥々ヶヵ]{1,4}[\s　]+[一-龥々ヶヵぁ-んァ-ヶー]{1,4}$/;
+  var NON_PERSON_RE = /(?:教室|講義|授業|演習|実験|実習|ゼミ|テスト|試験|課題|レポート|提出|締切|期限|持参|持ち物|教科書|参考書|資料|配布|予習|復習|休講|補講|変更|中止|延期|予定|連絡|確認|集合|解散|出発|到着|キャンパス|号館|棟|階|室|番線|ホーム|出口|改札|オンライン|オンデマンド|対面|Zoom|Teams|Meet|http|www|第|回|章|節|ページ|頁|問題|解答|解説|発表|準備|電卓|ノート|プリント|数学|物理|化学|生物|英語|国語|現代文|古文|漢文|日本史|世界史|地理|倫理|政経|情報|解析|代数|幾何|統計|力学|電磁気|有機|無機|経済|経営|法学|医学|看護|薬学|建築|工学|文学|教育|心理|体育|音楽|美術|総合|基礎|応用|入門|特論|概論|研究|面談|相談|会議|打合|受付|申込|予約|支払|運賃|徒歩|電車|バス|銀行|病院|歯医者|美容|食事|ランチ|ディナー|バイト|勤務|出勤|退勤|休み|祝日|振替|あり|なし|必須|任意|可能|不可|注意|重要)/i;
+  var SENTENCE_PARTICLE_RE = /[。、！？!?]|(?:に提出|へ提出|と面談|に連絡|に相談|から配布|の指示|の課題|の授業|の講義|のテスト|の試験)/;
+
+  function normName(str){
+    var s = String(str || '').trim();
+    if(!s) return '';
+    s = s.replace(LABEL_PREFIX_RE, '').trim();
+    s = s.replace(/^[（(【\[]|[）)】\]]$/g, '').trim();
+    s = s.replace(/[\s　]*[（(][^）)]*[）)]\s*$/, '').trim();
+    s = s.replace(/[\s　]+/g, '');
+    s = s.replace(HONORIFIC_END_RE, '');
+    return s;
+  }
+
+  function addTeacherCandidates(set, rawStr){
+    var src = String(rawStr || '').trim();
+    if(!src) return;
+    var parts = src.split(/[\/／,、\n]+/);
+    for(var i = 0; i < parts.length; i++){
+      var p = parts[i].trim();
+      if(!p) continue;
+      var full = normName(p);
+      if(full) set[full] = true;
+      /* Also register surname when space-separated (e.g. "川口 理志" -> "川口") */
+      var cleanSp = p.replace(LABEL_PREFIX_RE, '').replace(/^[（(【\[]|[）)】\]]$/g, '').trim();
+      var spParts = cleanSp.split(/[\s　]+/);
+      if(spParts.length >= 2){
+        var sur = normName(spParts[0]);
+        if(sur && sur.length >= 1) set['sur:' + sur] = true;
+      }
+    }
+  }
+
+  function isSingleTeacherToken(part, tcSet){
+    var t = String(part || '').trim();
+    if(!t) return true;
+    if(SENTENCE_PARTICLE_RE.test(t)) return false;
+
+    /* 1. Exact match against known teacher name (from ev.tc / DOM badge / extractor) */
+    var n = normName(t);
+    if(n && tcSet[n]) return true;
+    if(n && tcSet['sur:' + n] && HONORIFIC_END_RE.test(t.replace(/[\s　]+/g, ''))) return true;
+
+    /* 2. Explicit teacher label prefix ("講師：〇〇", "【担当】〇〇", "担当 〇〇") */
+    if(LABEL_PREFIX_RE.test(t)) return true;
+    var spM = t.match(LABEL_SPACE_RE);
+    if(spM && spM[1] && spM[1].length <= 16 && !SENTENCE_PARTICLE_RE.test(spM[1]) && !NON_PERSON_RE.test(spM[1])){
+      return true;
+    }
+
+    /* 3. Honorific-ended standalone teacher name ("高橋 健一先生", "川口教授", "佐藤T") */
+    if(t.length <= 16 && !/[0-9０-９:：()（）\[\]【】]/.test(t) && !NON_PERSON_RE.test(t) && HONORIFIC_LINE_RE.test(t)){
+      return true;
+    }
+
+    /* 4. Bare "Surname + Space + GivenName" standalone line ("川口　理志", "高橋 健一") */
+    if(allowBareName && !/[0-9０-９]/.test(t) && !NON_PERSON_RE.test(t) && BARE_NAME_PART_RE.test(t)){
+      return true;
+    }
+
+    return false;
+  }
+
+  function isTeacherLine(line, tcSet){
+    var trimmed = String(line || '').trim();
+    if(!trimmed) return false;
+    if(isSingleTeacherToken(trimmed, tcSet)) return true;
+
+    /* Multiple teachers on one line separated by / or ／ or 、 (e.g. "川口　理志 / 高橋 健一") */
+    if(/[\/／,、]/.test(trimmed) && !SENTENCE_PARTICLE_RE.test(trimmed)){
+      var strippedLbl = trimmed.replace(LABEL_PREFIX_RE, '').trim();
+      var segs = strippedLbl.split(/[\/／,、]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+      if(segs.length >= 2 && segs.length <= 5){
+        var allTc = true;
+        for(var i = 0; i < segs.length; i++){
+          if(!isSingleTeacherToken(segs[i], tcSet)){ allTc = false; break; }
+        }
+        if(allTc) return true;
+      }
+    }
+    return false;
+  }
+
+  function stripTeacherLinesFromText(rawText, ev, evEl){
+    var raw = String(rawText || '').trim();
+    if(!raw) return '';
+
+    var tcSet = {};
+    if(ev){
+      addTeacherCandidates(tcSet, ev.tc);
+      addTeacherCandidates(tcSet, ev.inst);
+      addTeacherCandidates(tcSet, ev.teacher);
+    }
+    if(evEl && evEl.querySelectorAll){
+      var domTcs = evEl.querySelectorAll('.ev-tc, .tc-tag, .ev-teacher-pill');
+      for(var ti = 0; ti < domTcs.length; ti++){
+        addTeacherCandidates(tcSet, domTcs[ti].textContent);
+      }
+    }
+
+    /* Try existing WP teacher/memo split helpers if available */
+    var helperNames = ['splitTeacher', 'extractTeacher', 'parseTeacher', 'extractTc', 'parseTc', 'splitMemo', 'parseMemo', 'parseMemoTc'];
+    if(window.WP){
+      for(var hi = 0; hi < helperNames.length; hi++){
+        var fn = window.WP[helperNames[hi]];
+        if(typeof fn !== 'function') continue;
+        try {
+          var res = fn(raw, (ev && ev.tc) || '');
+          if(res && typeof res === 'object'){
+            if(res.tc) addTeacherCandidates(tcSet, res.tc);
+            if(res.teacher) addTeacherCandidates(tcSet, res.teacher);
+            if(res.inst) addTeacherCandidates(tcSet, res.inst);
+            if(typeof res.memo === 'string') raw = res.memo;
+            else if(typeof res.rest === 'string') raw = res.rest;
+            break;
+          }
+        } catch(e){}
+      }
+    }
+
+    /* Line-by-line filter guarantees NO teacher line survives into memo */
+    var lines = raw.split(/\r?\n/);
+    var kept = [];
+    for(var li = 0; li < lines.length; li++){
+      var ln = lines[li];
+      if(!ln || !ln.trim()) continue;
+      if(isTeacherLine(ln, tcSet)) continue;
+      kept.push(ln.trim());
+    }
+    var out = kept.join('\n').trim();
+    if(out && !keepBr){
+      out = out.replace(/\r?\n+/g, ' / ').replace(/\s{2,}/g, ' ').trim();
+    }
+    return out;
+  }
+
+  function setMemoElementText(memoEl, text){
+    var leadIcon = null;
+    if(memoEl.firstElementChild && (memoEl.firstElementChild.tagName.toLowerCase() === 'svg' ||
+       (memoEl.firstElementChild.classList && (memoEl.firstElementChild.classList.contains('ui-ic') || memoEl.firstElementChild.classList.contains('ico-svg') || memoEl.firstElementChild.classList.contains('ico-txt'))))){
+      leadIcon = memoEl.firstElementChild.cloneNode(true);
+    }
+    memoEl.textContent = '';
+    if(leadIcon) memoEl.appendChild(leadIcon);
+    memoEl.appendChild(document.createTextNode(text));
+  }
+
+  /* If memo display itself is OFF, clean up and exit */
+  if(v.memo === false){
+    var oldEvs0 = elRoot.querySelectorAll('.v96-memo-fit');
+    for(var c0 = 0; c0 < oldEvs0.length; c0++){
+      oldEvs0[c0].classList.remove('v96-memo-fit', 'v96-memo-nowrap-br');
+    }
+    return;
+  }
+
+  var evMap = {};
+  if(Array.isArray(S.evs)){
+    for(var ei = 0; ei < S.evs.length; ei++){
+      if(S.evs[ei] && S.evs[ei].id) evMap[S.evs[ei].id] = S.evs[ei];
+    }
+  }
+
+  var evEls = elRoot.querySelectorAll('.dc .ev[data-eid], .dc .ev-blk[data-eid], .ttt .ev[data-eid]');
+  for(var i = 0; i < evEls.length; i++){
+    var evEl = evEls[i];
+    if(evEl.classList.contains('v77-hidden-timed')) continue;
+    var eid = evEl.dataset && evEl.dataset.eid;
+    var ev = eid ? evMap[eid] : null;
+    if(ev && ev.type === 'transit') continue;
+
+    var memoEl = evEl.querySelector('.ev-m');
+    var srcMemo = (ev && ev.memo) ? ev.memo : (memoEl ? (memoEl.textContent || '') : '');
+    var cleanMemo = stripTeacherLinesFromText(srcMemo, ev, evEl);
+
+    /* If only teacher lines existed in memo, NEVER show memo element regardless of free space */
+    if(!cleanMemo){
+      if(memoEl){
+        memoEl.textContent = '';
+        memoEl.classList.remove('v96-full', 'v96-clamped');
+        memoEl.classList.add('v96-hide-tight');
+        memoEl.style.display = 'none';
+      }
+      evEl.classList.remove('v96-memo-fit', 'v96-memo-nowrap-br');
+      continue;
+    }
+
+    /* Even when space-filling is OFF, keep teacher lines stripped from existing .ev-m */
+    if(!fillOn){
+      evEl.classList.remove('v96-memo-fit', 'v96-memo-nowrap-br');
+      if(memoEl){
+        memoEl.style.removeProperty('display');
+        memoEl.classList.remove('v96-clamped', 'v96-full', 'v96-hide-tight');
+        memoEl.style.removeProperty('--v96-memo-lines');
+        memoEl.style.removeProperty('max-height');
+        memoEl.style.removeProperty('-webkit-line-clamp');
+        if((memoEl.textContent || '').trim() !== cleanMemo){
+          setMemoElementText(memoEl, cleanMemo);
+        }
+      }
+      continue;
+    }
+
+    /* Space-filling mode ON: skip tiny cards (< 22px) so title/time layout stays intact */
+    var cardH = evEl.clientHeight || 0;
+    if(cardH > 0 && cardH < 22) continue;
+
+    if(!memoEl){
+      var bd = evEl.querySelector('.ev-bd') || evEl;
+      memoEl = document.createElement('div');
+      memoEl.className = 'ev-m';
+      bd.appendChild(memoEl);
+    }
+
+    memoEl.style.removeProperty('display');
+    if((memoEl.textContent || '').trim() !== cleanMemo){
+      setMemoElementText(memoEl, cleanMemo);
+    }
+
+    evEl.classList.add('v96-memo-fit');
+    evEl.classList.toggle('v96-memo-nowrap-br', !keepBr);
+
+    memoEl.classList.remove('v96-clamped', 'v96-hide-tight');
+    memoEl.classList.add('v96-full');
+    memoEl.style.removeProperty('--v96-memo-lines');
+    memoEl.style.removeProperty('max-height');
+    memoEl.style.removeProperty('-webkit-line-clamp');
+
+    if(cardH <= 0) continue;
+
+    var evCs = window.getComputedStyle ? window.getComputedStyle(evEl) : null;
+    var padBot = evCs ? (parseFloat(evCs.paddingBottom) || 0) : 2;
+    var memoCs = window.getComputedStyle ? window.getComputedStyle(memoEl) : null;
+    var fs = memoCs ? (parseFloat(memoCs.fontSize) || 8.5) : 8.5;
+    var lhRaw = memoCs ? parseFloat(memoCs.lineHeight) : NaN;
+    var lineH = (isFinite(lhRaw) && lhRaw > 4) ? lhRaw : (fs * 1.24);
+
+    var evRect = evEl.getBoundingClientRect();
+    var mRect  = memoEl.getBoundingClientRect();
+    var scaleY = (evEl.offsetHeight > 0 && evRect.height > 0) ? (evRect.height / evEl.offsetHeight) : 1;
+    var memoTopInCard = (scaleY > 0.05) ? ((mRect.top - evRect.top) / scaleY) : memoEl.offsetTop;
+
+    var extraAfterH = 0;
+    var sib = memoEl.nextElementSibling;
+    while(sib){
+      var scs = window.getComputedStyle ? window.getComputedStyle(sib) : null;
+      if(scs && scs.display !== 'none' && scs.position !== 'absolute'){
+        extraAfterH += (sib.offsetHeight || 0) + (parseFloat(scs.marginTop) || 0) + (parseFloat(scs.marginBottom) || 0);
+      }
+      sib = sib.nextElementSibling;
+    }
+
+    var availMemoH = cardH - memoTopInCard - padBot - extraAfterH - 1;
+    var naturalMemoH = memoEl.scrollHeight || 0;
+
+    if(availMemoH >= naturalMemoH - 1){
+      memoEl.classList.remove('v96-clamped', 'v96-hide-tight');
+      memoEl.classList.add('v96-full');
+    } else {
+      var fitLines = Math.floor((availMemoH + 1.5) / lineH);
+      if(fitLines <= 0 && availMemoH >= lineH * 0.72) fitLines = 1;
+
+      if(fitLines >= 1){
+        memoEl.classList.remove('v96-full', 'v96-hide-tight');
+        memoEl.classList.add('v96-clamped');
+        memoEl.style.setProperty('--v96-memo-lines', String(fitLines));
+        memoEl.style.setProperty('max-height', Math.ceil(fitLines * lineH + 1.5) + 'px', 'important');
+      } else {
+        memoEl.classList.remove('v96-full', 'v96-clamped');
+        memoEl.classList.add('v96-hide-tight');
+      }
+    }
+  }
+};
+
+document.addEventListener('DOMContentLoaded', function(){
+  setTimeout(function(){
+    var a4 = getEl('a4');
+    if(a4 && WP.S){
+      try { WP.fitV96EventMemos(a4, WP.S); } catch(e){}
+    }
+  }, 920);
+});
+})();
+window.__wpDone = 'V97MemoExcludeTeacherFix';
+</script>

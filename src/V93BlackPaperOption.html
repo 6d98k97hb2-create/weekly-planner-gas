@@ -1,0 +1,592 @@
+<style id="wp-v93-style">
+/* ===== v93 Paper Background Color & Black Paper Support ===== */
+#a4.v93-paper-custom,
+.pr-page.v93-paper-custom {
+  background-color: var(--v93-paper-bg) !important;
+  --s-bg: var(--v93-paper-bg);
+}
+
+/* Frame-Only Dark Mode (Dark Paper Margin + Light Calendar Grid Interior) */
+#a4.v93-paper-margin-dark,
+.pr-page.v93-paper-margin-dark {
+  background-color: var(--v93-paper-bg, #000000) !important;
+  color: #f8fafc !important;
+}
+:is(#a4.v93-paper-margin-dark, .pr-page.v93-paper-margin-dark) .s-ttl {
+  color: #f8fafc !important;
+}
+:is(#a4.v93-paper-margin-dark, .pr-page.v93-paper-margin-dark) .s-sub {
+  color: #cbd5e1 !important;
+}
+:is(#a4.v93-paper-margin-dark, .pr-page.v93-paper-margin-dark) .cg,
+:is(#a4.v93-paper-margin-dark, .pr-page.v93-paper-margin-dark) .mg,
+:is(#a4.v93-paper-margin-dark, .pr-page.v93-paper-margin-dark) .ttt {
+  color: #0f172a;
+}
+
+/* Crisp Subtle Grid / Dot Textures on Black Paper */
+#a4.v93-paper-dark .p-tex,
+.pr-page.v93-paper-dark .p-tex,
+#a4.v93-paper-margin-dark .p-tex,
+.pr-page.v93-paper-margin-dark .p-tex {
+  filter: none !important;
+  opacity: 1 !important;
+}
+#a4.v93-tex-black-grid .p-tex,
+.pr-page.v93-tex-black-grid .p-tex {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.09) 1px, transparent 1px) !important;
+  background-size: 18px 18px !important;
+}
+#a4.v93-tex-black-dot .p-tex,
+.pr-page.v93-tex-black-dot .p-tex {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1px) !important;
+  background-size: 14px 14px !important;
+}
+#a4.v93-tex-black-none .p-tex,
+.pr-page.v93-tex-black-none .p-tex {
+  background-image: none !important;
+}
+
+/* Sidebar Swatch Picker */
+.v93-paper-box {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.v93-sw-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.v93-sw-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 9.2px;
+  font-weight: 800;
+  color: #334155;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.v93-sw-btn:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+.v93-sw-btn.on {
+  border-color: var(--ac, #2563eb);
+  box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.28);
+  background: #eff6ff;
+  color: var(--ac, #2563eb);
+}
+.v93-sw-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  flex-shrink: 0;
+  display: inline-block;
+}
+.v93-custom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.v93-custom-row input[type="color"] {
+  width: 44px;
+  height: 24px;
+  padding: 1px;
+  border-radius: 5px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+}
+.v93-hex-lbl {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #475569;
+}
+</style>
+
+<template id="v93TplPaperBox">
+  <div id="v93PaperBox" class="v93-paper-box">
+    <div class="ctitle">
+      <span>紙の背景色（黒対応 / v93）</span>
+      <span id="v93CurHex" class="v93-hex-lbl">テーマ連動</span>
+    </div>
+    <div id="v93SwGrid" class="v93-sw-grid">
+      <button type="button" class="v93-sw-btn" data-v93-bg="auto"><span class="v93-sw-dot" style="background:linear-gradient(135deg,#ffffff 50%,#e2e8f0 50%);"></span><span>連動</span></button>
+      <button type="button" class="v93-sw-btn" data-v93-bg="#ffffff"><span class="v93-sw-dot" style="background:#ffffff;"></span><span>白</span></button>
+      <button type="button" class="v93-sw-btn" data-v93-bg="#fdfbf7"><span class="v93-sw-dot" style="background:#fdfbf7;"></span><span>生成</span></button>
+      <button type="button" class="v93-sw-btn" data-v93-bg="#f4ecd8"><span class="v93-sw-dot" style="background:#f4ecd8;"></span><span>クラフト</span></button>
+      <button type="button" class="v93-sw-btn" data-v93-bg="#f1f5f9"><span class="v93-sw-dot" style="background:#f1f5f9;"></span><span>薄灰</span></button>
+      <button type="button" class="v93-sw-btn" data-v93-bg="#0f172a"><span class="v93-sw-dot" style="background:#0f172a;"></span><span>濃紺黒</span></button>
+      <button type="button" class="v93-sw-btn" data-v93-bg="#18181b"><span class="v93-sw-dot" style="background:#18181b;"></span><span>炭黒</span></button>
+      <button type="button" class="v93-sw-btn" data-v93-bg="#000000"><span class="v93-sw-dot" style="background:#000000;"></span><span>黒</span></button>
+    </div>
+    <div class="v93-custom-row">
+      <label class="lbl" style="margin:0;">カスタム紙背景色</label>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <input type="color" id="v93PaperCol" value="#000000">
+        <button type="button" id="bV93PaperRst" class="btn btn-xs">連動に戻す</button>
+      </div>
+    </div>
+    <div id="v93DarkSubOpts" style="display:none;flex-direction:column;gap:4px;">
+      <label class="sw-r"><span>余白（紙地）のみ黒にしてカレンダー枠内は白のままにする</span><span class="sw"><input type="checkbox" data-v93-chk="v93PaperMarginOnly"><i></i></span></label>
+      <label class="sw-r"><span>印刷・PDF出力時は紙背景を白に戻す（インク節約）</span><span class="sw"><input type="checkbox" data-v93-chk="v93PaperPrintWhite"><i></i></span></label>
+    </div>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V93BlackPaperOption';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V93_DEFAULTS = {
+  v93PaperBg: 'auto',         /* 'auto' | '#000000' | '#18181b' | '#0f172a' | '#ffffff' | custom hex */
+  v93PaperMarginOnly: false,  /* true = dark outer paper only, false = full dark sheet */
+  v93PaperPrintWhite: false   /* true = force white paper when printing / saving PDF */
+};
+
+WP.ensureV93Defaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.d) WP.S.d = {};
+  var d = WP.S.d, def = WP.V93_DEFAULTS, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(d[ks[i]] === undefined) d[ks[i]] = def[ks[i]];
+  }
+};
+
+function parseHexRgb(hex){
+  var h = String(hex || '').replace('#', '').trim();
+  if(/^[0-9a-f]{3}$/i.test(h)) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  if(!/^[0-9a-f]{6}$/i.test(h)) return null;
+  var n = parseInt(h, 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function isDarkHex(hex){
+  var rgb = parseHexRgb(hex);
+  if(!rgb) return false;
+  var lum = (rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000;
+  return lum < 120;
+}
+
+function resolvePaperBgHex(state){
+  var S = state || WP.S || {};
+  var d = S.d || {};
+  var pBg = String(d.v93PaperBg || 'auto').trim();
+  if(pBg && pBg !== 'auto') return pBg;
+  var tex = String(d.tex || '');
+  if(tex === 'black' || tex === 'black-grid' || tex === 'black-dot') return '#000000';
+  return '';
+}
+
+function resolveBlackTexKind(state){
+  var tex = String((state && state.d && state.d.tex) || 'none');
+  if(tex === 'grid' || tex === 'black-grid') return 'grid';
+  if(tex === 'dot' || tex === 'black-dot') return 'dot';
+  return 'none';
+}
+
+/* ===== 1. Apply Paper Background Color & Black Paper Mode to Sheet Root ===== */
+WP.applyV93PaperBg = function(root, state, isPrint){
+  var elRoot = root || getEl('a4');
+  if(!elRoot) return;
+  WP.ensureV93Defaults();
+  var S = state || WP.S || {};
+  var d = S.d || {};
+  var p = S.p || {};
+
+  /* Clean prior v93 classes first */
+  elRoot.classList.remove(
+    'v93-paper-custom', 'v93-paper-dark', 'v93-paper-margin-dark',
+    'v93-tex-black-none', 'v93-tex-black-grid', 'v93-tex-black-dot'
+  );
+  elRoot.style.removeProperty('--v93-paper-bg');
+
+  /* If v91/v92 Dark Export Mode is already actively styling this root, defer to it */
+  if(elRoot.classList.contains('v92-dark') && elRoot.dataset && elRoot.dataset.v93OwnDark !== '1'){
+    return;
+  }
+  if(elRoot.dataset) delete elRoot.dataset.v93OwnDark;
+
+  var bgHex = resolvePaperBgHex(S);
+  if(!bgHex) return;
+
+  /* Optional Ink-Saving White Paper Override on Print / Print Preview */
+  if(isPrint && (d.v93PaperPrintWhite || p.wo)){
+    return;
+  }
+
+  elRoot.style.setProperty('--v93-paper-bg', bgHex);
+  elRoot.classList.add('v93-paper-custom');
+
+  if(!isDarkHex(bgHex)){
+    elRoot.style.setProperty('background-color', bgHex, 'important');
+    return;
+  }
+
+  /* Dark / Black Paper Selected */
+  var texKind = resolveBlackTexKind(S);
+  elRoot.classList.add('v93-tex-black-' + texKind);
+
+  /* Ensure .p-tex layer exists when grid/dot texture is chosen on black paper */
+  if(texKind !== 'none' && !elRoot.querySelector('.p-tex')){
+    var tDiv = document.createElement('div');
+    tDiv.className = 'p-tex';
+    elRoot.insertBefore(tDiv, elRoot.firstChild);
+  }
+
+  if(d.v93PaperMarginOnly){
+    elRoot.classList.add('v93-paper-margin-dark');
+    elRoot.style.setProperty('background-color', bgHex, 'important');
+    return;
+  }
+
+  /* Full Black Paper Mode: Reuse v92's High-Contrast CUD Dark Engine With Exact Chosen Black Color */
+  elRoot.classList.add('v93-paper-dark');
+  if(elRoot.dataset) elRoot.dataset.v93OwnDark = '1';
+
+  var mappedTheme = (bgHex.toLowerCase() === '#000000') ? 'oled'
+    : (bgHex.toLowerCase() === '#0f172a' ? 'slate'
+    : (bgHex.toLowerCase() === '#18181b' ? 'charcoal'
+    : (bgHex.toLowerCase() === '#0b1120' ? 'midnight' : 'custom')));
+
+  var paperState = Object.assign({}, S, {
+    p: Object.assign({}, p, {
+      v91DarkTheme: mappedTheme,
+      v91DarkScope: 'always',
+      v91DarkBgCol: bgHex,
+      v91DarkBdCol: (bgHex.toLowerCase() === '#000000') ? '#52525b' : '#52637a',
+      v91DarkHideToday: isPrint ? (p.prHideToday !== false) : false
+    })
+  });
+
+  if(typeof WP.applyV91DarkModeToRoot === 'function'){
+    try { WP.applyV91DarkModeToRoot(elRoot, paperState, true); } catch(e){}
+  } else {
+    elRoot.style.setProperty('background-color', bgHex, 'important');
+    elRoot.style.setProperty('color', '#f8fafc', 'important');
+  }
+  /* Guarantee exact chosen hex on root background */
+  elRoot.style.setProperty('--v92-bg', bgHex);
+  elRoot.style.setProperty('--v91-bg', bgHex);
+  elRoot.style.setProperty('background-color', bgHex, 'important');
+};
+
+/* ===== 2. Hook RenderSheet, FitCondensed (V69 Image/PDF Capture) & BuildPrintDocument ===== */
+var origRenderV93 = WP.renderSheet;
+if(typeof origRenderV93 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV93Defaults();
+    var r = origRenderV93.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4){
+      try { WP.applyV93PaperBg(a4, WP.S, !!(WP.ppMode || WP.prNow)); } catch(e){}
+    }
+    return r;
+  };
+}
+
+var origFitV93 = WP.fitCondensedText;
+if(typeof origFitV93 === 'function'){
+  WP.fitCondensedText = function(root){
+    var r = origFitV93.apply(this, arguments);
+    var tgt = root || getEl('a4');
+    if(tgt && (tgt.id === 'a4' || (tgt.classList && tgt.classList.contains('pr-page')))){
+      try { WP.applyV93PaperBg(tgt, WP.S, !!(WP.ppMode || WP.prNow)); } catch(e){}
+    }
+    return r;
+  };
+}
+
+/* Inject v93 CSS + Black Paper Backdrop Into SVG <foreignObject> Export (PNG/JPEG/Raw PDF) */
+(function patchSvgV93Paper(){
+  if(window.__v93SvgPatched) return;
+  window.__v93SvgPatched = true;
+
+  function buildV93SvgInject(){
+    var a4 = getEl('a4');
+    if(!a4 || !a4.classList.contains('v93-paper-custom')) return '';
+    var bgHex = resolvePaperBgHex(WP.S);
+    if(!bgHex) return '';
+    var st93 = getEl('wp-v93-style');
+    var css = (st93 ? st93.textContent : '') + '\n:root,body,#a4,.pr-page{--v93-paper-bg:' + bgHex + ';background-color:' + bgHex + '!important;}';
+    var safeCss = css.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    var rect = isDarkHex(bgHex) ? ('<rect width="100%" height="100%" fill="' + bgHex + '"/>') : '';
+    return '<style id="wp-v93-svg-paper" type="text/css">' + safeCss + '</style>' + rect;
+  }
+
+  function injectV93(svgStr){
+    if(typeof svgStr !== 'string' || svgStr.indexOf('<foreignObject') === -1) return svgStr;
+    if(svgStr.indexOf('wp-v93-svg-paper') !== -1) return svgStr;
+    var inj = buildV93SvgInject();
+    if(!inj) return svgStr;
+    var m = svgStr.match(/<svg\b[^>]*>/i);
+    if(m){
+      var idx = m.index + m[0].length;
+      return svgStr.slice(0, idx) + inj + svgStr.slice(idx);
+    }
+    return svgStr;
+  }
+
+  if(typeof window.Blob === 'function'){
+    var PrevBlob = window.Blob;
+    var V93Blob = function(parts, opts){
+      if(opts && opts.type && /svg\+xml/i.test(String(opts.type)) && Array.isArray(parts)){
+        try {
+          var np = [];
+          for(var i = 0; i < parts.length; i++){
+            var p = parts[i];
+            np.push((typeof p === 'string' && p.indexOf('<foreignObject') !== -1) ? injectV93(p) : p);
+          }
+          return new PrevBlob(np, opts);
+        } catch(e){}
+      }
+      return new PrevBlob(parts, opts);
+    };
+    V93Blob.prototype = PrevBlob.prototype;
+    try { Object.setPrototypeOf(V93Blob, PrevBlob); } catch(e){}
+    window.Blob = V93Blob;
+  }
+})();
+
+/* Standalone Print / Browser PDF Support */
+var origPrintV93 = WP.buildPrintDocument;
+if(typeof origPrintV93 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV93Defaults();
+    var out = origPrintV93.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var S = WP.S || {}, d = S.d || {}, p = S.p || {};
+    var bgHex = resolvePaperBgHex(S);
+    if(!bgHex || d.v93PaperPrintWhite || p.wo) return out;
+
+    var st93 = getEl('wp-v93-style');
+    var st91 = getEl('wp-v91-style');
+    var st92 = getEl('wp-v92-style');
+    var extraCss = (st93 ? st93.textContent : '');
+    var darkModeOn = isDarkHex(bgHex) && !d.v93PaperMarginOnly;
+    var marginDarkOn = isDarkHex(bgHex) && !!d.v93PaperMarginOnly;
+    var texKind = resolveBlackTexKind(S);
+
+    if(darkModeOn){
+      var pal = (typeof WP.getDarkPaletteV92 === 'function')
+        ? WP.getDarkPaletteV92(Object.assign({}, S, { p: Object.assign({}, p, { v91DarkTheme: (bgHex.toLowerCase() === '#000000' ? 'oled' : 'custom'), v91DarkBgCol: bgHex }) }))
+        : { bg: bgHex, surf: '#14171f', surf2: '#0b0d12', fg: '#f8fafc', sub: '#cbd5e1', mut: '#94a3b8', bdStrong: '#52525b', bdMain: '#383842', bdSub: '#25252c', acLine: '#60a5fa', satBg: 'rgba(56,189,248,0.10)', sunBg: 'rgba(251,113,133,0.11)', satHdr: '#0f1d33', sunHdr: '#29121e', satFg: '#7dd3fc', sunFg: '#fda4af', ttbEven: 'rgba(125,211,252,0.14)', ttbOdd: 'rgba(125,211,252,0.06)', ttbBd: 'rgba(147,197,253,0.40)' };
+      extraCss += '\n' + (st91 ? st91.textContent : '') + '\n' + (st92 ? st92.textContent : '');
+      extraCss += '\n.pr-page{' +
+        '--v93-paper-bg:' + bgHex + ';--v91-bg:' + bgHex + ';--v92-bg:' + bgHex + ';' +
+        '--v91-surf:' + pal.surf + ';--v92-surf:' + pal.surf + ';--v91-surf2:' + pal.surf2 + ';--v92-surf2:' + pal.surf2 + ';' +
+        '--v91-fg:' + pal.fg + ';--v92-fg:' + pal.fg + ';--v92-sub:' + pal.sub + ';--v91-mut:' + pal.sub + ';--v92-mut:' + pal.mut + ';' +
+        '--v91-bd:' + pal.bdStrong + ';--v92-bd-strong:' + pal.bdStrong + ';--v92-bd-main:' + pal.bdMain + ';--v92-bd-sub:' + pal.bdSub + ';' +
+        '--v92-ttb-even:' + pal.ttbEven + ';--v92-ttb-odd:' + pal.ttbOdd + ';--v92-ttb-bd:' + pal.ttbBd + ';' +
+        'background-color:' + bgHex + '!important;color:' + pal.fg + '!important;' +
+      '}';
+    } else {
+      extraCss += '\n.pr-page{--v93-paper-bg:' + bgHex + ';background-color:' + bgHex + '!important;}';
+    }
+
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var clsList = ['v93-paper-custom'];
+    if(darkModeOn) clsList.push('v93-paper-dark', 'v91-dark', 'v92-dark', 'v93-tex-black-' + texKind);
+    else if(marginDarkOn) clsList.push('v93-paper-margin-dark', 'v93-tex-black-' + texKind);
+
+    var pJs = openTag + '(function(){' +
+      'var cls=' + JSON.stringify(clsList) + ';' +
+      'var dark=' + (darkModeOn ? 'true' : 'false') + ';' +
+      'window.addEventListener("load",function(){' +
+        'var ps=document.querySelectorAll(".pr-page");' +
+        'for(var i=0;i<ps.length;i++){' +
+          'for(var c=0;c<cls.length;c++) ps[i].classList.add(cls[c]);' +
+          'if(dark){' +
+            'var ts=ps[i].querySelectorAll(".ttb");' +
+            'for(var t=0;t<ts.length;t++) ts[t].classList.add(t%2===0?"v92-ttb-even":"v92-ttb-odd");' +
+          '}' +
+        '}' +
+      '});' +
+    '})();' + closeTag;
+
+    out.doc = out.doc.replace('</head>', '<style id="wp-v93-print">' + extraCss + '</style></head>');
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* ===== 3. Sidebar UI Injection (Inside #p-look Theme & Paper Background Section) ===== */
+function injectV93UI(){
+  WP.ensureV93Defaults();
+
+  /* 3A. Add Black Options to Existing Paper Texture Dropdown (select[data-b="d.tex"]) */
+  var texSel = document.querySelector('#p-look select[data-b="d.tex"]');
+  if(texSel && !texSel.querySelector('option[value="black"]')){
+    var extras = [
+      ['black',      '黒・無地（ブラックペーパー）'],
+      ['black-grid', '黒・方眼（ブラック方眼）'],
+      ['black-dot',  '黒・ドット（ブラックドット）']
+    ];
+    for(var i = 0; i < extras.length; i++){
+      var op = document.createElement('option');
+      op.value = extras[i][0];
+      op.textContent = extras[i][1];
+      texSel.appendChild(op);
+    }
+    if(WP.S && WP.S.d && WP.S.d.tex) texSel.value = WP.S.d.tex;
+  }
+
+  /* 3B. Inject Paper Background Swatch Picker Right Below d.tex (or inside #thGrid section) */
+  if(!getEl('v93PaperBox')){
+    var tpl = getEl('v93TplPaperBox');
+    var anchorSec = (texSel && texSel.closest('.sec-in')) || (getEl('thGrid') && getEl('thGrid').closest('.sec-in'));
+    if(tpl && tpl.content && anchorSec){
+      var texWrap = texSel ? texSel.parentElement : null;
+      if(texWrap && texWrap.parentNode === anchorSec && texWrap.nextSibling){
+        anchorSec.insertBefore(tpl.content.cloneNode(true), texWrap.nextSibling);
+      } else {
+        anchorSec.appendChild(tpl.content.cloneNode(true));
+      }
+    }
+  }
+  syncV93UI();
+}
+
+function syncV93UI(){
+  if(!WP.S || !WP.S.d) return;
+  WP.ensureV93Defaults();
+  var d = WP.S.d;
+  var cur = String(d.v93PaperBg || 'auto');
+  var effHex = resolvePaperBgHex(WP.S);
+
+  var btns = document.querySelectorAll('#v93SwGrid [data-v93-bg]');
+  for(var i = 0; i < btns.length; i++){
+    var v = btns[i].dataset.v93Bg;
+    btns[i].classList.toggle('on', v.toLowerCase() === cur.toLowerCase());
+  }
+
+  var hexLbl = getEl('v93CurHex');
+  if(hexLbl){
+    var nameMap = {
+      'auto': 'テーマ連動', '#ffffff': '純白', '#fdfbf7': 'クリーム', '#f4ecd8': 'クラフト',
+      '#f1f5f9': '薄グレー', '#0f172a': '濃紺黒', '#18181b': '炭黒', '#000000': '黒 (#000000)'
+    };
+    hexLbl.textContent = nameMap[cur.toLowerCase()] || cur.toUpperCase();
+  }
+
+  var colInp = getEl('v93PaperCol');
+  if(colInp && /^#[0-9a-f]{6}$/i.test(effHex || cur)){
+    colInp.value = /^#[0-9a-f]{6}$/i.test(cur) ? cur : effHex;
+  }
+
+  var chks = document.querySelectorAll('#v93PaperBox [data-v93-chk]');
+  for(var k = 0; k < chks.length; k++){
+    chks[k].checked = !!d[chks[k].dataset.v93Chk];
+  }
+
+  var darkSub = getEl('v93DarkSubOpts');
+  if(darkSub){
+    darkSub.style.display = (effHex && isDarkHex(effHex)) ? 'flex' : 'none';
+  }
+}
+
+function setV93PaperColor(val){
+  WP.ensureV93Defaults();
+  WP.S.d.v93PaperBg = val || 'auto';
+  /* If leaving black paper while texture was black-*, normalize texture back to matching light texture */
+  if(val === 'auto' || !isDarkHex(val)){
+    if(WP.S.d.tex === 'black') WP.S.d.tex = 'none';
+    else if(WP.S.d.tex === 'black-grid') WP.S.d.tex = 'grid';
+    else if(WP.S.d.tex === 'black-dot') WP.S.d.tex = 'dot';
+    var texSel = document.querySelector('#p-look select[data-b="d.tex"]');
+    if(texSel) texSel.value = WP.S.d.tex;
+  }
+  syncV93UI();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+var origSbV93 = WP.buildSidebar;
+if(typeof origSbV93 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV93Defaults(); var r = origSbV93.apply(this, arguments); injectV93UI(); return r; };
+}
+var origSyncV93 = WP.syncUI;
+if(typeof origSyncV93 === 'function'){
+  WP.syncUI = function(){ WP.ensureV93Defaults(); var r = origSyncV93.apply(this, arguments); injectV93UI(); return r; };
+}
+
+/* Delegated Listeners */
+document.addEventListener('click', function(e){
+  var swBtn = e.target && e.target.closest ? e.target.closest('#v93SwGrid [data-v93-bg]') : null;
+  if(swBtn){
+    setV93PaperColor(swBtn.dataset.v93Bg);
+    return;
+  }
+  if(e.target && e.target.id === 'bV93PaperRst'){
+    setV93PaperColor('auto');
+  }
+});
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(el && el.id === 'v93PaperCol'){
+    setV93PaperColor(el.value);
+  }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el) return;
+  if(el.dataset && el.dataset.v93Chk){
+    WP.ensureV93Defaults();
+    WP.S.d[el.dataset.v93Chk] = !!el.checked;
+    syncV93UI();
+    if(typeof WP.save === 'function') WP.save(true);
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    return;
+  }
+  if(el.dataset && el.dataset.b === 'd.tex'){
+    WP.ensureV93Defaults();
+    var tv = el.value;
+    if(tv === 'black' || tv === 'black-grid' || tv === 'black-dot'){
+      if(!isDarkHex(WP.S.d.v93PaperBg)) WP.S.d.v93PaperBg = '#000000';
+      setTimeout(function(){
+        syncV93UI();
+        if(typeof WP.save === 'function') WP.save(true);
+        if(typeof WP.renderSheet === 'function') WP.renderSheet();
+      }, 20);
+    } else {
+      setTimeout(syncV93UI, 20);
+    }
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV93Defaults();
+  injectV93UI();
+  setTimeout(function(){
+    injectV93UI();
+    if(resolvePaperBgHex(WP.S) && typeof WP.renderSheet === 'function'){
+      WP.renderSheet();
+    }
+  }, 780);
+});
+})();
+window.__wpDone = 'V93BlackPaperOption';
+</script>

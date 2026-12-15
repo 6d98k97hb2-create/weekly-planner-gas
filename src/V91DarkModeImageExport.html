@@ -1,0 +1,925 @@
+<style id="wp-v91-style">
+/* ===== v91 Dark Mode Sheet Theme (Active Only When .v91-dark Is Set) ===== */
+#a4.v91-dark,
+.pr-page.v91-dark {
+  background: var(--v91-bg, #0f172a) !important;
+  background-color: var(--v91-bg, #0f172a) !important;
+  color: var(--v91-fg, #f1f5f9) !important;
+  --s-bg: var(--v91-bg, #0f172a);
+  --s-gr: var(--v91-bd, #334155);
+}
+
+/* Softly invert paper texture overlay if present so dot/grid paper looks sleek on dark */
+#a4.v91-dark > .tex,
+.pr-page.v91-dark > .tex,
+#a4.v91-dark .paper-tex,
+.pr-page.v91-dark .paper-tex {
+  filter: invert(1) !important;
+  opacity: 0.14 !important;
+}
+
+/* Sheet Header & Footer */
+:is(#a4.v91-dark, .pr-page.v91-dark) .s-hd {
+  border-bottom-color: var(--v91-ac, #60a5fa) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .s-ttl {
+  color: var(--v91-fg, #f1f5f9) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .s-sub {
+  color: var(--v91-mut, #94a3b8) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .s-cd {
+  background: rgba(239, 68, 68, 0.18) !important;
+  color: #fca5a5 !important;
+  border-color: rgba(248, 113, 113, 0.42) !important;
+}
+
+/* Calendar Grid Frame, Headers, Corner Cells & Axis */
+:is(#a4.v91-dark, .pr-page.v91-dark) .cg {
+  border-color: var(--v91-bd, #334155) !important;
+  background: var(--v91-bg, #0f172a) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .gr {
+  border-color: var(--v91-bd, #334155) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .cc,
+:is(#a4.v91-dark, .pr-page.v91-dark) .v79-ad-cc {
+  background: var(--v91-surf2, #162033) !important;
+  color: var(--v91-mut, #94a3b8) !important;
+  border-color: var(--v91-bd, #334155) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh {
+  background: var(--v91-surf, #1e293b) !important;
+  color: var(--v91-fg, #f1f5f9) !important;
+  border-color: var(--v91-bd, #334155) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh-dow {
+  color: var(--v91-mut, #94a3b8) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh-num {
+  color: var(--v91-fg, #f1f5f9) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh.sat,
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh.sat .dh-dow,
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh.sat .dh-num {
+  color: var(--v91-sat-fg, #60a5fa) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh.sat {
+  background: var(--v91-sat-hdr, #17253d) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh.sun,
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh.hol,
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh.sun .dh-dow,
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh.sun .dh-num,
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh.hol .dh-dow,
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh.hol .dh-num,
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh-hol {
+  color: var(--v91-sun-fg, #fb7185) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh.sun,
+:is(#a4.v91-dark, .pr-page.v91-dark) .dh.hol {
+  background: var(--v91-sun-hdr, #2a1826) !important;
+}
+
+/* All-Day, Multi-Day & Out-of-Range Lanes */
+:is(#a4.v91-dark, .pr-page.v91-dark) .lc,
+:is(#a4.v91-dark, .pr-page.v91-dark) .gr.v79-ad-row,
+:is(#a4.v91-dark, .pr-page.v91-dark) .v58-gen-oor-row {
+  background: var(--v91-bg, #0f172a) !important;
+  border-color: var(--v91-bd, #334155) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .v79-ad-bg {
+  border-color: var(--v91-bd, #334155) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .v79-ad-bg.sat {
+  background: var(--v91-sat-bg, rgba(56, 189, 248, 0.08)) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .v79-ad-bg.sun,
+:is(#a4.v91-dark, .pr-page.v91-dark) .v79-ad-bg.hol {
+  background: var(--v91-sun-bg, rgba(251, 113, 133, 0.09)) !important;
+}
+
+/* Time Axis & Day Columns */
+:is(#a4.v91-dark, .pr-page.v91-dark) .ax,
+:is(#a4.v91-dark, .pr-page.v91-dark) .hyb-lane {
+  background: var(--v91-surf2, #162033) !important;
+  border-color: var(--v91-bd, #334155) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .ax-t {
+  color: var(--v91-mut, #94a3b8) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .dc {
+  background: var(--v91-bg, #0f172a) !important;
+  border-color: var(--v91-bd, #334155) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .dc.sat {
+  background: var(--v91-sat-bg, rgba(56, 189, 248, 0.08)) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .dc.sun,
+:is(#a4.v91-dark, .pr-page.v91-dark) .dc.hol {
+  background: var(--v91-sun-bg, rgba(251, 113, 133, 0.09)) !important;
+}
+
+/* Hybrid Period Overlay & Period Lane Blocks */
+:is(#a4.v91-dark, .pr-page.v91-dark) .ttb span {
+  background: rgba(15, 23, 42, 0.84) !important;
+  color: #93c5fd !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .pl-blk {
+  background: var(--v91-surf, #1e293b) !important;
+  color: var(--v91-fg, #f1f5f9) !important;
+  border-color: var(--v91-bd, #334155) !important;
+}
+
+/* Month View (.mg / .mc) & Timetable Grid (.ttt) */
+:is(#a4.v91-dark, .pr-page.v91-dark) .mg {
+  background: var(--v91-bg, #0f172a) !important;
+  border-color: var(--v91-bd, #334155) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .mc {
+  background: var(--v91-bg, #0f172a) !important;
+  color: var(--v91-fg, #f1f5f9) !important;
+  border-color: var(--v91-bd, #334155) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .mc.om {
+  background: var(--v91-surf2, #162033) !important;
+  color: var(--v91-mut, #64748b) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .mc.sat {
+  background: var(--v91-sat-bg, rgba(56, 189, 248, 0.08)) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .mc.sun,
+:is(#a4.v91-dark, .pr-page.v91-dark) .mc.hol {
+  background: var(--v91-sun-bg, rgba(251, 113, 133, 0.09)) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .ttt,
+:is(#a4.v91-dark, .pr-page.v91-dark) .ttt th,
+:is(#a4.v91-dark, .pr-page.v91-dark) .ttt td {
+  border-color: var(--v91-bd, #334155) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .ttt th {
+  background: var(--v91-surf, #1e293b) !important;
+  color: var(--v91-fg, #f1f5f9) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .ttt td {
+  background: var(--v91-bg, #0f172a) !important;
+  color: var(--v91-fg, #f1f5f9) !important;
+}
+
+/* Event Card Inner Text & Teacher Pills Under Dark Adaptation */
+:is(#a4.v91-dark, .pr-page.v91-dark) .ev.v91-ev-dark .ev-t,
+:is(#a4.v91-dark, .pr-page.v91-dark) .lch.v91-ev-dark,
+:is(#a4.v91-dark, .pr-page.v91-dark) .mce.v91-ev-dark {
+  color: #f8fafc !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .ev.v91-ev-dark .ev-tm,
+:is(#a4.v91-dark, .pr-page.v91-dark) .ev.v91-ev-dark .ev-l,
+:is(#a4.v91-dark, .pr-page.v91-dark) .ev.v91-ev-dark .ev-tc,
+:is(#a4.v91-dark, .pr-page.v91-dark) .ev.v91-ev-dark .ev-m,
+:is(#a4.v91-dark, .pr-page.v91-dark) .ev.v91-ev-dark .ev-bd {
+  color: #e2e8f0 !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .ev.v91-ev-dark .v79-chip-days,
+:is(#a4.v91-dark, .pr-page.v91-dark) .lch.v91-ev-dark .v79-chip-days,
+:is(#a4.v91-dark, .pr-page.v91-dark) .mce.v91-ev-dark .v79-chip-days {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #f8fafc !important;
+}
+
+/* Footer, Memos, ToDos, Day-View Side & Mini Calendar */
+:is(#a4.v91-dark, .pr-page.v91-dark) .ft,
+:is(#a4.v91-dark, .pr-page.v91-dark) .f-memo,
+:is(#a4.v91-dark, .pr-page.v91-dark) .f-todo,
+:is(#a4.v91-dark, .pr-page.v91-dark) .db,
+:is(#a4.v91-dark, .pr-page.v91-dark) .mcal,
+:is(#a4.v91-dark, .pr-page.v91-dark) .hleg {
+  background: var(--v91-surf, #1e293b) !important;
+  color: var(--v91-fg, #f1f5f9) !important;
+  border-color: var(--v91-bd, #334155) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .f-memo textarea,
+:is(#a4.v91-dark, .pr-page.v91-dark) .f-todo input,
+:is(#a4.v91-dark, .pr-page.v91-dark) .ds textarea,
+:is(#a4.v91-dark, .pr-page.v91-dark) .db h4 {
+  background: transparent !important;
+  color: var(--v91-fg, #f1f5f9) !important;
+  border-color: var(--v91-bd, #334155) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .v91-dark-txt {
+  color: var(--v91-fg, #f1f5f9) !important;
+}
+:is(#a4.v91-dark, .pr-page.v91-dark) .v91-dark-mut {
+  color: var(--v91-mut, #94a3b8) !important;
+}
+
+/* Sidebar Control Styling */
+.v91-dark-box {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.v91-prev-btn.is-on {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+.v91-hint {
+  font-size: 9px;
+  color: #64748b;
+  line-height: 1.35;
+}
+</style>
+
+<template id="v91TplDarkExportBox">
+  <div id="v91DarkImgBox" class="v91-dark-box">
+    <div class="ctitle">
+      <span>画像出力 ダークモード設定（v91）</span>
+      <button type="button" id="bV91DarkPrev" class="btn btn-xs v91-prev-btn" title="シート上でダーク出力の見た目を一時プレビュー">ダーク確認</button>
+    </div>
+    <div class="g2">
+      <div>
+        <label class="lbl">ダークテーマ</label>
+        <select class="sel" data-v91="v91DarkTheme">
+          <option value="off">オフ（通常・ライト）</option>
+          <option value="slate">スレート（濃紺 #0f172a・推奨）</option>
+          <option value="oled">ピュアブラック（#000000・壁紙向け）</option>
+          <option value="charcoal">チャコール（暗グレー #18181b）</option>
+          <option value="midnight">ミッドナイト（深青 #0b1120）</option>
+          <option value="custom">カスタム（背景・罫線色指定）</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">適用範囲</label>
+        <select class="sel" data-v91="v91DarkScope">
+          <option value="img-only">画像出力時のみ（画面・印刷はライト）</option>
+          <option value="img-and-pdf">画像出力＋生PDF出力に適用</option>
+          <option value="always">画面表示も含めて常時ダーク</option>
+        </select>
+      </div>
+    </div>
+    <div id="v91CustomCols" class="g2" style="display:none;">
+      <div><label class="lbl">ダーク背景色</label><input type="color" data-v91="v91DarkBgCol"></div>
+      <div><label class="lbl">ダーク罫線色</label><input type="color" data-v91="v91DarkBdCol"></div>
+    </div>
+    <div id="v91SubOpts" style="display:flex;flex-direction:column;gap:4px;">
+      <div>
+        <label class="lbl">予定ブロックのダーク配色適応</label>
+        <select class="sel" data-v91="v91DarkCardMode">
+          <option value="auto-tint">自動ダーク適応（淡色→濃色・白文字・推奨）</option>
+          <option value="solid-vivid">カレンダー色を強調した濃色カード</option>
+          <option value="keep">予定ブロックの配色は元のまま維持</option>
+        </select>
+      </div>
+      <label class="sw-r"><span>移動ブロックもダーク背景・白系文字に適応</span><span class="sw"><input type="checkbox" data-v91="v91DarkTransit"><i></i></span></label>
+      <label class="sw-r"><span>ダーク画像出力時は今日の日付囲みを自動でオフ</span><span class="sw"><input type="checkbox" data-v91="v91DarkHideToday"><i></i></span></label>
+      <div class="v91-hint">「画像出力時のみ」を選ぶと、普段の編集画面や紙印刷はライトのまま、画像出力だけダークモードで書き出せます。</div>
+    </div>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V91DarkModeImageExport';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V91_DEFAULTS = {
+  v91DarkTheme: 'off',         /* off | slate | oled | charcoal | midnight | custom */
+  v91DarkScope: 'img-only',    /* img-only | img-and-pdf | always */
+  v91DarkCardMode: 'auto-tint',/* auto-tint | solid-vivid | keep */
+  v91DarkTransit: true,
+  v91DarkHideToday: true,
+  v91DarkBgCol: '#0f172a',
+  v91DarkBdCol: '#334155'
+};
+
+WP.ensureV91Defaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.p) WP.S.p = {};
+  var p = WP.S.p, def = WP.V91_DEFAULTS, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(p[ks[i]] === undefined) p[ks[i]] = def[ks[i]];
+  }
+};
+
+/* Runtime Flags */
+var livePreviewDark = false;
+var exportDarkActive = false;
+var exportEndTimer = null;
+var exportSafetyTimer = null;
+
+/* ===== 1. Color & Palette Helpers ===== */
+function parseRgbStr(str){
+  var s = String(str || '').trim();
+  if(!s || s === 'transparent' || s === 'none') return null;
+  var m = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if(m){
+    return { r: parseFloat(m[1]), g: parseFloat(m[2]), b: parseFloat(m[3]), a: (m[4] !== undefined ? parseFloat(m[4]) : 1) };
+  }
+  var h = s.match(/#([0-9a-f]{3}|[0-9a-f]{6})\b/i);
+  if(h){
+    var hex = h[1];
+    if(hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+    var n = parseInt(hex, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
+  }
+  return null;
+}
+
+function rgbToHex(r, g, b){
+  var cl = function(x){ var v = Math.max(0, Math.min(255, Math.round(x))); return (v < 16 ? '0' : '') + v.toString(16); };
+  return '#' + cl(r) + cl(g) + cl(b);
+}
+
+function mixRgb(c1, c2, ratio1){
+  var t = Math.max(0, Math.min(1, ratio1));
+  return {
+    r: Math.round(c1.r * t + c2.r * (1 - t)),
+    g: Math.round(c1.g * t + c2.g * (1 - t)),
+    b: Math.round(c1.b * t + c2.b * (1 - t))
+  };
+}
+
+function effLumOnWhite(rgba){
+  if(!rgba) return 255;
+  var a = Math.max(0, Math.min(1, isFinite(rgba.a) ? rgba.a : 1));
+  if(a <= 0.02) return 255;
+  var r = rgba.r * a + 255 * (1 - a);
+  var g = rgba.g * a + 255 * (1 - a);
+  var b = rgba.b * a + 255 * (1 - a);
+  return (r * 299 + g * 587 + b * 114) / 1000;
+}
+
+var DARK_PALETTES = {
+  slate: {
+    bg: '#0f172a', surf: '#1e293b', surf2: '#162033', fg: '#f1f5f9', mut: '#94a3b8',
+    bd: '#334155', bdSoft: '#243247', satBg: 'rgba(56,189,248,0.08)', sunBg: 'rgba(251,113,133,0.09)',
+    satHdr: '#17253d', sunHdr: '#2a1826', satFg: '#60a5fa', sunFg: '#fb7185'
+  },
+  oled: {
+    bg: '#000000', surf: '#12141a', surf2: '#090b0f', fg: '#f8fafc', mut: '#94a3b8',
+    bd: '#27272a', bdSoft: '#1a1a1e', satBg: 'rgba(56,189,248,0.09)', sunBg: 'rgba(251,113,133,0.10)',
+    satHdr: '#0e192b', sunHdr: '#211019', satFg: '#60a5fa', sunFg: '#fb7185'
+  },
+  charcoal: {
+    bg: '#18181b', surf: '#27272a', surf2: '#202024', fg: '#f4f4f5', mut: '#a1a1aa',
+    bd: '#3f3f46', bdSoft: '#2e2e33', satBg: 'rgba(96,165,250,0.08)', sunBg: 'rgba(248,113,113,0.09)',
+    satHdr: '#1f2633', sunHdr: '#2c1e22', satFg: '#93c5fd', sunFg: '#fca5a5'
+  },
+  midnight: {
+    bg: '#0b1120', surf: '#152036', surf2: '#10192b', fg: '#e2e8f0', mut: '#94a3b8',
+    bd: '#263554', bdSoft: '#1b2740', satBg: 'rgba(56,189,248,0.09)', sunBg: 'rgba(251,113,133,0.09)',
+    satHdr: '#12223d', sunHdr: '#261626', satFg: '#38bdf8', sunFg: '#fb7185'
+  }
+};
+
+WP.getDarkPaletteV91 = function(state){
+  var S = state || WP.S || {};
+  var p = S.p || {};
+  var theme = p.v91DarkTheme || 'off';
+  if(theme === 'off' && livePreviewDark) theme = 'slate';
+  if(DARK_PALETTES[theme]) return DARK_PALETTES[theme];
+  if(theme === 'custom'){
+    var bgHex = p.v91DarkBgCol || '#0f172a';
+    var bdHex = p.v91DarkBdCol || '#334155';
+    var bgRgb = parseRgbStr(bgHex) || { r: 15, g: 23, b: 42 };
+    var white = { r: 255, g: 255, b: 255 };
+    var surfRgb  = mixRgb(white, bgRgb, 0.08);
+    var surf2Rgb = mixRgb(white, bgRgb, 0.04);
+    var bdRgb = parseRgbStr(bdHex) || { r: 51, g: 65, b: 85 };
+    var bdSoftRgb = mixRgb(bdRgb, bgRgb, 0.55);
+    return {
+      bg: bgHex,
+      surf: rgbToHex(surfRgb.r, surfRgb.g, surfRgb.b),
+      surf2: rgbToHex(surf2Rgb.r, surf2Rgb.g, surf2Rgb.b),
+      fg: '#f1f5f9', mut: '#94a3b8',
+      bd: bdHex, bdSoft: rgbToHex(bdSoftRgb.r, bdSoftRgb.g, bdSoftRgb.b),
+      satBg: 'rgba(56,189,248,0.08)', sunBg: 'rgba(251,113,133,0.09)',
+      satHdr: rgbToHex(Math.min(255, bgRgb.r + 12), Math.min(255, bgRgb.g + 22), Math.min(255, bgRgb.b + 38)),
+      sunHdr: rgbToHex(Math.min(255, bgRgb.r + 32), Math.min(255, bgRgb.g + 10), Math.min(255, bgRgb.b + 16)),
+      satFg: '#60a5fa', sunFg: '#fb7185'
+    };
+  }
+  return null;
+};
+
+function isDarkEffectivelyOn(state){
+  var S = state || WP.S || {};
+  var p = S.p || {};
+  if(exportDarkActive) return true;
+  if(livePreviewDark) return true;
+  return (p.v91DarkTheme && p.v91DarkTheme !== 'off' && p.v91DarkScope === 'always');
+}
+
+function buildPaletteVarCss(pal){
+  return '--v91-bg:' + pal.bg + ';--v91-surf:' + pal.surf + ';--v91-surf2:' + pal.surf2 +
+    ';--v91-fg:' + pal.fg + ';--v91-mut:' + pal.mut + ';--v91-bd:' + pal.bd + ';--v91-bd-soft:' + pal.bdSoft +
+    ';--v91-sat-bg:' + pal.satBg + ';--v91-sun-bg:' + pal.sunBg +
+    ';--v91-sat-hdr:' + pal.satHdr + ';--v91-sun-hdr:' + pal.sunHdr +
+    ';--v91-sat-fg:' + pal.satFg + ';--v91-sun-fg:' + pal.sunFg + ';';
+}
+
+/* ===== 2. Apply Dark Mode Styling Directly to Sheet Root (#a4 / Offscreen .pr-page) ===== */
+WP.applyV91DarkModeToRoot = function(root, state, forceEnable){
+  var elRoot = root || getEl('a4');
+  if(!elRoot) return;
+  var S = state || WP.S || {};
+  var p = S.p || {};
+  var enable = (typeof forceEnable === 'boolean') ? forceEnable : isDarkEffectivelyOn(S);
+
+  if(!enable){
+    elRoot.classList.remove('v91-dark');
+    if(elRoot.dataset && elRoot.dataset.v91Applied === '1'){
+      delete elRoot.dataset.v91Applied;
+      elRoot.style.removeProperty('--v91-bg');
+      elRoot.style.removeProperty('--v91-surf');
+      elRoot.style.removeProperty('--v91-surf2');
+      elRoot.style.removeProperty('--v91-fg');
+      elRoot.style.removeProperty('--v91-mut');
+      elRoot.style.removeProperty('--v91-bd');
+      elRoot.style.removeProperty('--v91-bd-soft');
+      elRoot.style.removeProperty('background-color');
+      elRoot.style.removeProperty('color');
+    }
+    return;
+  }
+
+  var pal = WP.getDarkPaletteV91(S);
+  if(!pal) return;
+
+  elRoot.classList.add('v91-dark');
+  if(elRoot.dataset) elRoot.dataset.v91Applied = '1';
+
+  /* Set CSS Variables & Concrete Root Background (Works in Canvas / SVG / html2canvas) */
+  elRoot.style.setProperty('--v91-bg', pal.bg);
+  elRoot.style.setProperty('--v91-surf', pal.surf);
+  elRoot.style.setProperty('--v91-surf2', pal.surf2);
+  elRoot.style.setProperty('--v91-fg', pal.fg);
+  elRoot.style.setProperty('--v91-mut', pal.mut);
+  elRoot.style.setProperty('--v91-bd', pal.bd);
+  elRoot.style.setProperty('--v91-bd-soft', pal.bdSoft);
+  elRoot.style.setProperty('--v91-sat-bg', pal.satBg);
+  elRoot.style.setProperty('--v91-sun-bg', pal.sunBg);
+  elRoot.style.setProperty('--v91-sat-hdr', pal.satHdr);
+  elRoot.style.setProperty('--v91-sun-hdr', pal.sunHdr);
+  elRoot.style.setProperty('--v91-sat-fg', pal.satFg);
+  elRoot.style.setProperty('--v91-sun-fg', pal.sunFg);
+  elRoot.style.setProperty('background-color', pal.bg, 'important');
+  elRoot.style.setProperty('color', pal.fg, 'important');
+
+  /* Optionally Hide Today's Date Highlight During Dark Image Export */
+  if(exportDarkActive && p.v91DarkHideToday !== false){
+    elRoot.classList.add('v76-hide-today');
+  }
+
+  var bgRgb = parseRgbStr(pal.bg) || { r: 15, g: 23, b: 42 };
+  var surfRgb = parseRgbStr(pal.surf) || { r: 30, g: 41, b: 59 };
+
+  /* 2A. Soften Glaring Pale Grid Lines (.gl) Into Dark-Mode Grid Lines */
+  var gls = elRoot.querySelectorAll('.gl');
+  for(var gi = 0; gi < gls.length; gi++){
+    var gl = gls[gi];
+    var bCol = window.getComputedStyle ? parseRgbStr(window.getComputedStyle(gl).borderTopColor) : null;
+    if(!bCol || effLumOnWhite(bCol) > 155){
+      var bStyle = (gl.style && gl.style.borderTopStyle) || '';
+      var targetLineCol = (bStyle === 'dashed' || bStyle === 'dotted') ? pal.bdSoft : pal.bd;
+      gl.style.setProperty('border-top-color', targetLineCol, 'important');
+    }
+  }
+
+  /* 2B. Adapt Event Blocks (.ev, .lch, .mce, .v79-ad-chip, .v79-mo-span, .v77-md-bar) */
+  var cardMode = p.v91DarkCardMode || 'auto-tint';
+  if(cardMode !== 'keep'){
+    var evMap = {}, calColMap = {};
+    if(Array.isArray(S.cals)){
+      for(var c0 = 0; c0 < S.cals.length; c0++){
+        if(S.cals[c0] && S.cals[c0].id) calColMap[S.cals[c0].id] = S.cals[c0].color || '#3b82f6';
+      }
+    }
+    if(Array.isArray(S.evs)){
+      for(var e0 = 0; e0 < S.evs.length; e0++){
+        if(S.evs[e0] && S.evs[e0].id) evMap[S.evs[e0].id] = S.evs[e0];
+      }
+    }
+
+    var evEls = elRoot.querySelectorAll('.ev, .lch, .mce, .v79-ad-chip, .v79-mo-span, .v77-md-bar');
+    for(var ei = 0; ei < evEls.length; ei++){
+      var el = evEls[ei];
+      var eid = el.dataset && el.dataset.eid;
+      var ev = eid ? evMap[eid] : null;
+      var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      var curBg = cs ? parseRgbStr(cs.backgroundColor) : null;
+      var lum = effLumOnWhite(curBg);
+
+      /* Determine Event Accent Color */
+      var accentHex = (ev && (ev.col || calColMap[ev.cal])) || '';
+      var accRgb = accentHex ? parseRgbStr(accentHex) : null;
+      if(!accRgb && cs){
+        var bL = parseRgbStr(cs.borderLeftColor);
+        var bT = parseRgbStr(cs.borderTopColor);
+        if(bL && effLumOnWhite(bL) < 210) accRgb = bL;
+        else if(bT && effLumOnWhite(bT) < 210) accRgb = bT;
+      }
+      if(!accRgb) accRgb = { r: 59, g: 130, b: 246 };
+
+      if(cardMode === 'solid-vivid'){
+        var sv = mixRgb(accRgb, bgRgb, 0.44);
+        el.classList.add('v91-ev-dark');
+        el.style.setProperty('background-color', rgbToHex(sv.r, sv.g, sv.b), 'important');
+        el.style.setProperty('background-image', 'none', 'important');
+        el.style.setProperty('color', '#ffffff', 'important');
+        el.style.setProperty('border-color', 'rgba(' + accRgb.r + ',' + accRgb.g + ',' + accRgb.b + ',0.72)', 'important');
+      } else if(lum >= 148){
+        /* Light / pastel / white card -> convert to crisp dark-tinted card with light text */
+        var dt = mixRgb(accRgb, surfRgb, 0.28);
+        el.classList.add('v91-ev-dark');
+        el.style.setProperty('background-color', rgbToHex(dt.r, dt.g, dt.b), 'important');
+        /* Neutralize pale white background gradients (e.g. soft-grad) */
+        if(cs && cs.backgroundImage && cs.backgroundImage !== 'none' && /gradient/i.test(cs.backgroundImage)){
+          el.style.setProperty('background-image', 'none', 'important');
+        }
+        el.style.setProperty('color', '#f8fafc', 'important');
+        var curBdL = cs ? parseFloat(cs.borderLeftWidth) : 0;
+        var curBdT = cs ? parseFloat(cs.borderTopWidth) : 0;
+        el.style.setProperty('border-color', 'rgba(' + accRgb.r + ',' + accRgb.g + ',' + accRgb.b + ',0.55)', 'important');
+        if(curBdL >= 2.5){
+          el.style.setProperty('border-left-color', rgbToHex(accRgb.r, accRgb.g, accRgb.b), 'important');
+        }
+        if(curBdT >= 2.5){
+          el.style.setProperty('border-top-color', rgbToHex(accRgb.r, accRgb.g, accRgb.b), 'important');
+        }
+      } else {
+        /* Already dark or rich solid card -> keep its color, ensure text is bright if dark */
+        var curFg = cs ? parseRgbStr(cs.color) : null;
+        if(curFg && effLumOnWhite(curFg) < 110){
+          el.classList.add('v91-ev-dark');
+          el.style.setProperty('color', '#f8fafc', 'important');
+        }
+      }
+    }
+  }
+
+  /* 2C. Adapt Transit Cards (.tr-card) via Built-in v76 Dark Transit Engine */
+  if(p.v91DarkTransit !== false){
+    var trCards = elRoot.querySelectorAll('.tr-card');
+    for(var ti = 0; ti < trCards.length; ti++){
+      var tc = trCards[ti];
+      var isFrameless = tc.classList.contains('tr-v69-frameless');
+      if(!isFrameless){
+        var tcs = window.getComputedStyle ? window.getComputedStyle(tc) : null;
+        var tBg = tcs ? parseRgbStr(tcs.backgroundColor) : null;
+        if(!tBg || tBg.a < 0.1 || effLumOnWhite(tBg) >= 145){
+          tc.style.setProperty('background-color', pal.surf, 'important');
+          tc.style.setProperty('border-color', pal.bd, 'important');
+          /* Keep colored left accent stripe intact if present */
+          if(tcs && parseFloat(tcs.borderLeftWidth) >= 2.5){
+            var blc = parseRgbStr(tcs.borderLeftColor);
+            if(blc && effLumOnWhite(blc) < 200){
+              tc.style.setProperty('border-left-color', rgbToHex(blc.r, blc.g, blc.b), 'important');
+            }
+          }
+        }
+      }
+    }
+    if(typeof WP.applyV76DarkTransit === 'function'){
+      var darkState = Object.assign({}, S, {
+        d: Object.assign({}, S.d || {}, { trDarkFontMode: 'light-pure', trDarkNodeAdapt: true })
+      });
+      try { WP.applyV76DarkTransit(elRoot, darkState, 'light-pure'); } catch(e){}
+    }
+    if(typeof WP.applyV82PlatformColors === 'function'){
+      try { WP.applyV82PlatformColors(elRoot, S); } catch(e){}
+    }
+  }
+
+  /* 2D. Rescue Dark Inline Text Inside Header / Footer / Legends (Skips Event & Transit Badges) */
+  var inlineEls = elRoot.querySelectorAll('.s-hd [style*="color"], .ft [style*="color"], .mcal [style*="color"], .hleg [style*="color"]');
+  for(var ii = 0; ii < inlineEls.length; ii++){
+    var iEl = inlineEls[ii];
+    var ic = window.getComputedStyle ? parseRgbStr(window.getComputedStyle(iEl).color) : null;
+    if(ic && effLumOnWhite(ic) < 110){
+      iEl.classList.add('v91-dark-txt');
+    }
+  }
+};
+
+/* ===== 3. Intercept SVG <foreignObject> Serialization to Guarantee Dark Backdrop & Styles ===== */
+(function patchSvgDarkMode(){
+  if(window.__v91SvgPatched) return;
+  window.__v91SvgPatched = true;
+
+  function buildSvgDarkInjection(){
+    if(!isDarkEffectivelyOn(WP.S)) return null;
+    var pal = WP.getDarkPaletteV91(WP.S);
+    if(!pal) return null;
+    var stEl = getEl('wp-v91-style');
+    var css = (stEl ? stEl.textContent : '') + '\n:root,body,#a4,.pr-page{' + buildPaletteVarCss(pal) + 'background:' + pal.bg + '!important;color:' + pal.fg + '!important;}';
+    var safeCss = css.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return {
+      bg: pal.bg,
+      styleTag: '<style id="wp-v91-svg-dark" type="text/css">' + safeCss + '</style>',
+      bgRect: '<rect width="100%" height="100%" fill="' + pal.bg + '"/>'
+    };
+  }
+
+  function injectDarkIntoSvgStr(svgStr){
+    if(typeof svgStr !== 'string' || svgStr.indexOf('<foreignObject') === -1) return svgStr;
+    if(svgStr.indexOf('wp-v91-svg-dark') !== -1) return svgStr;
+    var inj = buildSvgDarkInjection();
+    if(!inj) return svgStr;
+    var out = svgStr;
+    var m = out.match(/<svg\b[^>]*>/i);
+    if(m){
+      var idx = m.index + m[0].length;
+      out = out.slice(0, idx) + inj.styleTag + inj.bgRect + out.slice(idx);
+    }
+    return out;
+  }
+
+  if(typeof window.Blob === 'function'){
+    var PrevBlob = window.Blob;
+    var V91Blob = function(parts, opts){
+      if(isDarkEffectivelyOn(WP.S) && opts && opts.type && /svg\+xml/i.test(String(opts.type)) && Array.isArray(parts)){
+        try {
+          var np = [];
+          for(var i = 0; i < parts.length; i++){
+            var p = parts[i];
+            np.push((typeof p === 'string' && p.indexOf('<foreignObject') !== -1) ? injectDarkIntoSvgStr(p) : p);
+          }
+          return new PrevBlob(np, opts);
+        } catch(e){}
+      }
+      return new PrevBlob(parts, opts);
+    };
+    V91Blob.prototype = PrevBlob.prototype;
+    try { Object.setPrototypeOf(V91Blob, PrevBlob); } catch(e){}
+    window.Blob = V91Blob;
+  }
+
+  try {
+    var desc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    if(desc && desc.set && desc.get){
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {
+        configurable: true,
+        enumerable: true,
+        get: function(){ return desc.get.call(this); },
+        set: function(val){
+          if(isDarkEffectivelyOn(WP.S) && typeof val === 'string' && val.indexOf('data:image/svg+xml') === 0){
+            try {
+              var comma = val.indexOf(',');
+              if(comma !== -1){
+                var head = val.slice(0, comma + 1);
+                var body = val.slice(comma + 1);
+                if(/;base64/i.test(head)){
+                  var bin = atob(body);
+                  var bytes = new Uint8Array(bin.length);
+                  for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                  var dec = new TextDecoder('utf-8').decode(bytes);
+                  if(dec.indexOf('<foreignObject') !== -1 && dec.indexOf('wp-v91-svg-dark') === -1){
+                    var enc = new TextEncoder().encode(injectDarkIntoSvgStr(dec));
+                    var outBin = '';
+                    for(var b = 0; b < enc.length; b += 8192){
+                      outBin += String.fromCharCode.apply(null, enc.subarray(b, b + 8192));
+                    }
+                    val = head + btoa(outBin);
+                  }
+                } else {
+                  var decU = decodeURIComponent(body);
+                  if(decU.indexOf('<foreignObject') !== -1 && decU.indexOf('wp-v91-svg-dark') === -1){
+                    val = head + encodeURIComponent(injectDarkIntoSvgStr(decU));
+                  }
+                }
+              }
+            } catch(e){}
+          }
+          return desc.set.call(this, val);
+        }
+      });
+    }
+  } catch(e){}
+})();
+
+/* ===== 4. Export Session Lifecycle (Auto-Dark on Image Export -> Auto-Restore Light When Done) ===== */
+function endExportDarkSession(){
+  if(exportEndTimer){ clearTimeout(exportEndTimer); exportEndTimer = null; }
+  if(exportSafetyTimer){ clearTimeout(exportSafetyTimer); exportSafetyTimer = null; }
+  if(!exportDarkActive) return;
+  exportDarkActive = false;
+
+  if(!isDarkEffectivelyOn(WP.S)){
+    var a4 = getEl('a4');
+    if(a4){
+      a4.classList.remove('v91-dark', 'v76-hide-today');
+      if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    }
+  }
+}
+
+function scheduleEndExportDarkSession(ms){
+  if(!exportDarkActive) return;
+  if(exportEndTimer) clearTimeout(exportEndTimer);
+  exportEndTimer = setTimeout(endExportDarkSession, ms || 950);
+}
+
+function beginExportDarkSession(){
+  exportDarkActive = true;
+  if(exportEndTimer){ clearTimeout(exportEndTimer); exportEndTimer = null; }
+  if(exportSafetyTimer) clearTimeout(exportSafetyTimer);
+  exportSafetyTimer = setTimeout(endExportDarkSession, 12000);
+
+  var a4 = getEl('a4');
+  if(a4 && WP.S){
+    try { WP.applyV91DarkModeToRoot(a4, WP.S, true); } catch(e){}
+  }
+}
+
+/* Detect Canvas Export Completion (toDataURL / toBlob) to Restore Light Mode Promptly After Multi-Page Capture */
+(function hookCanvasFinish(){
+  if(window.__v91CanvasHooked || !window.HTMLCanvasElement) return;
+  window.__v91CanvasHooked = true;
+  var origToDataURL = HTMLCanvasElement.prototype.toDataURL;
+  if(typeof origToDataURL === 'function'){
+    HTMLCanvasElement.prototype.toDataURL = function(){
+      if(exportDarkActive) scheduleEndExportDarkSession(950);
+      return origToDataURL.apply(this, arguments);
+    };
+  }
+  var origToBlob = HTMLCanvasElement.prototype.toBlob;
+  if(typeof origToBlob === 'function'){
+    HTMLCanvasElement.prototype.toBlob = function(){
+      if(exportDarkActive) scheduleEndExportDarkSession(950);
+      return origToBlob.apply(this, arguments);
+    };
+  }
+})();
+
+/* Classify Clicked Export Button */
+function getExportButtonKind(btn){
+  if(!btn || btn.tagName !== 'BUTTON') return '';
+  if(!btn.closest || !btn.closest('#v69ExpCenter, #v67ExpPanel')) return '';
+  var txt = (btn.textContent || '').trim();
+  if(/プレビュー/.test(txt)) return '';
+  var id = String(btn.id || '').toLowerCase();
+  if(/画像|png|jpeg|jpg/i.test(txt) || id.indexOf('img') !== -1 || id.indexOf('png') !== -1){
+    return 'img';
+  }
+  if(/生pdf|pdf/i.test(txt) || id.indexOf('pdf') !== -1){
+    return 'pdf';
+  }
+  return '';
+}
+
+document.addEventListener('click', function(e){
+  var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+  if(!btn) return;
+
+  /* Live Preview Toggle Button */
+  if(btn.id === 'bV91DarkPrev'){
+    WP.ensureV91Defaults();
+    livePreviewDark = !livePreviewDark;
+    if(livePreviewDark && WP.S.p.v91DarkTheme === 'off'){
+      WP.S.p.v91DarkTheme = 'slate';
+      if(typeof WP.save === 'function') WP.save(true);
+    }
+    syncV91UI();
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    if(typeof WP.toast === 'function'){
+      WP.toast(livePreviewDark ? 'ダーク出力プレビューを表示中' : 'ダーク出力プレビューを終了しました');
+    }
+    return;
+  }
+
+  /* Export Button Interception (Runs Right Before V69 Capture Handler) */
+  var kind = getExportButtonKind(btn);
+  if(!kind || !WP.S || !WP.S.p) return;
+  WP.ensureV91Defaults();
+  var theme = WP.S.p.v91DarkTheme || 'off';
+  var scope = WP.S.p.v91DarkScope || 'img-only';
+  if(theme === 'off') return;
+
+  var shouldDark = (scope === 'always') ||
+                   (scope === 'img-only' && kind === 'img') ||
+                   (scope === 'img-and-pdf' && (kind === 'img' || kind === 'pdf'));
+  if(shouldDark){
+    beginExportDarkSession();
+  }
+}, true);
+
+/* ===== 5. Hook RenderSheet & FitCondensedText (Covers Both Live Sheet & V69 Offscreen Clones) ===== */
+var origRenderV91 = WP.renderSheet;
+if(typeof origRenderV91 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV91Defaults();
+    var r = origRenderV91.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4 && isDarkEffectivelyOn(WP.S)){
+      try { WP.applyV91DarkModeToRoot(a4, WP.S, true); } catch(e){}
+    }
+    return r;
+  };
+}
+
+var origFitV91 = WP.fitCondensedText;
+if(typeof origFitV91 === 'function'){
+  WP.fitCondensedText = function(root){
+    var r = origFitV91.apply(this, arguments);
+    var tgt = root || getEl('a4');
+    if(tgt && isDarkEffectivelyOn(WP.S)){
+      try { WP.applyV91DarkModeToRoot(tgt, WP.S, true); } catch(e){}
+    }
+    return r;
+  };
+}
+
+/* ===== 6. Sidebar UI Injection & Wiring ===== */
+function injectV91UI(){
+  WP.ensureV91Defaults();
+  if(getEl('v91DarkImgBox')) return;
+  var tpl = getEl('v91TplDarkExportBox');
+  if(!tpl || !tpl.content) return;
+
+  var host = getEl('v69ExpCenter') || getEl('v67ExpPanel') || getEl('p-prn');
+  if(!host) return;
+  host.appendChild(tpl.content.cloneNode(true));
+}
+
+function syncV91UI(){
+  if(!WP.S || !WP.S.p) return;
+  WP.ensureV91Defaults();
+  var p = WP.S.p;
+
+  var els = document.querySelectorAll('[data-v91]');
+  for(var i = 0; i < els.length; i++){
+    var el = els[i], val = p[el.dataset.v91];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  }
+  var theme = p.v91DarkTheme || 'off';
+  var sub = getEl('v91SubOpts');
+  if(sub) sub.style.display = (theme !== 'off') ? 'flex' : 'none';
+  var customRow = getEl('v91CustomCols');
+  if(customRow) customRow.style.display = (theme === 'custom') ? 'grid' : 'none';
+
+  var prevBtn = getEl('bV91DarkPrev');
+  if(prevBtn){
+    var activePrev = livePreviewDark || (theme !== 'off' && p.v91DarkScope === 'always');
+    prevBtn.classList.toggle('is-on', activePrev);
+    prevBtn.textContent = livePreviewDark ? 'ダーク確認中' : 'ダーク確認';
+  }
+}
+
+function onV91Change(el){
+  WP.ensureV91Defaults();
+  var key = el.dataset.v91;
+  WP.S.p[key] = (el.type === 'checkbox') ? !!el.checked : el.value;
+  if(key === 'v91DarkTheme' && el.value === 'off'){
+    livePreviewDark = false;
+  }
+  syncV91UI();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+var origSbV91 = WP.buildSidebar;
+if(typeof origSbV91 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV91Defaults(); var r = origSbV91.apply(this, arguments); injectV91UI(); syncV91UI(); return r; };
+}
+var origSyncV91 = WP.syncUI;
+if(typeof origSyncV91 === 'function'){
+  WP.syncUI = function(){ WP.ensureV91Defaults(); var r = origSyncV91.apply(this, arguments); injectV91UI(); syncV91UI(); return r; };
+}
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(el && el.dataset && el.dataset.v91){
+    onV91Change(el);
+  }
+});
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(el && el.dataset && el.dataset.v91 && el.type === 'color'){
+    onV91Change(el);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV91Defaults();
+  injectV91UI();
+  syncV91UI();
+  setTimeout(function(){
+    injectV91UI();
+    syncV91UI();
+    if(isDarkEffectivelyOn(WP.S) && typeof WP.renderSheet === 'function'){
+      WP.renderSheet();
+    }
+  }, 720);
+});
+})();
+window.__wpDone = 'V91DarkModeImageExport';
+</script>

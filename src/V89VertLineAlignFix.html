@@ -1,0 +1,363 @@
+<style id="wp-v89-style">
+/* ===== v89 Pixel-Perfect Straight & Seamless Vertical Timeline Axis ===== */
+.tr-v75-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  row-gap: 0 !important;
+  width: 100%;
+}
+.tr-v75-wrap .tr-v75-row {
+  display: flex !important;
+  align-items: stretch !important;
+  min-width: 0;
+  position: relative;
+  overflow: visible !important;
+}
+
+/* Unified Left Time Column Width Across ALL Rows (Eliminates Left-Right Zigzag) */
+.tr-v75-wrap .tr-v75-tm-col {
+  flex: 0 0 var(--v75-tm-w, 34px) !important;
+  width: var(--v75-tm-w, 34px) !important;
+  min-width: var(--v75-tm-w, 34px) !important;
+  max-width: var(--v75-tm-w, 34px) !important;
+  box-sizing: border-box !important;
+  padding-right: 5px;
+  overflow: visible;
+}
+.tr-v75-wrap.v89-tm-clip .tr-v75-tm-col {
+  overflow: hidden !important;
+}
+.tr-v75-wrap.v89-no-tm .tr-v75-tm-col {
+  flex: 0 0 0px !important;
+  width: 0px !important;
+  min-width: 0px !important;
+  max-width: 0px !important;
+  padding-right: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Fixed Centerline Axis Column */
+.tr-v75-wrap .tr-v75-axis {
+  flex: 0 0 var(--v75-ax-w, 16px) !important;
+  width: var(--v75-ax-w, 16px) !important;
+  min-width: var(--v75-ax-w, 16px) !important;
+  max-width: var(--v75-ax-w, 16px) !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: visible !important;
+}
+
+/* Seamless Vertical Segments (Zero Transform Wobble & Zero Subpixel Row Gaps) */
+.tr-v75-wrap .tr-v75-seg {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  transform: none !important;
+  width: var(--v75-lw, 2.5px) !important;
+  box-sizing: border-box !important;
+  pointer-events: none;
+  z-index: 1;
+}
+.tr-v75-wrap .tr-v75-seg.top {
+  top: -1px !important;
+  bottom: auto !important;
+  height: calc(50% + 1.5px) !important;
+}
+.tr-v75-wrap .tr-v75-seg.bot {
+  top: calc(50% - 0.5px) !important;
+  bottom: -1px !important;
+  height: auto !important;
+}
+.tr-v75-wrap .tr-v75-seg.full {
+  top: -1px !important;
+  bottom: -1px !important;
+  height: auto !important;
+}
+
+/* Walk Dashed Vertical Line Using Exact Same Centered Box as Train Lines */
+.tr-v75-wrap .tr-v75-seg.is-walk {
+  width: var(--v75-lw, 2.5px) !important;
+  border-left: none !important;
+  background-color: transparent !important;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--v89-walk-col, #64748b) 0px,
+    var(--v89-walk-col, #64748b) 3px,
+    transparent 3px,
+    transparent 5.5px
+  ) !important;
+}
+.tr-card.tr-v76-dark .tr-v75-wrap .tr-v75-seg.is-walk {
+  --v89-walk-col: rgba(226, 232, 240, 0.78);
+}
+
+/* Keep Station Dots & Rail Icons Dead-Center Over the Axis */
+.tr-v75-wrap .tr-v75-dot {
+  position: relative !important;
+  z-index: 2 !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}
+.tr-v75-wrap .tr-v75-rail-ic {
+  position: relative !important;
+  z-index: 3 !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}
+</style>
+
+<script>
+window.__wpStart = 'V89VertLineAlignFix';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+/* ===== 1. Self-Contained Vertical Axis Unifier (Screen, Previews, Export & Print) ===== */
+WP.alignV89VertTimelines = function(root){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+
+  var wraps = (elRoot.classList && elRoot.classList.contains('tr-v75-wrap'))
+    ? [elRoot]
+    : elRoot.querySelectorAll('.tr-v75-wrap');
+
+  function estimateTextUnits(str){
+    var s = String(str || '').trim(), u = 0;
+    for(var i = 0; i < s.length; i++){
+      u += (s.charCodeAt(i) > 127) ? 1.75 : 1;
+    }
+    return u;
+  }
+
+  for(var i = 0; i < wraps.length; i++){
+    var wrap = wraps[i];
+
+    /* 1A. Replace SVG axis lines in vert-rail with crisp CSS segments (prevents Safari/PDF distortion) */
+    var svgs = wrap.querySelectorAll('.tr-v75-axis > svg.tr-v75-svg');
+    for(var s = 0; s < svgs.length; s++){
+      var svg = svgs[s], ax = svg.parentNode;
+      if(!ax) continue;
+      var lines = svg.querySelectorAll('line');
+      for(var li = 0; li < lines.length; li++){
+        var ln = lines[li];
+        var y1 = parseFloat(ln.getAttribute('y1'));
+        var y2 = parseFloat(ln.getAttribute('y2'));
+        if(isNaN(y1)) y1 = 0;
+        if(isNaN(y2)) y2 = 24;
+        var col = ln.getAttribute('stroke') || '#0284c7';
+        var walk = !!ln.getAttribute('stroke-dasharray');
+        var posCls = (y1 <= 1 && y2 >= 23) ? 'full' : (y2 <= 13 ? 'top' : 'bot');
+        var seg = document.createElement('span');
+        seg.className = 'tr-v75-seg ' + posCls + (walk ? ' is-walk' : '');
+        seg.style.background = col;
+        ax.insertBefore(seg, svg);
+      }
+      ax.removeChild(svg);
+    }
+
+    /* 1B. Round axis width up to an even integer px for an exact centerline */
+    var card = wrap.closest ? wrap.closest('.tr-card') : null;
+    if(card && card.style){
+      var rawAx = parseFloat(card.style.getPropertyValue('--v75-ax-w'));
+      if(isFinite(rawAx) && rawAx > 0){
+        wrap.style.setProperty('--v75-ax-w', (Math.ceil(rawAx / 2) * 2) + 'px');
+      }
+    }
+
+    /* 1C. Unify .tr-v75-tm-col width across ALL rows in this card */
+    var tmCols = wrap.querySelectorAll('.tr-v75-tm-col');
+    if(!tmCols.length) continue;
+
+    var hasAnyTm = false;
+    var maxEstUnits = 0;
+    for(var t0 = 0; t0 < tmCols.length; t0++){
+      var col0 = tmCols[t0];
+      var txt0 = (col0.textContent || '').trim();
+      if(!txt0) continue;
+      hasAnyTm = true;
+      var subRows = col0.querySelectorAll('.tr-v74-tm-r');
+      if(subRows.length){
+        for(var sr = 0; sr < subRows.length; sr++){
+          var u1 = estimateTextUnits(subRows[sr].textContent);
+          if(u1 > maxEstUnits) maxEstUnits = u1;
+        }
+      } else {
+        var u0 = estimateTextUnits(txt0);
+        if(u0 > maxEstUnits) maxEstUnits = u0;
+      }
+    }
+
+    if(!hasAnyTm){
+      wrap.classList.add('v89-no-tm');
+      wrap.classList.remove('v89-tm-clip');
+      wrap.style.setProperty('--v75-tm-w', '0px');
+      continue;
+    }
+    wrap.classList.remove('v89-no-tm');
+
+    /* Fallback render-time estimate when detached or hidden inside inactive sidebar tab */
+    var wrapW = wrap.offsetWidth || 0;
+    if(wrapW <= 0){
+      var isMini = wrap.classList.contains('tr-v75-mini');
+      var estPx = Math.max(isMini ? 24 : 28, Math.ceil(maxEstUnits * (isMini ? 4.4 : 4.9)) + 7);
+      wrap.style.setProperty('--v75-tm-w', estPx + 'px');
+      continue;
+    }
+
+    /* Exact unscaled CSS pixel measurement across all populated time cells */
+    var maxW = 0;
+    for(var t1 = 0; t1 < tmCols.length; t1++){
+      var colEl = tmCols[t1];
+      if(!(colEl.textContent || '').trim()) continue;
+      colEl.style.setProperty('width', 'auto', 'important');
+      colEl.style.setProperty('min-width', '0px', 'important');
+      colEl.style.setProperty('max-width', 'none', 'important');
+      colEl.style.setProperty('flex', '0 0 auto', 'important');
+      var w = Math.max(colEl.offsetWidth || 0, colEl.scrollWidth || 0);
+      if(w > maxW) maxW = w;
+      colEl.style.removeProperty('width');
+      colEl.style.removeProperty('min-width');
+      colEl.style.removeProperty('max-width');
+      colEl.style.removeProperty('flex');
+    }
+
+    if(maxW > 0){
+      var capW = Math.max(28, Math.floor(wrapW * 0.56));
+      var wantW = Math.ceil(maxW) + 1;
+      var finalW = Math.min(wantW, capW);
+      wrap.style.setProperty('--v75-tm-w', finalW + 'px');
+      wrap.classList.toggle('v89-tm-clip', wantW > capW);
+    }
+  }
+};
+
+/* ===== 2. Normalize SVG -> CSS Segments & Initial Estimate Right at Card Render Time ===== */
+var origVertV89 = WP.renderV75VerticalCard;
+if(typeof origVertV89 === 'function'){
+  WP.renderV75VerticalCard = function(ev, inGridStyle, variant){
+    var html = origVertV89.apply(this, arguments);
+    if(!html) return html;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    try { WP.alignV89VertTimelines(tmp); } catch(e){}
+    return tmp.innerHTML;
+  };
+}
+
+function alignAllVisibleV89(){
+  var ids = ['a4', 'trLivePrev', 'v55TrPrev', 'v69TrPrev', 'v75VertPrevCard', 'v76DarkPrevCard'];
+  for(var i = 0; i < ids.length; i++){
+    var box = getEl(ids[i]);
+    if(box){
+      try { WP.alignV89VertTimelines(box); } catch(e){}
+    }
+  }
+}
+
+/* ===== 3. Hook Render Sheet, Condense (Covers v69 Exact Export), Previews & Print ===== */
+var origRenderV89 = WP.renderSheet;
+if(typeof origRenderV89 === 'function'){
+  WP.renderSheet = function(){
+    var r = origRenderV89.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4){
+      try { WP.alignV89VertTimelines(a4); } catch(e){}
+      if(typeof WP.positionAttachedTransits === 'function'){
+        try { WP.positionAttachedTransits(a4); } catch(e){}
+      }
+    }
+    return r;
+  };
+}
+
+var origFitV89 = WP.fitCondensedText;
+if(typeof origFitV89 === 'function'){
+  WP.fitCondensedText = function(root){
+    var r = origFitV89.apply(this, arguments);
+    var target = root || getEl('a4');
+    if(target){
+      try { WP.alignV89VertTimelines(target); } catch(e){}
+    }
+    return r;
+  };
+}
+
+var origPrevV89 = WP.renderPreviews;
+if(typeof origPrevV89 === 'function'){
+  WP.renderPreviews = function(){
+    var r = origPrevV89.apply(this, arguments);
+    setTimeout(alignAllVisibleV89, 30);
+    return r;
+  };
+}
+
+var origPrintV89 = WP.buildPrintDocument;
+if(typeof origPrintV89 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    var out = origPrintV89.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var stEl = getEl('wp-v89-style');
+    var css = stEl ? stEl.textContent : '';
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var WP=window.WP=window.WP||{};' +
+      'WP.alignV89VertTimelines=' + WP.alignV89VertTimelines.toString() + ';' +
+      'window.addEventListener("load",function(){setTimeout(function(){' +
+        'var ps=document.querySelectorAll(".pr-page");' +
+        'for(var i=0;i<ps.length;i++){try{WP.alignV89VertTimelines(ps[i]);}catch(e){}}' +
+      '},45);});})();' + closeTag;
+    if(css) out.doc = out.doc.replace('</head>', '<style>' + css + '</style></head>');
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* Re-measure when web fonts finish loading, tabs switch, or sliders change */
+if(document.fonts && document.fonts.ready){
+  document.fonts.ready.then(function(){ alignAllVisibleV89(); });
+}
+
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(t && t.closest && (t.closest('#sbTabs') || t.closest('summary'))){
+    setTimeout(alignAllVisibleV89, 40);
+  }
+});
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(el && el.dataset && (el.dataset.v71 || el.dataset.v74 || el.dataset.b)){
+    setTimeout(alignAllVisibleV89, 30);
+  }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(el && el.dataset && (el.dataset.v71 || el.dataset.v74 || el.dataset.b || el.dataset.v69)){
+    setTimeout(alignAllVisibleV89, 40);
+  }
+});
+
+var rszV89 = null;
+window.addEventListener('resize', function(){
+  if(rszV89) clearTimeout(rszV89);
+  rszV89 = setTimeout(alignAllVisibleV89, 120);
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  setTimeout(alignAllVisibleV89, 700);
+});
+})();
+window.__wpDone = 'V89VertLineAlignFix';
+</script>

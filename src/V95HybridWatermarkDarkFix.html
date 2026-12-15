@@ -1,0 +1,390 @@
+<style id="wp-v95-style">
+/* ===== v95 Guaranteed Visible White Hybrid Watermark on Dark Mode ===== */
+:is(#a4.v92-dark, .pr-page.v92-dark) .dc {
+  isolation: isolate;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .dc > .dc-bg {
+  opacity: 1 !important;
+  z-index: 1 !important;
+  pointer-events: none;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .v95-hyb-band {
+  opacity: 1 !important;
+  pointer-events: none;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .v95-hyb-wm-txt {
+  color: var(--v95-hyb-wm, rgba(255, 255, 255, 0.34)) !important;
+  opacity: 1 !important;
+  background: transparent !important;
+  border: none !important;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .v95-hyb-lbl {
+  color: rgba(255, 255, 255, 0.92) !important;
+  background: rgba(15, 23, 42, 0.74) !important;
+  border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  opacity: 1 !important;
+}
+</style>
+
+<template id="v95TplWmSlider">
+  <div id="v95WmSliderWrap">
+    <div class="rng-h">
+      <span>ハイブリッド透かし文字の白さ（ダーク時）</span>
+      <span class="rng-v" data-v95-val="v95DarkHybWmAlpha" data-u="%"></span>
+    </div>
+    <input type="range" min="10" max="90" step="2" data-v95="v95DarkHybWmAlpha" data-ty="i">
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V95HybridWatermarkDarkFix';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V95_DEFAULTS = {
+  v95DarkHybWmAlpha: 34 /* 10..90 (%) white opacity for hybrid watermark text */
+};
+
+WP.ensureV95Defaults = function(){
+  if(typeof WP.ensureV94Defaults === 'function') WP.ensureV94Defaults();
+  if(!WP.S) return;
+  if(!WP.S.p) WP.S.p = {};
+  if(WP.S.p.v95DarkHybWmAlpha === undefined){
+    WP.S.p.v95DarkHybWmAlpha = WP.V95_DEFAULTS.v95DarkHybWmAlpha;
+  }
+};
+
+/* ===== 1. Self-Contained White Hybrid Watermark Engine (Screen, Image Export & Print) ===== */
+WP.applyV95HybridWatermarkFix = function(root, state){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot || !elRoot.classList.contains('v92-dark')) return;
+  var S = state || (window.WP && window.WP.S) || {};
+  var p = S.p || {};
+  var v = S.v || {};
+
+  function markTouched(el){
+    if(!el || !el.dataset) return;
+    if(el.dataset.v92Touched !== '1'){
+      el.dataset.v92Touched = '1';
+      el.dataset.v92OrigCss = el.getAttribute('style') || '';
+    }
+  }
+  function setImp(el, prop, val){
+    markTouched(el);
+    el.style.setProperty(prop, val, 'important');
+  }
+
+  var hybPct = Math.max(4, Math.min(35, Number(p.v94DarkHybAlpha) || 14));
+  var wmPct  = Math.max(10, Math.min(90, Number(p.v95DarkHybWmAlpha) || 34));
+  var evenA  = (hybPct / 100).toFixed(3);
+  var oddA   = Math.max(0.03, (hybPct * 0.45) / 100).toFixed(3);
+  var bdA    = Math.min(0.62, Math.max(0.28, (hybPct / 100) * 2.5)).toFixed(3);
+  var wmA    = (wmPct / 100).toFixed(3);
+
+  elRoot.style.setProperty('--v95-hyb-wm', 'rgba(255, 255, 255, ' + wmA + ')');
+  elRoot.style.setProperty('--v94-ttb-even', 'rgba(255, 255, 255, ' + evenA + ')');
+  elRoot.style.setProperty('--v94-ttb-odd',  'rgba(255, 255, 255, ' + oddA + ')');
+  elRoot.style.setProperty('--v94-ttb-bd',   'rgba(255, 255, 255, ' + bdA + ')');
+
+  var HYB_CLS_RE  = /\b(?:ttb|tt-band|tt-ov|tt-bg|tt-wm|hyb-ov|hyb-bg|hyb-band|hyb-wm|hyb-per|per-ov|per-bg|per-band|per-wm)\b/i;
+  var SKIP_CLS_RE = /\b(?:ev|tr-card|gl|v67-per-end-line|v67-pl-end-line|now-line|cur-line|now|out-badge|oor-badge|v58-oor-badge|dc-bg)\b/i;
+
+  var ovStyle = String(v.ttOvSt || v.hybStyle || v.hybBg || '').toLowerCase();
+  var isBorderOnly = (ovStyle === 'border' || ovStyle === 'line');
+
+  function isHybridBandNode(el){
+    if(!el || el.nodeType !== 1) return false;
+    if(el.dataset && el.dataset.eid) return false;
+    var cls = typeof el.className === 'string' ? el.className : '';
+    if(SKIP_CLS_RE.test(cls)) return false;
+    if(HYB_CLS_RE.test(cls)) return true;
+
+    /* Structural fallback: any positioned non-event overlay taller than a grid line */
+    var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    var pos = (el.style && el.style.position) || (cs && cs.position) || '';
+    if(pos !== 'absolute') return false;
+    var hStyle = (el.style && el.style.height) || '';
+    var hPx = el.offsetHeight || 0;
+    if(hPx >= 10) return true;
+    if(hStyle && hStyle !== '0px' && hStyle !== '0' && parseFloat(hStyle) >= 2) return true;
+    return false;
+  }
+
+  function styleHybridTextNode(childEl, bandEl){
+    var cs = window.getComputedStyle ? window.getComputedStyle(childEl) : null;
+    if(cs && (cs.display === 'none' || cs.visibility === 'hidden')) return;
+    if(childEl.style && childEl.style.display === 'none') return;
+
+    var cls = typeof childEl.className === 'string' ? childEl.className : '';
+    var fs = cs ? parseFloat(cs.fontSize) : 0;
+    var bW = bandEl.offsetWidth || 0;
+    var bH = bandEl.offsetHeight || 0;
+    var cW = childEl.offsetWidth || 0;
+    var cH = childEl.offsetHeight || 0;
+
+    var looksLikeWatermark = (fs >= 13) ||
+      /wm|water|bg|ghost/i.test(cls) ||
+      (bW > 0 && cW >= bW * 0.52) ||
+      (bH > 0 && cH >= bH * 0.52) ||
+      (cs && parseFloat(cs.opacity) < 0.65);
+
+    if(looksLikeWatermark){
+      childEl.classList.remove('v95-hyb-lbl');
+      childEl.classList.add('v95-hyb-wm-txt');
+      setImp(childEl, 'color', 'rgba(255, 255, 255, ' + wmA + ')');
+      setImp(childEl, 'opacity', '1');
+      setImp(childEl, 'background-color', 'transparent');
+      setImp(childEl, 'background-image', 'none');
+      setImp(childEl, 'border', 'none');
+    } else {
+      childEl.classList.remove('v95-hyb-wm-txt');
+      childEl.classList.add('v95-hyb-lbl');
+      setImp(childEl, 'color', 'rgba(255, 255, 255, 0.92)');
+      setImp(childEl, 'background-color', 'rgba(15, 23, 42, 0.74)');
+      setImp(childEl, 'border-color', 'rgba(255, 255, 255, 0.38)');
+      setImp(childEl, 'opacity', '1');
+    }
+  }
+
+  var dcs = elRoot.querySelectorAll('.dc');
+  for(var d = 0; d < dcs.length; d++){
+    var dc = dcs[d];
+    var candidates = [];
+    var kids = dc.children || [];
+    for(var k = 0; k < kids.length; k++){
+      var ch = kids[k];
+      if(ch.classList && ch.classList.contains('dc-bg')){
+        setImp(ch, 'opacity', '1');
+        setImp(ch, 'z-index', '1');
+        var bgKids = ch.children || [];
+        for(var bk = 0; bk < bgKids.length; bk++) candidates.push(bgKids[bk]);
+      } else {
+        candidates.push(ch);
+      }
+    }
+
+    var bandIdx = 0;
+    for(var ci = 0; ci < candidates.length; ci++){
+      var el = candidates[ci];
+      if(!isHybridBandNode(el)) continue;
+
+      var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      if(cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
+      if(el.style && el.style.display === 'none') continue;
+
+      var isEven = (bandIdx % 2 === 0);
+      bandIdx++;
+      el.classList.add('v95-hyb-band');
+
+      var origBgImg = (el.style && el.style.backgroundImage) || (cs && cs.backgroundImage) || '';
+      var hasStripeGrad = /gradient/i.test(origBgImg);
+      var origZ = cs ? parseInt(cs.zIndex, 10) : NaN;
+      var bdTopW  = cs ? parseFloat(cs.borderTopWidth) : 0;
+      var bdBotW  = cs ? parseFloat(cs.borderBottomWidth) : 0;
+      var bdLeftW = cs ? parseFloat(cs.borderLeftWidth) : 0;
+      var bdRightW = cs ? parseFloat(cs.borderRightWidth) : 0;
+
+      /* Cancel low element-level opacity so white rgba alpha controls true visibility */
+      setImp(el, 'opacity', '1');
+      if(isNaN(origZ) || origZ <= 0){
+        setImp(el, 'z-index', '1');
+      }
+
+      /* White Translucent Band / Stripe Fill */
+      if(isBorderOnly){
+        setImp(el, 'background-color', 'transparent');
+        setImp(el, 'background-image', 'none');
+      } else if(hasStripeGrad){
+        setImp(el, 'background-color', 'rgba(255, 255, 255, ' + (parseFloat(oddA) * 0.55).toFixed(3) + ')');
+        setImp(el, 'background-image',
+          'repeating-linear-gradient(-45deg, rgba(255,255,255,' + evenA + ') 0px, rgba(255,255,255,' + evenA + ') 5px, transparent 5px, transparent 10px)'
+        );
+      } else {
+        setImp(el, 'background-color', 'rgba(255, 255, 255, ' + (isEven ? evenA : oddA) + ')');
+        setImp(el, 'background-image', 'none');
+      }
+
+      /* White-Tinted Period Borders */
+      if(bdTopW > 0) setImp(el, 'border-top-color', 'rgba(255, 255, 255, ' + bdA + ')');
+      if(bdBotW > 0) setImp(el, 'border-bottom-color', 'rgba(255, 255, 255, ' + bdA + ')');
+      if(bdLeftW > 0) setImp(el, 'border-left-color', 'rgba(255, 255, 255, ' + (bdLeftW >= 2 ? '0.62' : bdA) + ')');
+      if(bdRightW > 0) setImp(el, 'border-right-color', 'rgba(255, 255, 255, ' + bdA + ')');
+
+      /* Direct Text Inside Band */
+      var hasDirectText = false;
+      for(var cn = 0; cn < el.childNodes.length; cn++){
+        if(el.childNodes[cn].nodeType === 3 && el.childNodes[cn].nodeValue.trim()){
+          hasDirectText = true;
+          break;
+        }
+      }
+      if(hasDirectText){
+        setImp(el, 'color', 'rgba(255, 255, 255, ' + wmA + ')');
+      }
+
+      /* Descendant Labels & Watermark Text Elements */
+      var txtEls = el.querySelectorAll('span, div, b, strong, small');
+      for(var ti = 0; ti < txtEls.length; ti++){
+        var te = txtEls[ti];
+        if(!te.textContent || !te.textContent.trim()) continue;
+        if(te.children && te.children.length > 1) continue;
+        styleHybridTextNode(te, el);
+      }
+
+      /* Any SVG Watermark Inside Band */
+      var svgs = el.querySelectorAll('svg');
+      for(var si = 0; si < svgs.length; si++){
+        setImp(svgs[si], 'opacity', '1');
+        var sTxts = svgs[si].querySelectorAll('text, tspan');
+        for(var st = 0; st < sTxts.length; st++){
+          setImp(sTxts[st], 'fill', 'rgba(255, 255, 255, ' + wmA + ')');
+        }
+        var sShapes = svgs[si].querySelectorAll('line, path, rect');
+        for(var sh = 0; sh < sShapes.length; sh++){
+          var scs = window.getComputedStyle ? window.getComputedStyle(sShapes[sh]) : null;
+          if(scs && scs.stroke && scs.stroke !== 'none'){
+            setImp(sShapes[sh], 'stroke', 'rgba(255, 255, 255, ' + bdA + ')');
+          }
+        }
+      }
+    }
+  }
+
+  /* Also Keep V67 Period End Lines Clearly Visible in White */
+  var v67Lines = elRoot.querySelectorAll('.v67-per-end-line, .v67-pl-end-line');
+  for(var vl = 0; vl < v67Lines.length; vl++){
+    setImp(v67Lines[vl], 'border-bottom-color', 'rgba(255, 255, 255, ' + bdA + ')');
+  }
+};
+
+/* ===== 2. Hook V92/V94 Dark Apply & Light Cleanup ===== */
+var origApplyV94 = WP.applyV91DarkModeToRoot;
+if(typeof origApplyV94 === 'function'){
+  WP.applyV91DarkModeToRoot = function(root, state, forceEnable){
+    var r = origApplyV94.apply(this, arguments);
+    var elRoot = root || getEl('a4');
+    if(elRoot && elRoot.classList.contains('v92-dark') && forceEnable !== false){
+      try { WP.applyV95HybridWatermarkFix(elRoot, state || WP.S); } catch(e){}
+    }
+    return r;
+  };
+}
+
+var origClearV94 = WP.clearV92DarkMode;
+if(typeof origClearV94 === 'function'){
+  WP.clearV92DarkMode = function(root){
+    var elRoot = root || getEl('a4');
+    if(elRoot){
+      elRoot.style.removeProperty('--v95-hyb-wm');
+      var marked = elRoot.querySelectorAll('.v95-hyb-band, .v95-hyb-wm-txt, .v95-hyb-lbl');
+      for(var i = 0; i < marked.length; i++){
+        marked[i].classList.remove('v95-hyb-band', 'v95-hyb-wm-txt', 'v95-hyb-lbl');
+      }
+    }
+    return origClearV94.apply(this, arguments);
+  };
+}
+
+/* ===== 3. Standalone Print / Browser PDF Support ===== */
+var origPrintV95 = WP.buildPrintDocument;
+if(typeof origPrintV95 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV95Defaults();
+    var out = origPrintV95.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var st95 = getEl('wp-v95-style');
+    if(st95){
+      out.doc = out.doc.replace('</head>', '<style id="wp-v95-print">' + st95.textContent + '</style></head>');
+    }
+    var pSt = { v: WP.S ? WP.S.v : {}, p: WP.S ? WP.S.p : {} };
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var WP=window.WP=window.WP||{};' +
+      'WP.applyV95HybridWatermarkFix=' + WP.applyV95HybridWatermarkFix.toString() + ';' +
+      'var ST=' + JSON.stringify(pSt) + ';' +
+      'window.addEventListener("load",function(){setTimeout(function(){' +
+        'var ps=document.querySelectorAll(".pr-page.v92-dark");' +
+        'for(var i=0;i<ps.length;i++){try{WP.applyV95HybridWatermarkFix(ps[i],ST);}catch(e){}}' +
+      '},90);});})();' + closeTag;
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* ===== 4. Sidebar UI: Add Watermark Text Brightness Slider & Expand Band Slider Range ===== */
+function injectV95UI(){
+  WP.ensureV95Defaults();
+  var wrap94 = getEl('v94DarkExtraWrap');
+  if(!wrap94) return;
+
+  /* Expand existing hybrid band alpha slider max from 28 -> 35 for high-visibility dark/OLED */
+  var hybRng = wrap94.querySelector('input[data-v94="v94DarkHybAlpha"]');
+  if(hybRng) hybRng.max = '35';
+
+  if(!getEl('v95WmSliderWrap')){
+    var tpl = getEl('v95TplWmSlider');
+    if(tpl && tpl.content){
+      var firstRngDiv = hybRng ? hybRng.parentElement : null;
+      if(firstRngDiv && firstRngDiv.parentNode === wrap94){
+        wrap94.insertBefore(tpl.content.cloneNode(true), firstRngDiv.nextSibling);
+      } else {
+        wrap94.appendChild(tpl.content.cloneNode(true));
+      }
+    }
+  }
+  syncV95UI();
+}
+
+function syncV95UI(){
+  if(!WP.S || !WP.S.p) return;
+  WP.ensureV95Defaults();
+  var val = WP.S.p.v95DarkHybWmAlpha;
+  var inp = document.querySelector('input[data-v95="v95DarkHybWmAlpha"]');
+  if(inp) inp.value = String(val);
+  var rd = document.querySelector('[data-v95-val="v95DarkHybWmAlpha"]');
+  if(rd) rd.textContent = String(val) + '%';
+}
+
+function onV95Opt(el){
+  WP.ensureV95Defaults();
+  WP.S.p[el.dataset.v95] = parseInt(el.value, 10) || 34;
+  syncV95UI();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+var origSbV95 = WP.buildSidebar;
+if(typeof origSbV95 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV95Defaults(); var r = origSbV95.apply(this, arguments); injectV95UI(); return r; };
+}
+var origSyncV95 = WP.syncUI;
+if(typeof origSyncV95 === 'function'){
+  WP.syncUI = function(){ WP.ensureV95Defaults(); var r = origSyncV95.apply(this, arguments); injectV95UI(); return r; };
+}
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(el && el.dataset && el.dataset.v95) onV95Opt(el);
+});
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(el && el.dataset && el.dataset.v95) onV95Opt(el);
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV95Defaults();
+  injectV95UI();
+  setTimeout(function(){
+    injectV95UI();
+    var a4 = getEl('a4');
+    if(a4 && a4.classList.contains('v92-dark')){
+      try { WP.applyV95HybridWatermarkFix(a4, WP.S); } catch(e){}
+    }
+  }, 840);
+});
+})();
+window.__wpDone = 'V95HybridWatermarkDarkFix';
+</script>

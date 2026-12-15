@@ -4,8 +4,13 @@ on:
   push:
     branches:
       - main
+    on:
+  push:
+    branches:
+      - main
     paths:
-      - 'src/**'
+      - 'src/*.gs'
+      - 'src/appsscript.json'
   workflow_dispatch:
 
 jobs:

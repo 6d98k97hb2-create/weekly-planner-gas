@@ -1,0 +1,738 @@
+<style id="wp-v90-font-style">
+/* ===== v90 Expanded Font Slot Rules (Covers v60 + v74..v89 Elements on Screen, Export & Print) ===== */
+#a4, .pr-page {
+  font-family: var(--f-jp, sans-serif) !important;
+}
+#a4 .wp-en, .pr-page .wp-en {
+  font-family: var(--f-en, var(--f-jp, sans-serif)) !important;
+}
+#a4 .s-ttl, #a4 .s-sub, #a4 .s-hd,
+.pr-page .s-ttl, .pr-page .s-sub, .pr-page .s-hd {
+  font-family: var(--f-hd-jp, var(--f-jp, sans-serif)) !important;
+}
+#a4 .s-ttl .wp-en, #a4 .s-sub .wp-en, #a4 .s-hd .wp-en,
+.pr-page .s-ttl .wp-en, .pr-page .s-sub .wp-en, .pr-page .s-hd .wp-en {
+  font-family: var(--f-hd-en, var(--f-en, sans-serif)) !important;
+}
+#a4 .dh, #a4 .dh-dow, #a4 .dh-num, #a4 .dh-hol, #a4 .mcal,
+.pr-page .dh, .pr-page .dh-dow, .pr-page .dh-num, .pr-page .dh-hol, .pr-page .mcal {
+  font-family: var(--f-dw-jp, var(--f-jp, sans-serif)) !important;
+}
+#a4 .dh .wp-en, #a4 .dh-dow .wp-en, #a4 .dh-num .wp-en, #a4 .dh-hol .wp-en, #a4 .mcal .wp-en,
+.pr-page .dh .wp-en, .pr-page .dh-dow .wp-en, .pr-page .dh-num .wp-en, .pr-page .dh-hol .wp-en, .pr-page .mcal .wp-en {
+  font-family: var(--f-dw-en, var(--f-en, sans-serif)) !important;
+}
+#a4 .ax, #a4 .cc, #a4 .pl-blk, #a4 .ev-tm, #a4 .tr-tm, #a4 .tr-st-times, #a4 .tr-v75-tm-col, #a4 .tr-v71-tm-col,
+#a4 .tr-fare, #a4 .tr-fare-pill, #a4 .tr-v75-fare, #a4 .tr-lf, #a4 .tr-walk-min, #a4 .tr-vtm, #a4 .v79-chip-tm,
+.pr-page .ax, .pr-page .cc, .pr-page .pl-blk, .pr-page .ev-tm, .pr-page .tr-tm, .pr-page .tr-st-times, .pr-page .tr-v75-tm-col, .pr-page .tr-v71-tm-col,
+.pr-page .tr-fare, .pr-page .tr-fare-pill, .pr-page .tr-v75-fare, .pr-page .tr-lf, .pr-page .tr-walk-min, .pr-page .tr-vtm, .pr-page .v79-chip-tm {
+  font-family: var(--f-ax-jp, var(--f-jp, sans-serif)) !important;
+}
+#a4 .ax .wp-en, #a4 .cc .wp-en, #a4 .pl-blk .wp-en, #a4 .ev-tm .wp-en, #a4 .tr-tm .wp-en, #a4 .tr-st-times .wp-en, #a4 .tr-v75-tm-col .wp-en, #a4 .tr-v71-tm-col .wp-en,
+#a4 .tr-fare .wp-en, #a4 .tr-v75-fare .wp-en, #a4 .tr-walk-min .wp-en, #a4 .v79-chip-tm .wp-en, #a4 .v79-pl-circ,
+.pr-page .ax .wp-en, .pr-page .cc .wp-en, .pr-page .pl-blk .wp-en, .pr-page .ev-tm .wp-en, .pr-page .tr-tm .wp-en, .pr-page .tr-st-times .wp-en, .pr-page .tr-v75-tm-col .wp-en, .pr-page .tr-v71-tm-col .wp-en,
+.pr-page .tr-fare .wp-en, .pr-page .tr-v75-fare .wp-en, .pr-page .tr-walk-min .wp-en, .pr-page .v79-chip-tm .wp-en, .pr-page .v79-pl-circ {
+  font-family: var(--f-ax-en, var(--f-en, sans-serif)) !important;
+}
+#a4 .ev-t, #a4 .lch, #a4 .mce, #a4 .tr-stn, #a4 .tr-st-name, #a4 .tr-v74-big, #a4 .tr-v74-sm, #a4 .v79-ad-chip, #a4 .v79-chip-ttl, #a4 .v79-mo-span, #a4 .v77-md-bar,
+.pr-page .ev-t, .pr-page .lch, .pr-page .mce, .pr-page .tr-stn, .pr-page .tr-st-name, .pr-page .tr-v74-big, .pr-page .tr-v74-sm, .pr-page .v79-ad-chip, .pr-page .v79-chip-ttl, .pr-page .v79-mo-span, .pr-page .v77-md-bar {
+  font-family: var(--f-tt-jp, var(--f-jp, sans-serif)) !important;
+}
+#a4 .ev-t .wp-en, #a4 .lch .wp-en, #a4 .mce .wp-en, #a4 .tr-stn .wp-en, #a4 .tr-st-name .wp-en, #a4 .v79-ad-chip .wp-en, #a4 .v79-mo-span .wp-en,
+.pr-page .ev-t .wp-en, .pr-page .lch .wp-en, .pr-page .mce .wp-en, .pr-page .tr-stn .wp-en, .pr-page .tr-st-name .wp-en, .pr-page .v79-ad-chip .wp-en, .pr-page .v79-mo-span .wp-en {
+  font-family: var(--f-tt-en, var(--f-en, sans-serif)) !important;
+}
+#a4 .ev-bd, #a4 .ev-l, #a4 .ev-tc, #a4 .ev-m, #a4 .tr-card, #a4 .tr-head, #a4 .tr-leg-sub, #a4 .tr-v75-leg-body, #a4 .tr-pl, #a4 .tr-st-plat, #a4 .tr-exit-card,
+.pr-page .ev-bd, .pr-page .ev-l, .pr-page .ev-tc, .pr-page .ev-m, .pr-page .tr-card, .pr-page .tr-head, .pr-page .tr-leg-sub, .pr-page .tr-v75-leg-body, .pr-page .tr-pl, .pr-page .tr-st-plat, .pr-page .tr-exit-card {
+  font-family: var(--f-dt-jp, var(--f-jp, sans-serif)) !important;
+}
+#a4 .ev-bd .wp-en, #a4 .ev-l .wp-en, #a4 .ev-tc .wp-en, #a4 .ev-m .wp-en, #a4 .tr-card .wp-en, #a4 .tr-head .wp-en, #a4 .tr-leg-sub .wp-en, #a4 .tr-v75-leg-body .wp-en, #a4 .tr-pl .wp-en, #a4 .tr-exit-card .wp-en,
+.pr-page .ev-bd .wp-en, .pr-page .ev-l .wp-en, .pr-page .ev-tc .wp-en, .pr-page .ev-m .wp-en, .pr-page .tr-card .wp-en, .pr-page .tr-head .wp-en, .pr-page .tr-leg-sub .wp-en, .pr-page .tr-v75-leg-body .wp-en, .pr-page .tr-pl .wp-en, .pr-page .tr-exit-card .wp-en {
+  font-family: var(--f-dt-en, var(--f-en, sans-serif)) !important;
+}
+#a4 .f-memo, #a4 .f-memo textarea, #a4 .f-todo, #a4 .f-todo input, #a4 .ds textarea,
+.pr-page .f-memo, .pr-page .f-memo textarea, .pr-page .f-todo, .pr-page .f-todo input, .pr-page .ds textarea {
+  font-family: var(--f-ft-jp, var(--f-jp, sans-serif)) !important;
+}
+#a4 .f-memo .wp-en, #a4 .f-todo .wp-en,
+.pr-page .f-memo .wp-en, .pr-page .f-todo .wp-en {
+  font-family: var(--f-ft-en, var(--f-en, sans-serif)) !important;
+}
+</style>
+
+<script>
+window.__wpStart = 'V90PdfFontFix';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+/* Convert double quotes to single quotes so font stacks stay 100% XML-safe inside SVG <foreignObject> */
+function safeFontStack(stack){
+  return String(stack || 'sans-serif').replace(/"/g, "'").trim();
+}
+
+/* ===== 1. Resolve Complete Font Stacks (Base + 6 Slots, Respecting V60 & V61 Osaka) ===== */
+WP.computeFontStacksV90 = function(state){
+  var S = state || WP.S || {};
+  var g = S.d || {};
+  var resolve = (typeof WP.resolveSingleFontStack === 'function')
+    ? function(k, kind, loc){ return safeFontStack(WP.resolveSingleFontStack(k, kind, loc)); }
+    : function(k, kind){ return safeFontStack(kind === 'en' ? (WP.SYS_EN_STACK || 'sans-serif') : (WP.SYS_JP_STACK || 'sans-serif')); };
+
+  var jpKey = (g.fJp !== undefined && g.fJp !== '') ? g.fJp : (g.fBase || 'system');
+  var enKey = (g.fEn !== undefined && g.fEn !== '') ? g.fEn : 'system';
+  var locF  = g.fLocal || '';
+
+  var baseJp = resolve(jpKey, 'jp', locF);
+  var baseEn = resolve(enKey, 'en', locF);
+  var vars = { '--f-jp': baseJp, '--f-en': baseEn };
+  var slotMap = {};
+
+  var slots = [['hd','fHd'],['dw','fDw'],['ax','fAx'],['tt','fTt'],['dt','fDt'],['ft','fFt']];
+  for(var i = 0; i < slots.length; i++){
+    var k = slots[i][0], fk = slots[i][1];
+    var sl = (g.slots && g.slots[k]) ? g.slots[k] : {};
+    var jk = sl.jp || sl.fJp || g[fk + 'Jp'] || g[fk] || sl.font || sl.f || '';
+    var ek = sl.en || sl.fEn || g[fk + 'En'] || '';
+    var js = jk ? resolve(jk, 'jp', locF) : baseJp;
+    var es = ek ? resolve(ek, 'en', locF) : baseEn;
+    vars['--f-' + k] = js;
+    vars['--f-' + k + '-jp'] = js;
+    vars['--f-' + k + '-en'] = es;
+    slotMap[k] = { jp: js, en: es };
+  }
+  return { baseJp: baseJp, baseEn: baseEn, vars: vars, slots: slotMap };
+};
+
+/* ===== 2. Bake Resolved Fonts Directly Onto Target Root & Children (Immune to Clone/Selector Loss) ===== */
+var SLOT_SELECTORS_V90 = [
+  ['hd', '.s-ttl, .s-sub, .s-hd'],
+  ['dw', '.dh, .dh-dow, .dh-num, .dh-hol, .mcal'],
+  ['ax', '.ax, .cc, .pl-blk, .ev-tm, .tr-tm, .tr-st-times, .tr-v75-tm-col, .tr-v71-tm-col, .tr-fare, .tr-fare-pill, .tr-v75-fare, .tr-lf, .tr-walk-min, .tr-vtm, .v79-chip-tm'],
+  ['tt', '.ev-t, .lch, .mce, .tr-stn, .tr-st-name, .tr-v74-big, .tr-v74-sm, .v79-ad-chip, .v79-chip-ttl, .v79-mo-span, .v77-md-bar'],
+  ['dt', '.ev-bd, .ev-l, .ev-tc, .ev-m, .tr-card, .tr-head, .tr-leg-sub, .tr-v75-leg-body, .tr-pl, .tr-st-plat, .tr-exit-card'],
+  ['ft', '.f-memo, .f-memo textarea, .f-todo, .f-todo input, .ds textarea']
+];
+
+WP.bakeResolvedFontsV90 = function(root, state){
+  var elRoot = root || getEl('a4');
+  if(!elRoot) return;
+  var c = WP.computeFontStacksV90(state || WP.S);
+
+  /* Set all CSS custom properties on target root */
+  var ks = Object.keys(c.vars);
+  for(var i = 0; i < ks.length; i++){
+    elRoot.style.setProperty(ks[i], c.vars[ks[i]]);
+  }
+  elRoot.style.setProperty('font-family', c.baseJp, 'important');
+
+  /* Ensure .wp-en spans exist on all newly added v74..v89 nodes (respecting v54 SVG skip) */
+  if(typeof WP.applySplitFonts === 'function'){
+    try { WP.applySplitFonts(elRoot); } catch(e){}
+  }
+
+  /* Base .wp-en spans */
+  var allEn = elRoot.querySelectorAll('.wp-en');
+  for(var e0 = 0; e0 < allEn.length; e0++){
+    allEn[e0].style.setProperty('font-family', c.baseEn, 'important');
+  }
+
+  /* Per-slot concrete font baking (overrides any nested var() loss in canvas/SVG/print) */
+  for(var si = 0; si < SLOT_SELECTORS_V90.length; si++){
+    var key = SLOT_SELECTORS_V90[si][0];
+    var sel = SLOT_SELECTORS_V90[si][1];
+    var st = c.slots[key];
+    if(!st) continue;
+    var nodes = elRoot.querySelectorAll(sel);
+    for(var ni = 0; ni < nodes.length; ni++){
+      var nd = nodes[ni];
+      nd.style.setProperty('font-family', st.jp, 'important');
+      var enKids = nd.querySelectorAll('.wp-en');
+      for(var ek = 0; ek < enKids.length; ek++){
+        enKids[ek].style.setProperty('font-family', st.en, 'important');
+      }
+    }
+  }
+
+  /* Platform circles use axis EN font */
+  var circs = elRoot.querySelectorAll('.v79-pl-circ');
+  for(var ci = 0; ci < circs.length; ci++){
+    circs[ci].style.setProperty('font-family', (c.slots.ax && c.slots.ax.en) || c.baseEn, 'important');
+  }
+};
+
+/* ===== 3. Google Fonts Subset-Aware Base64 Embedding Engine (Fixes SVG <foreignObject> & Raw PDF) ===== */
+var cssTextCache = {};     /* googleFontsCssUrl -> css text */
+var fontDataUriCache = {}; /* woff2Url -> data:font/woff2;base64,... */
+var embeddedCacheSig = '';
+WP._v90EmbeddedFontCss = '';
+
+function collectActiveCodePoints(state){
+  var S = state || WP.S || {};
+  var chunks = [
+    '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
+    ':/-.,・()（）[]【】¥￥★!！?？→⇒⇒〜~〜+-×÷%#&@_=* ',
+    '日月火水木金土年月日時分秒週第限終日移動計着発番線号線徒歩出口改札前後上下左右前後今日休祝振替',
+    '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'
+  ];
+
+  var a4 = getEl('a4');
+  if(a4 && a4.textContent) chunks.push(a4.textContent);
+
+  if(Array.isArray(S.cals)){
+    for(var i = 0; i < S.cals.length; i++){
+      if(S.cals[i] && S.cals[i].name) chunks.push(S.cals[i].name);
+    }
+  }
+  if(Array.isArray(S.evs)){
+    for(var j = 0; j < S.evs.length; j++){
+      var ev = S.evs[j];
+      if(!ev) continue;
+      if(ev.title) chunks.push(ev.title);
+      if(ev.loc) chunks.push(ev.loc);
+      if(ev.tc) chunks.push(ev.tc);
+      if(ev.memo) chunks.push(ev.memo);
+      if(Array.isArray(ev.stations)){
+        for(var si = 0; si < ev.stations.length; si++){
+          var st = ev.stations[si];
+          if(!st) continue;
+          if(st.name) chunks.push(st.name);
+          if(st.exit) chunks.push(st.exit);
+          if(st.depP) chunks.push(st.depP);
+          if(st.arrP) chunks.push(st.arrP);
+        }
+      }
+      if(Array.isArray(ev.legs)){
+        for(var li = 0; li < ev.legs.length; li++){
+          if(ev.legs[li] && ev.legs[li].ln) chunks.push(ev.legs[li].ln);
+        }
+      }
+    }
+  }
+  if(S.memos && typeof S.memos === 'object'){
+    var mks = Object.keys(S.memos);
+    for(var m = 0; m < mks.length; m++){
+      if(typeof S.memos[mks[m]] === 'string') chunks.push(S.memos[mks[m]]);
+    }
+  }
+  if(Array.isArray(S.periods)){
+    for(var p = 0; p < S.periods.length; p++){
+      if(S.periods[p] && S.periods[p].l) chunks.push(S.periods[p].l);
+    }
+  }
+
+  var joined = chunks.join('');
+  var seen = {}, cps = [];
+  for(var idx = 0; idx < joined.length; idx++){
+    var cp = joined.codePointAt ? joined.codePointAt(idx) : joined.charCodeAt(idx);
+    if(cp > 0xFFFF) idx++;
+    if(!seen[cp]){
+      seen[cp] = true;
+      cps.push(cp);
+    }
+  }
+  return cps;
+}
+
+function parseUnicodeRange(rangeStr){
+  var ranges = [];
+  var parts = String(rangeStr || '').split(',');
+  for(var i = 0; i < parts.length; i++){
+    var p = parts[i].trim().replace(/^U\+/i, '');
+    if(!p) continue;
+    if(p.indexOf('-') !== -1){
+      var ab = p.split('-');
+      var a = parseInt(ab[0], 16), b = parseInt(ab[1], 16);
+      if(!isNaN(a) && !isNaN(b)) ranges.push([a, b]);
+    } else if(p.indexOf('?') !== -1){
+      var lo = parseInt(p.replace(/\?/g, '0'), 16);
+      var hi = parseInt(p.replace(/\?/g, 'F'), 16);
+      if(!isNaN(lo) && !isNaN(hi)) ranges.push([lo, hi]);
+    } else {
+      var v = parseInt(p, 16);
+      if(!isNaN(v)) ranges.push([v, v]);
+    }
+  }
+  return ranges;
+}
+
+function blockMatchesCodePoints(blockCss, cps){
+  var rm = blockCss.match(/unicode-range\s*:\s*([^;]+);/i);
+  if(!rm) return true;
+  var ranges = parseUnicodeRange(rm[1]);
+  if(!ranges.length) return true;
+  for(var i = 0; i < cps.length; i++){
+    var cp = cps[i];
+    for(var r = 0; r < ranges.length; r++){
+      if(cp >= ranges[r][0] && cp <= ranges[r][1]) return true;
+    }
+  }
+  return false;
+}
+
+function arrayBufferToBase64(buf){
+  var bytes = new Uint8Array(buf);
+  var bin = '';
+  for(var i = 0; i < bytes.length; i += 8192){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  }
+  return btoa(bin);
+}
+
+function getActiveGoogleFontUrls(){
+  /* Ensure V60 has created <link> tags for all configured fonts */
+  WP.computeFontStacksV90(WP.S);
+  var links = document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis.com"]');
+  var urls = [], seen = {};
+  for(var i = 0; i < links.length; i++){
+    var h = links[i].href;
+    if(h && !seen[h]){ seen[h] = true; urls.push(h); }
+  }
+  return urls;
+}
+
+function computeFontCacheSig(){
+  var urls = getActiveGoogleFontUrls();
+  var a4 = getEl('a4');
+  var len = a4 && a4.textContent ? a4.textContent.length : 0;
+  var evLen = (WP.S && Array.isArray(WP.S.evs)) ? WP.S.evs.length : 0;
+  return urls.join('|') + '::' + len + '::' + evLen;
+}
+
+function runPool(tasks, concurrency){
+  var idx = 0, active = 0;
+  return new Promise(function(resolve){
+    if(!tasks.length){ resolve(); return; }
+    function next(){
+      while(active < concurrency && idx < tasks.length){
+        var fn = tasks[idx++];
+        active++;
+        Promise.resolve().then(fn).catch(function(){}).then(function(){
+          active--;
+          if(idx >= tasks.length && active === 0) resolve();
+          else next();
+        });
+      }
+    }
+    next();
+  });
+}
+
+function updateEmbeddedStyleTag(css){
+  var st = getEl('wp-v90-embedded-fonts');
+  if(!st){
+    st = document.createElement('style');
+    st.id = 'wp-v90-embedded-fonts';
+    document.head.appendChild(st);
+  }
+  st.textContent = css || '';
+}
+
+var inflightPrepPromise = null;
+
+WP.prepareEmbeddedFontsV90 = function(forceRefresh){
+  var sig = computeFontCacheSig();
+  var urls = getActiveGoogleFontUrls();
+
+  if(!urls.length){
+    WP._v90EmbeddedFontCss = '';
+    embeddedCacheSig = sig;
+    updateEmbeddedStyleTag('');
+    return (document.fonts && document.fonts.ready) ? document.fonts.ready.then(function(){ return ''; }) : Promise.resolve('');
+  }
+  if(!forceRefresh && embeddedCacheSig === sig && WP._v90EmbeddedFontCss){
+    return Promise.resolve(WP._v90EmbeddedFontCss);
+  }
+  if(inflightPrepPromise) return inflightPrepPromise;
+
+  inflightPrepPromise = (function(){
+    var cps = collectActiveCodePoints(WP.S);
+
+    /* Step 1: Fetch Google Fonts CSS sheets */
+    var cssTasks = urls.map(function(u){
+      return function(){
+        if(cssTextCache[u]) return Promise.resolve();
+        return fetch(u, { mode: 'cors', credentials: 'omit' })
+          .then(function(r){ return r.ok ? r.text() : ''; })
+          .then(function(txt){ if(txt) cssTextCache[u] = txt; })
+          .catch(function(){});
+      };
+    });
+
+    return runPool(cssTasks, 6).then(function(){
+      /* Step 2: Filter @font-face blocks to only unicode-ranges actually needed */
+      var matchedBlocks = [];
+      var fontUrlsToFetch = [], seenFontUrl = {};
+
+      for(var i = 0; i < urls.length; i++){
+        var cssTxt = cssTextCache[urls[i]] || '';
+        if(!cssTxt) continue;
+        var re = /@font-face\s*\{[^}]+\}/g;
+        var m;
+        while((m = re.exec(cssTxt)) !== null){
+          var blk = m[0];
+          if(!blockMatchesCodePoints(blk, cps)) continue;
+          matchedBlocks.push(blk);
+          var urlRe = /url\((['"]?)(https?:\/\/[^)'"]+)\1\)/g;
+          var um;
+          while((um = urlRe.exec(blk)) !== null){
+            var fu = um[2];
+            if(!fontDataUriCache[fu] && !seenFontUrl[fu]){
+              seenFontUrl[fu] = true;
+              fontUrlsToFetch.push(fu);
+            }
+          }
+        }
+      }
+
+      /* Step 3: Fetch needed .woff2 binaries in parallel & encode to Base64 */
+      var binTasks = fontUrlsToFetch.map(function(fu){
+        return function(){
+          return fetch(fu, { mode: 'cors', credentials: 'omit' })
+            .then(function(r){
+              if(!r.ok) return null;
+              var ct = (r.headers && r.headers.get('content-type')) || 'font/woff2';
+              if(ct.indexOf(';') !== -1) ct = ct.split(';')[0].trim();
+              if(!ct || ct === 'application/octet-stream'){
+                ct = /\.woff2(?:\?|$)/i.test(fu) ? 'font/woff2' : (/\.woff(?:\?|$)/i.test(fu) ? 'font/woff' : 'font/ttf');
+              }
+              return r.arrayBuffer().then(function(buf){
+                fontDataUriCache[fu] = 'data:' + ct + ';base64,' + arrayBufferToBase64(buf);
+              });
+            })
+            .catch(function(){});
+        };
+      });
+
+      /* Safety timeout (6s) so slow network never hangs PDF export */
+      var fetchAll = Promise.race([
+        runPool(binTasks, 8),
+        new Promise(function(res){ setTimeout(res, 6000); })
+      ]);
+
+      return fetchAll.then(function(){
+        var finalBlocks = [];
+        for(var b = 0; b < matchedBlocks.length; b++){
+          var replaced = matchedBlocks[b].replace(/url\((['"]?)(https?:\/\/[^)'"]+)\1\)/g, function(full, q, fu){
+            if(fontDataUriCache[fu]) return "url('" + fontDataUriCache[fu] + "')";
+            return full;
+          });
+          finalBlocks.push(replaced.replace(/"/g, "'"));
+        }
+        var outCss = finalBlocks.join('\n');
+        WP._v90EmbeddedFontCss = outCss;
+        embeddedCacheSig = sig;
+        updateEmbeddedStyleTag(outCss);
+
+        /* Also wait briefly for browser font activation */
+        if(document.fonts && document.fonts.ready){
+          return Promise.race([
+            document.fonts.ready,
+            new Promise(function(res){ setTimeout(res, 1200); })
+          ]).then(function(){ return outCss; });
+        }
+        return outCss;
+      });
+    });
+  })().catch(function(){
+    return WP._v90EmbeddedFontCss || '';
+  }).then(function(res){
+    inflightPrepPromise = null;
+    return res;
+  });
+
+  return inflightPrepPromise;
+};
+
+/* Build Complete Self-Contained CSS Block for SVG <foreignObject> & Standalone Print */
+WP.getSvgInlineFontCssV90 = function(){
+  var c = WP.computeFontStacksV90(WP.S);
+  var ks = Object.keys(c.vars), vl = '';
+  for(var i = 0; i < ks.length; i++){
+    vl += ks[i] + ':' + c.vars[ks[i]] + ';';
+  }
+  var rootVarsCss = ':root,body,#a4,.pr-page{' + vl + 'font-family:' + c.baseJp + '!important;}';
+  var v90St = getEl('wp-v90-font-style');
+  var rulesCss = v90St ? v90St.textContent : '';
+  var embCss = WP._v90EmbeddedFontCss || '';
+  return embCss + '\n' + rootVarsCss + '\n' + rulesCss;
+};
+
+/* ===== 4. Intercept SVG <foreignObject> Serialization (Blob & Image.src) to Inject Embedded Fonts ===== */
+(function patchSvgForeignObjectFonts(){
+  if(window.__v90SvgPatched) return;
+  window.__v90SvgPatched = true;
+
+  function injectFontsIntoSvgString(svgStr){
+    if(typeof svgStr !== 'string') return svgStr;
+    if(svgStr.indexOf('<foreignObject') === -1) return svgStr;
+    if(svgStr.indexOf('wp-v90-svg-fonts') !== -1) return svgStr;
+    var css = WP.getSvgInlineFontCssV90();
+    if(!css) return svgStr;
+    var safeCss = css.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    var styleTag = '<style id="wp-v90-svg-fonts" type="text/css">' + safeCss + '</style>';
+    var m = svgStr.match(/<svg\b[^>]*>/i);
+    if(m){
+      var idx = m.index + m[0].length;
+      return svgStr.slice(0, idx) + styleTag + svgStr.slice(idx);
+    }
+    return svgStr;
+  }
+
+  /* 4A. Patch SVG Blob Construction (Used by Zero-Dependency Raw PDF & PNG/JPEG Exporters) */
+  if(typeof window.Blob === 'function'){
+    var NativeBlob = window.Blob;
+    var PatchedBlob = function(parts, opts){
+      if(opts && opts.type && /svg\+xml/i.test(String(opts.type)) && Array.isArray(parts)){
+        try {
+          var newParts = [];
+          for(var i = 0; i < parts.length; i++){
+            var p = parts[i];
+            newParts.push((typeof p === 'string' && p.indexOf('<foreignObject') !== -1) ? injectFontsIntoSvgString(p) : p);
+          }
+          return new NativeBlob(newParts, opts);
+        } catch(e){}
+      }
+      return new NativeBlob(parts, opts);
+    };
+    PatchedBlob.prototype = NativeBlob.prototype;
+    try { Object.setPrototypeOf(PatchedBlob, NativeBlob); } catch(e){}
+    window.Blob = PatchedBlob;
+  }
+
+  /* 4B. Patch data:image/svg+xml Assigned Directly to Image.prototype.src */
+  try {
+    var desc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    if(desc && desc.set && desc.get){
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {
+        configurable: true,
+        enumerable: true,
+        get: function(){ return desc.get.call(this); },
+        set: function(val){
+          if(typeof val === 'string' && val.indexOf('data:image/svg+xml') === 0){
+            try {
+              var comma = val.indexOf(',');
+              if(comma !== -1){
+                var head = val.slice(0, comma + 1);
+                var body = val.slice(comma + 1);
+                if(/;base64/i.test(head)){
+                  var bin = atob(body);
+                  var bytes = new Uint8Array(bin.length);
+                  for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                  var decoded = new TextDecoder('utf-8').decode(bytes);
+                  if(decoded.indexOf('<foreignObject') !== -1 && decoded.indexOf('wp-v90-svg-fonts') === -1){
+                    var patched = injectFontsIntoSvgString(decoded);
+                    var encBytes = new TextEncoder().encode(patched);
+                    val = head + arrayBufferToBase64(encBytes.buffer);
+                  }
+                } else {
+                  var dec = decodeURIComponent(body);
+                  if(dec.indexOf('<foreignObject') !== -1 && dec.indexOf('wp-v90-svg-fonts') === -1){
+                    val = head + encodeURIComponent(injectFontsIntoSvgString(dec));
+                  }
+                }
+              }
+            } catch(err){}
+          }
+          return desc.set.call(this, val);
+        }
+      });
+    }
+  } catch(e){}
+})();
+
+/* ===== 5. Hook Standalone Print / Browser Save-as-PDF (WP.buildPrintDocument) ===== */
+var origPrintV90 = WP.buildPrintDocument;
+if(typeof origPrintV90 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    var out = origPrintV90.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var c = WP.computeFontStacksV90(WP.S);
+    var fullCss = WP.getSvgInlineFontCssV90();
+    var printOverrideCss = '@media print{' +
+      ':root,body,#a4,.pr-page{font-family:' + c.baseJp + '!important;}' +
+    '}';
+    var links = '';
+    var urls = getActiveGoogleFontUrls();
+    for(var i = 0; i < urls.length; i++){
+      if(out.doc.indexOf(urls[i]) === -1){
+        links += '<link rel="stylesheet" href="' + urls[i].replace(/"/g, '&quot;') + '">';
+      }
+    }
+
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var fontPayload = JSON.stringify({
+      baseJp: c.baseJp,
+      baseEn: c.baseEn,
+      vars: c.vars,
+      slots: c.slots,
+      slotSelectors: SLOT_SELECTORS_V90
+    });
+
+    /* Defer premature window.print() until document.fonts.ready AND bake concrete slot fonts onto every .pr-page */
+    var pJs = openTag + '(function(){' +
+      'var F=' + fontPayload + ';' +
+      'function bakePages(){' +
+        'var ps=document.querySelectorAll(".pr-page,#a4");' +
+        'var ks=Object.keys(F.vars);' +
+        'for(var p=0;p<ps.length;p++){' +
+          'var root=ps[p];' +
+          'for(var k=0;k<ks.length;k++) root.style.setProperty(ks[k],F.vars[ks[k]]);' +
+          'root.style.setProperty("font-family",F.baseJp,"important");' +
+          'if(window.WP&&typeof window.WP.applySplitFonts==="function"){try{window.WP.applySplitFonts(root);}catch(e){}}' +
+          'var ens=root.querySelectorAll(".wp-en");' +
+          'for(var e0=0;e0<ens.length;e0++) ens[e0].style.setProperty("font-family",F.baseEn,"important");' +
+          'for(var s=0;s<F.slotSelectors.length;s++){' +
+            'var st=F.slots[F.slotSelectors[s][0]];if(!st)continue;' +
+            'var ns=root.querySelectorAll(F.slotSelectors[s][1]);' +
+            'for(var n=0;n<ns.length;n++){' +
+              'ns[n].style.setProperty("font-family",st.jp,"important");' +
+              'var ek=ns[n].querySelectorAll(".wp-en");' +
+              'for(var j=0;j<ek.length;j++) ek[j].style.setProperty("font-family",st.en,"important");' +
+            '}' +
+          '}' +
+          'var cs=root.querySelectorAll(".v79-pl-circ");' +
+          'for(var c0=0;c0<cs.length;c0++) cs[c0].style.setProperty("font-family",(F.slots.ax&&F.slots.ax.en)||F.baseEn,"important");' +
+        '}' +
+      '}' +
+      'var origWinPrint=window.print;var fontsDone=false;' +
+      'if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){fontsDone=true;bakePages();});}' +
+      'else{fontsDone=true;}' +
+      'if(typeof origWinPrint==="function"){' +
+        'window.print=function(){' +
+          'bakePages();' +
+          'if(fontsDone||!document.fonts||!document.fonts.ready){return origWinPrint.call(window);}' +
+          'Promise.race([document.fonts.ready,new Promise(function(r){setTimeout(r,1500);})]).then(function(){' +
+            'fontsDone=true;bakePages();setTimeout(function(){origWinPrint.call(window);},30);' +
+          '});' +
+        '};' +
+      '}' +
+      'window.addEventListener("DOMContentLoaded",bakePages);' +
+      'window.addEventListener("load",function(){bakePages();setTimeout(bakePages,100);});' +
+    '})();' + closeTag;
+
+    out.doc = out.doc.replace('</head>', links + '<style id="wp-v90-print-fonts">' + fullCss + '\n' + printOverrideCss + '</style></head>');
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* ===== 6. Hook Render Sheet, V60 Fonts, FitCondensed (Used by V69 Capture), & Export Clicks ===== */
+var origApplyV60V90 = WP.applyV60Fonts;
+if(typeof origApplyV60V90 === 'function'){
+  WP.applyV60Fonts = function(root, state){
+    var r = origApplyV60V90.apply(this, arguments);
+    try { WP.bakeResolvedFontsV90(root || getEl('a4'), state || WP.S); } catch(e){}
+    return r;
+  };
+}
+
+var origRenderV90 = WP.renderSheet;
+if(typeof origRenderV90 === 'function'){
+  WP.renderSheet = function(){
+    var r = origRenderV90.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4){ try { WP.bakeResolvedFontsV90(a4, WP.S); } catch(e){} }
+    return r;
+  };
+}
+
+var origFitV90 = WP.fitCondensedText;
+if(typeof origFitV90 === 'function'){
+  WP.fitCondensedText = function(root){
+    var r = origFitV90.apply(this, arguments);
+    var tgt = root || getEl('a4');
+    if(tgt && tgt.querySelector){
+      try { WP.bakeResolvedFontsV90(tgt, WP.S); } catch(e){}
+    }
+    return r;
+  };
+}
+
+/* Ensure Embedded Fonts Are Ready Before Any Raw PDF / Image / Print Button Fires */
+var bypassV90Click = false;
+var busyV90Prep = false;
+
+function isExportButton(btn){
+  if(!btn || btn.tagName !== 'BUTTON') return false;
+  var id = String(btn.id || '');
+  if(id === 'bPrint' || id === 'bPrn2') return true;
+  if(btn.closest && btn.closest('#v69ExpCenter, #v67ExpPanel')){
+    var txt = (btn.textContent || '').trim();
+    if(/PDF|画像|PNG|JPEG|JPG|印刷|出力|生成/i.test(txt) && !/プレビュー/.test(txt)) return true;
+  }
+  return false;
+}
+
+document.addEventListener('click', function(e){
+  if(bypassV90Click) return;
+  var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+  if(!isExportButton(btn)) return;
+
+  var a4 = getEl('a4');
+  if(a4 && WP.S){ try { WP.bakeResolvedFontsV90(a4, WP.S); } catch(err){} }
+
+  var urls = getActiveGoogleFontUrls();
+  var sig = computeFontCacheSig();
+  /* Fast synchronous path when no Google Fonts or already embedded (preserves Safari user-gesture!) */
+  if(!urls.length || (embeddedCacheSig === sig && WP._v90EmbeddedFontCss)){
+    return;
+  }
+
+  /* Slow path only if user clicked right after selecting a new Google Font before background cache finished */
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if(busyV90Prep) return;
+  busyV90Prep = true;
+  if(typeof WP.toast === 'function') WP.toast('PDF・画像出力用にフォントを埋め込み中...');
+
+  WP.prepareEmbeddedFontsV90(false).then(function(){
+    if(a4 && WP.S){ try { WP.bakeResolvedFontsV90(a4, WP.S); } catch(err){} }
+    busyV90Prep = false;
+    bypassV90Click = true;
+    try { btn.click(); } finally {
+      setTimeout(function(){ bypassV90Click = false; }, 120);
+    }
+  }).catch(function(){
+    busyV90Prep = false;
+    bypassV90Click = true;
+    try { btn.click(); } finally {
+      setTimeout(function(){ bypassV90Click = false; }, 120);
+    }
+  });
+}, true);
+
+/* Refresh Embedded Fonts in Background Whenever Font Settings Change */
+var prepTimerV90 = null;
+function scheduleBackgroundFontEmbed(delayMs){
+  if(prepTimerV90) clearTimeout(prepTimerV90);
+  prepTimerV90 = setTimeout(function(){
+    var a4 = getEl('a4');
+    if(a4 && WP.S){ try { WP.bakeResolvedFontsV90(a4, WP.S); } catch(e){} }
+    WP.prepareEmbeddedFontsV90(false);
+  }, delayMs || 400);
+}
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset || !el.dataset.b) return;
+  var b = el.dataset.b;
+  if(b.indexOf('d.f') === 0 || b.indexOf('d.slots.') === 0 || b === 'v.fontSymMode'){
+    scheduleBackgroundFontEmbed(180);
+  }
+});
+
+window.addEventListener('beforeprint', function(){
+  var a4 = getEl('a4');
+  if(a4 && WP.S){ try { WP.bakeResolvedFontsV90(a4, WP.S); } catch(e){} }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  scheduleBackgroundFontEmbed(850);
+});
+})();
+window.__wpDone = 'V90PdfFontFix';
+</script>

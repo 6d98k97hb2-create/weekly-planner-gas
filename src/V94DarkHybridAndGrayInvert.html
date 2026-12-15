@@ -1,0 +1,592 @@
+<style id="wp-v94-style">
+/* ===== 1. White-Tinted Hybrid Period Watermark & Lines on Dark Mode ===== */
+:is(#a4.v92-dark, .pr-page.v92-dark) .dc .ttb,
+:is(#a4.v92-dark, .pr-page.v92-dark) .tt-band {
+  border-top-color: var(--v94-ttb-bd, rgba(255, 255, 255, 0.32)) !important;
+  border-bottom-color: var(--v94-ttb-bd, rgba(255, 255, 255, 0.32)) !important;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .dc .ttb.v92-ttb-even:not(.v94-ttb-border-only) {
+  background: var(--v94-ttb-even, rgba(255, 255, 255, 0.12)) !important;
+  background-color: var(--v94-ttb-even, rgba(255, 255, 255, 0.12)) !important;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .dc .ttb.v92-ttb-odd:not(.v94-ttb-border-only) {
+  background: var(--v94-ttb-odd, rgba(255, 255, 255, 0.05)) !important;
+  background-color: var(--v94-ttb-odd, rgba(255, 255, 255, 0.05)) !important;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .dc .ttb.v94-ttb-border-only {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .dc .ttb.v94-ttb-left {
+  border-left-color: rgba(255, 255, 255, 0.56) !important;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .dc .ttb span,
+:is(#a4.v92-dark, .pr-page.v92-dark) .dc .ttb-lbl,
+:is(#a4.v92-dark, .pr-page.v92-dark) .tt-band span {
+  background: rgba(15, 23, 42, 0.72) !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.36) !important;
+}
+/* Watermark Text Inside Hybrid Period Overlay (if any) */
+:is(#a4.v92-dark, .pr-page.v92-dark) .dc .ttb .ttb-wm,
+:is(#a4.v92-dark, .pr-page.v92-dark) .dc .hyb-wm,
+:is(#a4.v92-dark, .pr-page.v92-dark) .dc .tt-wm {
+  color: rgba(255, 255, 255, 0.24) !important;
+  background: transparent !important;
+  border: none !important;
+}
+/* Hybrid Period Lane Blocks (.pl-blk) */
+:is(#a4.v92-dark, .pr-page.v92-dark) .hyb-lane .pl-blk:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .hyb-lane .pl-blk:nth-child(even) {
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+
+/* ===== 2. Inverted Gray-Calendar Event Card Inner Text & Pills ===== */
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light .ev-t,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light .v79-chip-ttl {
+  color: #0f172a !important;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light .ev-tm,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light .ev-l,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light .ev-tc,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light .ev-m,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light .ev-bd,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light .v79-chip-tm {
+  color: #1e293b !important;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light .ev-tc,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light .ev-teacher-pill,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light .room-pill,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-light .v79-chip-days {
+  background: rgba(15, 23, 42, 0.10) !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, 0.24) !important;
+}
+
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark .ev-t,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark .v79-chip-ttl {
+  color: #f8fafc !important;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark .ev-tm,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark .ev-l,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark .ev-tc,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark .ev-m,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark .ev-bd,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark .v79-chip-tm {
+  color: #e2e8f0 !important;
+}
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark .ev-tc,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark .ev-teacher-pill,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark .room-pill,
+:is(#a4.v92-dark, .pr-page.v92-dark) .v94-gray-inv-dark .v79-chip-days {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.30) !important;
+}
+</style>
+
+<template id="v94TplOpts">
+  <div id="v94DarkExtraWrap" style="display:flex;flex-direction:column;gap:4px;">
+    <div>
+      <div class="rng-h"><span>ハイブリッド時限の白透かし濃さ（ダーク時）</span><span class="rng-v" data-v94-val="v94DarkHybAlpha" data-u="%"></span></div>
+      <input type="range" min="4" max="28" step="2" data-v94="v94DarkHybAlpha" data-ty="i">
+    </div>
+    <label class="sw-r">
+      <span>グレー系カレンダー色をダーク時に白黒反転（維持モード含む）</span>
+      <span class="sw"><input type="checkbox" data-v94="v94DarkInvertGray"><i></i></span>
+    </label>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V94DarkHybridAndGrayInvert';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V94_DEFAULTS = {
+  v94DarkHybAlpha: 12,      /* 4..28 (%) white watermark strength for hybrid period overlay */
+  v94DarkInvertGray: true   /* invert grayscale / slate calendar colors on dark mode (including keep mode) */
+};
+
+WP.ensureV94Defaults = function(){
+  if(typeof WP.ensureV92Defaults === 'function') WP.ensureV92Defaults();
+  if(!WP.S) return;
+  if(!WP.S.p) WP.S.p = {};
+  var p = WP.S.p, def = WP.V94_DEFAULTS, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(p[ks[i]] === undefined) p[ks[i]] = def[ks[i]];
+  }
+};
+
+/* ===== 1. Color Space & Grayscale Lightness-Inversion Utilities ===== */
+function parseRgb(str){
+  var s = String(str || '').trim();
+  if(!s || s === 'transparent' || s === 'none') return null;
+  var m = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if(m){
+    return { r: parseFloat(m[1]), g: parseFloat(m[2]), b: parseFloat(m[3]), a: (m[4] !== undefined ? parseFloat(m[4]) : 1) };
+  }
+  var h = s.match(/#([0-9a-f]{3}|[0-9a-f]{6})\b/i);
+  if(h){
+    var hex = h[1];
+    if(hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+    var n = parseInt(hex, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
+  }
+  return null;
+}
+
+function rgbToHex(r, g, b){
+  var cl = function(x){ var v = Math.max(0, Math.min(255, Math.round(x))); return (v < 16 ? '0' : '') + v.toString(16); };
+  return '#' + cl(r) + cl(g) + cl(b);
+}
+
+function rgbToHsl(rgb){
+  var r = rgb.r / 255, g = rgb.g / 255, b = rgb.b / 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  var h = 0, s = 0, l = (mx + mn) / 2;
+  if(mx !== mn){
+    var d = mx - mn;
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if(mx === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if(mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h /= 6;
+  }
+  return { h: h, s: s, l: l };
+}
+
+function hslToRgb(h, s, l){
+  var r, g, b;
+  if(s === 0){
+    r = g = b = l;
+  } else {
+    var hue2rgb = function(p, q, t){
+      if(t < 0) t += 1;
+      if(t > 1) t -= 1;
+      if(t < 1/6) return p + (q - p) * 6 * t;
+      if(t < 1/2) return q;
+      if(t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+      return p;
+    };
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    var p = 2 * l - q;
+    r = hue2rgb(p, q, h + 1/3);
+    g = hue2rgb(p, q, h);
+    b = hue2rgb(p, q, h - 1/3);
+  }
+  return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255), a: 1 };
+}
+
+function compositeOver(fg, bg){
+  if(!fg) return bg;
+  var a = Math.max(0, Math.min(1, isFinite(fg.a) ? fg.a : 1));
+  return {
+    r: Math.round(fg.r * a + bg.r * (1 - a)),
+    g: Math.round(fg.g * a + bg.g * (1 - a)),
+    b: Math.round(fg.b * a + bg.b * (1 - a)),
+    a: 1
+  };
+}
+
+function relLum(rgb){
+  var ch = function(c){
+    var s = Math.max(0, Math.min(255, c)) / 255;
+    return s <= 0.03928 ? (s / 12.92) : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * ch(rgb.r) + 0.7152 * ch(rgb.g) + 0.0722 * ch(rgb.b);
+}
+
+function contrastRatio(c1, c2){
+  var l1 = relLum(c1), l2 = relLum(c2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+/* Accurate Grayscale / Slate Detector (Matches Pure Gray, Black, White, Slate, Stone, Zinc; Never False-Positives Vivid or Pastel Hues) */
+function isGrayishRgb(rgb){
+  if(!rgb) return false;
+  var mx = Math.max(rgb.r, rgb.g, rgb.b);
+  var mn = Math.min(rgb.r, rgb.g, rgb.b);
+  var chroma = mx - mn;
+  if(chroma <= 18) return true;
+  var hsl = rgbToHsl(rgb);
+  if(hsl.l <= 0.20 && chroma <= 32) return true;
+  return (chroma <= 46 && hsl.s <= 0.28);
+}
+
+/* Invert Lightness While Preserving Cool/Warm Neutral Hue (Never Turns Slate Into Yellow) */
+function invertNeutralRgb(rgb, minL, maxL){
+  var hsl = rgbToHsl(rgb);
+  var invL = 1 - hsl.l;
+  if(minL !== undefined && invL < minL) invL = minL;
+  if(maxL !== undefined && invL > maxL) invL = maxL;
+  var safeS = Math.min(hsl.s, 0.20);
+  return hslToRgb(hsl.h, safeS, invL);
+}
+
+function markTouched(el){
+  if(!el || !el.dataset) return;
+  if(el.dataset.v92Touched !== '1'){
+    el.dataset.v92Touched = '1';
+    el.dataset.v92OrigCss = el.getAttribute('style') || '';
+  }
+}
+
+function setImp(el, prop, val){
+  markTouched(el);
+  el.style.setProperty(prop, val, 'important');
+}
+
+/* ===== 2. Apply V94 Enhancements on Top of V92 Dark Mode ===== */
+WP.applyV94DarkRefinements = function(root, state){
+  var elRoot = root || getEl('a4');
+  if(!elRoot || !elRoot.classList.contains('v92-dark')) return;
+  WP.ensureV94Defaults();
+  var S = state || WP.S || {};
+  var p = S.p || {};
+  var v = S.v || {};
+
+  /* 2A. Set White Hybrid Period Watermark CSS Variables */
+  var hybPct = Math.max(4, Math.min(28, Number(p.v94DarkHybAlpha) || 12));
+  var evenA = (hybPct / 100).toFixed(3);
+  var oddA  = (hybPct * 0.42 / 100).toFixed(3);
+  var bdA   = Math.min(0.55, Math.max(0.24, (hybPct / 100) * 2.4)).toFixed(3);
+
+  elRoot.style.setProperty('--v94-ttb-even', 'rgba(255, 255, 255, ' + evenA + ')');
+  elRoot.style.setProperty('--v94-ttb-odd',  'rgba(255, 255, 255, ' + oddA + ')');
+  elRoot.style.setProperty('--v94-ttb-bd',   'rgba(255, 255, 255, ' + bdA + ')');
+
+  var ovStyle = String(v.ttOvSt || 'stripe');
+  var ttbs = elRoot.querySelectorAll('.ttb');
+  for(var ti = 0; ti < ttbs.length; ti++){
+    var ttb = ttbs[ti];
+    ttb.classList.remove('v94-ttb-border-only', 'v94-ttb-left');
+    if(ovStyle === 'border') ttb.classList.add('v94-ttb-border-only');
+    else if(ovStyle === 'left') ttb.classList.add('v94-ttb-left');
+  }
+
+  /* Lift V67 Period End Lines to Crisp White Tint */
+  var endLines = elRoot.querySelectorAll('[class*="v67"], .per-end-line');
+  for(var elI = 0; elI < endLines.length; elI++){
+    var eLn = endLines[elI];
+    var ecs = window.getComputedStyle ? window.getComputedStyle(eLn) : null;
+    if(!ecs) continue;
+    if(parseFloat(ecs.borderBottomWidth) > 0){
+      setImp(eLn, 'border-bottom-color', 'rgba(255, 255, 255, 0.42)');
+    }
+    if(parseFloat(ecs.borderTopWidth) > 0){
+      setImp(eLn, 'border-top-color', 'rgba(255, 255, 255, 0.42)');
+    }
+  }
+
+  /* 2B. Invert Grayscale / Slate Calendar Colors (Works in 'keep', 'auto-tint', & 'solid-vivid') */
+  if(p.v94DarkInvertGray === false) return;
+
+  var pal = (typeof WP.getDarkPaletteV92 === 'function') ? WP.getDarkPaletteV92(S) : { bg: '#0f172a', surf: '#1e293b' };
+  var bgRgb = parseRgb(pal.bg) || { r: 15, g: 23, b: 42 };
+  var whiteRgb = { r: 255, g: 255, b: 255 };
+  var darkInkRgb = { r: 15, g: 23, b: 42 };
+
+  var evMap = {}, calColMap = {};
+  if(Array.isArray(S.cals)){
+    for(var c0 = 0; c0 < S.cals.length; c0++){
+      if(S.cals[c0] && S.cals[c0].id) calColMap[S.cals[c0].id] = S.cals[c0].color || '';
+    }
+  }
+  if(Array.isArray(S.evs)){
+    for(var e0 = 0; e0 < S.evs.length; e0++){
+      if(S.evs[e0] && S.evs[e0].id) evMap[S.evs[e0].id] = S.evs[e0];
+    }
+  }
+
+  var cardMode = p.v91DarkCardMode || 'auto-tint';
+  var evEls = elRoot.querySelectorAll('.ev, .lch, .mce, .v79-ad-chip, .v79-mo-span, .v77-md-bar');
+
+  for(var i = 0; i < evEls.length; i++){
+    var el = evEls[i];
+    var eid = el.dataset && el.dataset.eid;
+    var ev = eid ? evMap[eid] : null;
+    var srcHex = (ev && (ev.col || calColMap[ev.cal])) || '';
+    var srcRgb = srcHex ? parseRgb(srcHex) : null;
+
+    var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    if(!srcRgb && cs){
+      var bL0 = parseRgb(cs.borderLeftColor);
+      var bT0 = parseRgb(cs.borderTopColor);
+      srcRgb = bL0 || bT0 || parseRgb(cs.backgroundColor);
+    }
+    if(!srcRgb || !isGrayishRgb(srcRgb)) continue;
+
+    /* Compute Inverted Neutral Accent Color for This Gray Calendar */
+    var srcHsl = rgbToHsl(srcRgb);
+    var invAccent = invertNeutralRgb(srcRgb, 0.62, 0.94);
+    if(srcHsl.l > 0.68){
+      /* Originally very light gray calendar -> invert toward deeper slate-gray, keeping contrast against dark bg */
+      invAccent = invertNeutralRgb(srcRgb, 0.34, 0.56);
+    }
+    var invAccentHex = rgbToHex(invAccent.r, invAccent.g, invAccent.b);
+
+    var curBdL = cs ? parseFloat(cs.borderLeftWidth) : 0;
+    var curBdT = cs ? parseFloat(cs.borderTopWidth) : 0;
+
+    if(cardMode === 'keep'){
+      /* In 'keep' mode, v92 left this event untouched -> perform clean white/black lightness inversion */
+      var rawBg = cs ? parseRgb(cs.backgroundColor) : null;
+      var effBgLight = compositeOver(rawBg, whiteRgb);
+      var origBgHsl = rgbToHsl(effBgLight);
+
+      if(origBgHsl.l < 0.48){
+        /* Originally dark/black gray card -> Invert to bright light-gray/white card + dark text */
+        var lightBg = invertNeutralRgb(effBgLight, 0.78, 0.95);
+        var lightBgHex = rgbToHex(lightBg.r, lightBg.g, lightBg.b);
+        el.classList.remove('v91-ev-dark', 'v94-gray-inv-dark');
+        el.classList.add('v94-gray-inv-light');
+        setImp(el, 'background-color', lightBgHex);
+        if(cs && cs.backgroundImage && cs.backgroundImage !== 'none' && /gradient/i.test(cs.backgroundImage)){
+          setImp(el, 'background-image', 'none');
+        }
+        setImp(el, 'color', '#0f172a');
+        setImp(el, 'border-color', 'rgba(15, 23, 42, 0.28)');
+        if(curBdL >= 2.5) setImp(el, 'border-left-color', '#334155');
+        if(curBdT >= 2.5) setImp(el, 'border-top-color', '#334155');
+      } else if(origBgHsl.l > 0.64){
+        /* Originally light/pastel/white gray card -> Invert to crisp dark-gray card + white text + inverted light accent */
+        var darkBg = invertNeutralRgb(effBgLight, 0.14, 0.25);
+        /* Ensure card separates visibly from sheet background */
+        if(contrastRatio(darkBg, bgRgb) < 1.32){
+          darkBg = hslToRgb(origBgHsl.h, Math.min(origBgHsl.s, 0.15), 0.20);
+        }
+        var darkBgHex = rgbToHex(darkBg.r, darkBg.g, darkBg.b);
+        el.classList.remove('v94-gray-inv-light');
+        el.classList.add('v91-ev-dark', 'v94-gray-inv-dark');
+        setImp(el, 'background-color', darkBgHex);
+        if(cs && cs.backgroundImage && cs.backgroundImage !== 'none' && /gradient/i.test(cs.backgroundImage)){
+          setImp(el, 'background-image', 'none');
+        }
+        setImp(el, 'color', '#f8fafc');
+        setImp(el, 'border-color', 'rgba(' + invAccent.r + ',' + invAccent.g + ',' + invAccent.b + ',0.55)');
+        if(curBdL >= 2.5) setImp(el, 'border-left-color', invAccentHex);
+        if(curBdT >= 2.5) setImp(el, 'border-top-color', invAccentHex);
+      } else {
+        /* Mid-gray card -> Invert to bright light-silver card + crisp dark ink */
+        var midInv = invertNeutralRgb(effBgLight, 0.66, 0.80);
+        el.classList.remove('v91-ev-dark', 'v94-gray-inv-dark');
+        el.classList.add('v94-gray-inv-light');
+        setImp(el, 'background-color', rgbToHex(midInv.r, midInv.g, midInv.b));
+        setImp(el, 'color', '#0f172a');
+        setImp(el, 'border-color', 'rgba(255, 255, 255, 0.45)');
+      }
+    } else {
+      /* In 'auto-tint' / 'solid-vivid' modes -> lift grayscale accent/border/surface so gray calendars stand out cleanly */
+      var isBrightCard = (cardMode === 'solid-vivid' && srcHsl.l < 0.35);
+      if(isBrightCard){
+        var brightSurface = invertNeutralRgb(srcRgb, 0.78, 0.90);
+        el.classList.remove('v91-ev-dark', 'v94-gray-inv-dark');
+        el.classList.add('v94-gray-inv-light');
+        setImp(el, 'background-color', rgbToHex(brightSurface.r, brightSurface.g, brightSurface.b));
+        setImp(el, 'color', '#0f172a');
+        setImp(el, 'border-color', 'rgba(15, 23, 42, 0.25)');
+      } else {
+        el.classList.remove('v94-gray-inv-light');
+        el.classList.add('v91-ev-dark', 'v94-gray-inv-dark');
+        setImp(el, 'border-color', 'rgba(' + invAccent.r + ',' + invAccent.g + ',' + invAccent.b + ',0.62)');
+        if(curBdL >= 2.5) setImp(el, 'border-left-color', invAccentHex);
+        if(curBdT >= 2.5) setImp(el, 'border-top-color', invAccentHex);
+      }
+    }
+  }
+
+  /* Also invert gray calendar dots/swatches in footer legend (.hleg) so legend matches inverted event cards */
+  var legSws = elRoot.querySelectorAll('.hleg i, .hleg .dot');
+  for(var li = 0; li < legSws.length; li++){
+    var lcs = window.getComputedStyle ? window.getComputedStyle(legSws[li]) : null;
+    var lBg = lcs ? parseRgb(lcs.backgroundColor) : null;
+    if(lBg && lBg.a > 0.2 && isGrayishRgb(lBg) && contrastRatio(lBg, bgRgb) < 2.8){
+      var lInv = invertNeutralRgb(lBg, 0.65, 0.92);
+      setImp(legSws[li], 'background-color', rgbToHex(lInv.r, lInv.g, lInv.b));
+    }
+  }
+};
+
+/* ===== 3. Hook V92 Dark Mode Apply & Light Mode Cleanup ===== */
+var origApplyV92 = WP.applyV91DarkModeToRoot;
+if(typeof origApplyV92 === 'function'){
+  WP.applyV91DarkModeToRoot = function(root, state, forceEnable){
+    var r = origApplyV92.apply(this, arguments);
+    var elRoot = root || getEl('a4');
+    if(elRoot && elRoot.classList.contains('v92-dark') && forceEnable !== false){
+      try { WP.applyV94DarkRefinements(elRoot, state || WP.S); } catch(e){}
+    }
+    return r;
+  };
+}
+
+var origClearV92 = WP.clearV92DarkMode;
+if(typeof origClearV92 === 'function'){
+  WP.clearV92DarkMode = function(root){
+    var elRoot = root || getEl('a4');
+    if(elRoot){
+      elRoot.style.removeProperty('--v94-ttb-even');
+      elRoot.style.removeProperty('--v94-ttb-odd');
+      elRoot.style.removeProperty('--v94-ttb-bd');
+      var cls = elRoot.querySelectorAll('.v94-gray-inv-light, .v94-gray-inv-dark, .v94-ttb-border-only, .v94-ttb-left');
+      for(var i = 0; i < cls.length; i++){
+        cls[i].classList.remove('v94-gray-inv-light', 'v94-gray-inv-dark', 'v94-ttb-border-only', 'v94-ttb-left');
+      }
+    }
+    return origClearV92.apply(this, arguments);
+  };
+}
+
+/* ===== 4. Inject V94 Styles Into SVG <foreignObject> Export & Print ===== */
+(function patchSvgV94(){
+  if(window.__v94SvgPatched) return;
+  window.__v94SvgPatched = true;
+
+  function buildV94Tag(){
+    var a4 = getEl('a4');
+    if(!a4 || !a4.classList.contains('v92-dark')) return '';
+    WP.ensureV94Defaults();
+    var hybPct = Math.max(4, Math.min(28, Number(WP.S && WP.S.p && WP.S.p.v94DarkHybAlpha) || 12));
+    var vars = ':root,body,#a4,.pr-page{' +
+      '--v94-ttb-even:rgba(255,255,255,' + (hybPct / 100).toFixed(3) + ');' +
+      '--v94-ttb-odd:rgba(255,255,255,' + (hybPct * 0.42 / 100).toFixed(3) + ');' +
+      '--v94-ttb-bd:rgba(255,255,255,' + Math.min(0.55, Math.max(0.24, (hybPct / 100) * 2.4)).toFixed(3) + ');' +
+    '}';
+    var st94 = getEl('wp-v94-style');
+    var css = (st94 ? st94.textContent : '') + '\n' + vars;
+    var safeCss = css.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return '<style id="wp-v94-svg-dark" type="text/css">' + safeCss + '</style>';
+  }
+
+  function injectV94(svgStr){
+    if(typeof svgStr !== 'string' || svgStr.indexOf('<foreignObject') === -1) return svgStr;
+    if(svgStr.indexOf('wp-v94-svg-dark') !== -1) return svgStr;
+    var tag = buildV94Tag();
+    if(!tag) return svgStr;
+    var m = svgStr.match(/<svg\b[^>]*>/i);
+    if(m){
+      var idx = m.index + m[0].length;
+      return svgStr.slice(0, idx) + tag + svgStr.slice(idx);
+    }
+    return svgStr;
+  }
+
+  if(typeof window.Blob === 'function'){
+    var PrevBlob = window.Blob;
+    var V94Blob = function(parts, opts){
+      if(opts && opts.type && /svg\+xml/i.test(String(opts.type)) && Array.isArray(parts)){
+        try {
+          var np = [];
+          for(var i = 0; i < parts.length; i++){
+            var p = parts[i];
+            np.push((typeof p === 'string' && p.indexOf('<foreignObject') !== -1) ? injectV94(p) : p);
+          }
+          return new PrevBlob(np, opts);
+        } catch(e){}
+      }
+      return new PrevBlob(parts, opts);
+    };
+    V94Blob.prototype = PrevBlob.prototype;
+    try { Object.setPrototypeOf(V94Blob, PrevBlob); } catch(e){}
+    window.Blob = V94Blob;
+  }
+})();
+
+var origPrintV94 = WP.buildPrintDocument;
+if(typeof origPrintV94 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV94Defaults();
+    var out = origPrintV94.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var st94 = getEl('wp-v94-style');
+    if(st94){
+      var hybPct = Math.max(4, Math.min(28, Number(WP.S && WP.S.p && WP.S.p.v94DarkHybAlpha) || 12));
+      var vCss = '.pr-page{--v94-ttb-even:rgba(255,255,255,' + (hybPct / 100).toFixed(3) + ');--v94-ttb-odd:rgba(255,255,255,' + (hybPct * 0.42 / 100).toFixed(3) + ');--v94-ttb-bd:rgba(255,255,255,' + Math.min(0.55, Math.max(0.24, (hybPct / 100) * 2.4)).toFixed(3) + ');}';
+      out.doc = out.doc.replace('</head>', '<style id="wp-v94-print">' + st94.textContent + '\n' + vCss + '</style></head>');
+    }
+    return out;
+  };
+}
+
+/* ===== 5. Mount Controls Inside #v91DarkImgBox ===== */
+function injectV94UI(){
+  WP.ensureV94Defaults();
+  if(getEl('v94DarkExtraWrap')) return;
+  var sub = getEl('v91SubOpts') || getEl('v91DarkImgBox');
+  var tpl = getEl('v94TplOpts');
+  if(!sub || !tpl || !tpl.content) return;
+  var hint = sub.querySelector('.v91-hint');
+  if(hint && hint.parentNode === sub) sub.insertBefore(tpl.content.cloneNode(true), hint);
+  else sub.appendChild(tpl.content.cloneNode(true));
+  syncV94UI();
+}
+
+function syncV94UI(){
+  if(!WP.S || !WP.S.p) return;
+  WP.ensureV94Defaults();
+  var p = WP.S.p;
+  var els = document.querySelectorAll('[data-v94]');
+  for(var i = 0; i < els.length; i++){
+    var el = els[i], val = p[el.dataset.v94];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  }
+  var rds = document.querySelectorAll('[data-v94-val]');
+  for(var j = 0; j < rds.length; j++){
+    var rEl = rds[j], rv = p[rEl.dataset.v94Val];
+    if(rv !== undefined) rEl.textContent = String(rv) + (rEl.dataset.u || '');
+  }
+}
+
+function onV94Opt(el){
+  WP.ensureV94Defaults();
+  var key = el.dataset.v94;
+  var val = (el.type === 'checkbox') ? !!el.checked : (el.dataset.ty === 'i' ? parseInt(el.value, 10) : el.value);
+  WP.S.p[key] = val;
+  syncV94UI();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+var origSbV94 = WP.buildSidebar;
+if(typeof origSbV94 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV94Defaults(); var r = origSbV94.apply(this, arguments); injectV94UI(); return r; };
+}
+var origSyncV94 = WP.syncUI;
+if(typeof origSyncV94 === 'function'){
+  WP.syncUI = function(){ WP.ensureV94Defaults(); var r = origSyncV94.apply(this, arguments); injectV94UI(); return r; };
+}
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(el && el.dataset && el.dataset.v94 && el.type !== 'checkbox'){
+    onV94Opt(el);
+  }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(el && el.dataset && el.dataset.v94){
+    onV94Opt(el);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV94Defaults();
+  injectV94UI();
+  setTimeout(function(){
+    injectV94UI();
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+  }, 800);
+});
+})();
+window.__wpDone = 'V94DarkHybridAndGrayInvert';
+</script>

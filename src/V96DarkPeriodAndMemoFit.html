@@ -1,0 +1,776 @@
+<style id="wp-v96-style">
+/* ===== 1. Dark-Mode Period Overlay (Keeps "○限" Clearly Visible Over Opaque Event Blocks) ===== */
+.v96-per-ov-badge {
+  position: absolute !important;
+  z-index: 14 !important;
+  pointer-events: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0.5px 4px !important;
+  border-radius: 3px !important;
+  font-family: var(--f-ax-jp, var(--f-jp, sans-serif)) !important;
+  font-size: 7.8px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  color: rgba(255, 255, 255, 0.96) !important;
+  background: rgba(15, 23, 42, 0.84) !important;
+  border: 1px solid rgba(255, 255, 255, 0.44) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+  white-space: nowrap !important;
+  max-width: calc(100% - 4px) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.v96-per-ov-wm {
+  position: absolute !important;
+  z-index: 14 !important;
+  pointer-events: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  padding: 2px 5px !important;
+  box-sizing: border-box !important;
+  font-family: var(--f-ax-jp, var(--f-jp, sans-serif)) !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  color: var(--v95-hyb-wm, rgba(255, 255, 255, 0.34)) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+}
+
+/* ===== 2. Dynamic Space-Filling Event Memo Display ===== */
+:is(#a4, .pr-page) .ev.v96-memo-fit .ev-m,
+:is(#a4, .pr-page) .ev-blk.v96-memo-fit .ev-m {
+  display: block;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+  white-space: pre-wrap !important;
+  max-height: none !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+:is(#a4, .pr-page) .ev.v96-memo-fit.v96-memo-nowrap-br .ev-m,
+:is(#a4, .pr-page) .ev-blk.v96-memo-fit.v96-memo-nowrap-br .ev-m {
+  white-space: normal !important;
+}
+:is(#a4, .pr-page) .ev.v96-memo-fit .ev-m.v96-clamped,
+:is(#a4, .pr-page) .ev-blk.v96-memo-fit .ev-m.v96-clamped {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: var(--v96-memo-lines, 6) !important;
+  line-clamp: var(--v96-memo-lines, 6) !important;
+}
+:is(#a4, .pr-page) .ev.v96-memo-fit .ev-m.v96-full,
+:is(#a4, .pr-page) .ev-blk.v96-memo-fit .ev-m.v96-full {
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  line-clamp: unset !important;
+}
+:is(#a4, .pr-page) .ev.v96-memo-fit .ev-m.v96-hide-tight,
+:is(#a4, .pr-page) .ev-blk.v96-memo-fit .ev-m.v96-hide-tight {
+  display: none !important;
+}
+</style>
+
+<!-- 1. Dark Mode Overlapped Period Label Controls (Injected into #v94DarkExtraWrap) -->
+<template id="v96TplDarkPeriodCtrl">
+  <div id="v96DarkPerWrap" class="g2" style="margin-top:2px;">
+    <div>
+      <label class="lbl">ダーク時に予定と被る○限の表示（v96）</label>
+      <select class="sel" data-v96p="v96DarkPerOvlMode">
+        <option value="badge">前面に小型バッジ表示（推奨）</option>
+        <option value="watermark">前面に白透かし文字を重ねる</option>
+        <option value="translucent">予定ブロックを半透明化して背面を透かす</option>
+        <option value="off">オフ（従来どおり背面）</option>
+      </select>
+    </div>
+    <div id="v96PerPosWrap">
+      <label class="lbl">被り○限バッジの位置</label>
+      <select class="sel" data-v96p="v96DarkPerPos">
+        <option value="tr">右上（タイトル回避・推奨）</option>
+        <option value="br">右下</option>
+        <option value="tl">左上</option>
+      </select>
+    </div>
+  </div>
+</template>
+
+<!-- 2. Dynamic Memo Expansion Controls (Injected into #p-disp Near v.memo) -->
+<template id="v96TplMemoCtrl">
+  <div id="v96MemoBox" class="subbox" style="margin-top:4px;">
+    <label class="sw-r">
+      <span>スペースに余裕がある場合はメモを可能な限り表示（v96）</span>
+      <span class="sw"><input type="checkbox" data-v96v="memoFillSpace"><i></i></span>
+    </label>
+    <label class="sw-r" id="v96MemoBrRow">
+      <span>メモ内の改行を保持（OFFで詰めてさらに多く表示）</span>
+      <span class="sw"><input type="checkbox" data-v96v="memoKeepBreaks"><i></i></span>
+    </label>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V96DarkPeriodAndMemoFit';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V96_DEFAULTS_P = {
+  v96DarkPerOvlMode: 'badge', /* badge | watermark | translucent | off */
+  v96DarkPerPos: 'tr'         /* tr | br | tl */
+};
+WP.V96_DEFAULTS_V = {
+  memoFillSpace: true,
+  memoKeepBreaks: true
+};
+
+WP.ensureV96Defaults = function(){
+  if(typeof WP.ensureV95Defaults === 'function') WP.ensureV95Defaults();
+  if(!WP.S) return;
+  if(!WP.S.p) WP.S.p = {};
+  if(!WP.S.v) WP.S.v = {};
+  var p = WP.S.p, dp = WP.V96_DEFAULTS_P;
+  Object.keys(dp).forEach(function(k){ if(p[k] === undefined) p[k] = dp[k]; });
+  var v = WP.S.v, dv = WP.V96_DEFAULTS_V;
+  Object.keys(dv).forEach(function(k){ if(v[k] === undefined) v[k] = dv[k]; });
+};
+
+/* ========================================================================
+   PART 1: DARK-MODE PERIOD LABEL VISIBILITY OVER OVERLAPPING EVENT BLOCKS
+   ======================================================================== */
+WP.applyV96DarkPeriodOverlay = function(root, state){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+
+  /* Always clear old v96 period overlays first */
+  var oldOvs = elRoot.querySelectorAll('.v96-per-ov-badge, .v96-per-ov-wm');
+  for(var oi = 0; oi < oldOvs.length; oi++){
+    if(oldOvs[oi] && oldOvs[oi].parentNode) oldOvs[oi].parentNode.removeChild(oldOvs[oi]);
+  }
+
+  if(!elRoot.classList.contains('v92-dark')) return;
+  var S = state || (window.WP && window.WP.S) || {};
+  var p = S.p || {};
+  var v = S.v || {};
+
+  var mode = p.v96DarkPerOvlMode || 'badge';
+  var pos  = p.v96DarkPerPos || 'tr';
+  if(mode === 'off') return;
+
+  /* Respect explicit user settings that intentionally hide period labels or overlapped labels */
+  var hybLblMode = String(v.hybLbl || v.hybLabel || v.ttLbl || '').toLowerCase();
+  if(hybLblMode === 'none' || hybLblMode === 'off' || hybLblMode === 'hide') return;
+  var hybOvlMode = String(v.hybOvl || v.hybOverlap || v.ttOvl || '').toLowerCase();
+  if(/^(?:hide|hide-lbl|hide-label|hide-band|none)$/.test(hybOvlMode)) return;
+
+  function markTouched(el){
+    if(!el || !el.dataset) return;
+    if(el.dataset.v92Touched !== '1'){
+      el.dataset.v92Touched = '1';
+      el.dataset.v92OrigCss = el.getAttribute('style') || '';
+    }
+  }
+  function parseRgb(str){
+    var m = String(str || '').match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i);
+    if(m) return [parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3])];
+    var h = String(str || '').match(/#([0-9a-f]{3}|[0-9a-f]{6})\b/i);
+    if(h){
+      var x = h[1];
+      if(x.length === 3) x = x[0]+x[0]+x[1]+x[1]+x[2]+x[2];
+      var n = parseInt(x, 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    return null;
+  }
+
+  function getBandRangePct(el, colH){
+    var ts = (el.style && el.style.top) || '';
+    var hs = (el.style && el.style.height) || '';
+    if(ts.indexOf('%') !== -1 && hs.indexOf('%') !== -1){
+      var t = parseFloat(ts), h = parseFloat(hs);
+      if(!isNaN(t) && !isNaN(h) && h > 0) return { top: t, bot: t + h, h: h, usePct: true };
+    }
+    if(colH > 20 && el.offsetHeight > 0){
+      var t2 = (el.offsetTop / colH) * 100;
+      var h2 = (el.offsetHeight / colH) * 100;
+      return { top: t2, bot: t2 + h2, h: h2, usePct: false };
+    }
+    return null;
+  }
+
+  function parseMin(t){
+    var m = String(t || '').match(/(\d{1,2}):(\d{2})/);
+    return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : NaN;
+  }
+
+  function lookupPeriodLabelByPct(dc, bandRange){
+    var sMin = parseFloat(dc.dataset.sm), totMin = parseFloat(dc.dataset.tm);
+    if(isNaN(sMin)) sMin = (Number(v.sh) || 7) * 60;
+    if(isNaN(totMin) || totMin <= 0) totMin = Math.max(60, ((Number(v.eh) || 21) * 60) - sMin);
+    var midMin = sMin + ((bandRange.top + bandRange.bot) * 0.5 / 100) * totMin;
+
+    var periods = null;
+    var dtStr = dc.dataset.dt || '';
+    if(dtStr && window.WP && typeof window.WP.getTermForDate === 'function'){
+      try {
+        var tm = window.WP.getTermForDate(dtStr);
+        if(tm && Array.isArray(tm.periods) && tm.periods.length) periods = tm.periods;
+      } catch(e){}
+    }
+    if(!periods && Array.isArray(S.periods) && S.periods.length) periods = S.periods;
+    if(!periods) return '';
+
+    for(var i = 0; i < periods.length; i++){
+      var ps = parseMin(periods[i].s), pe = parseMin(periods[i].e);
+      if(!isNaN(ps) && !isNaN(pe) && midMin >= ps - 2 && midMin <= pe + 2){
+        return String(periods[i].l || '').trim();
+      }
+    }
+    return '';
+  }
+
+  var dcs = elRoot.querySelectorAll('.dc');
+  for(var d = 0; d < dcs.length; d++){
+    var dc = dcs[d];
+    var colH = dc.clientHeight || 0;
+
+    /* Collect visible event blocks in this day column */
+    var evsInCol = [];
+    var kids = dc.children || [];
+    for(var k = 0; k < kids.length; k++){
+      var ch = kids[k];
+      if(!ch.classList) continue;
+      if((ch.classList.contains('ev') || ch.classList.contains('ev-blk')) && !ch.classList.contains('v77-hidden-timed')){
+        var er = getBandRangePct(ch, colH);
+        if(er) evsInCol.push({ el: ch, range: er });
+      }
+    }
+    if(!evsInCol.length) continue;
+
+    /* Collect hybrid period bands (.v95-hyb-band / .ttb / .tt-band) */
+    var bands = dc.querySelectorAll('.v95-hyb-band, .ttb, .tt-band');
+    if(!bands.length) continue;
+
+    var seenBands = [];
+    for(var b = 0; b < bands.length; b++){
+      var bEl = bands[b];
+      if(seenBands.indexOf(bEl) !== -1) continue;
+      seenBands.push(bEl);
+
+      var bcs = window.getComputedStyle ? window.getComputedStyle(bEl) : null;
+      if(bcs && (bcs.display === 'none' || bcs.visibility === 'hidden')) continue;
+      var br = getBandRangePct(bEl, colH);
+      if(!br) continue;
+
+      /* Check overlap with any event block in this day column */
+      var overlappingEvs = [];
+      for(var e = 0; e < evsInCol.length; e++){
+        var er2 = evsInCol[e].range;
+        var ovH = Math.min(br.bot, er2.bot) - Math.max(br.top, er2.top);
+        if(ovH > 0.35) overlappingEvs.push(evsInCol[e]);
+      }
+      if(!overlappingEvs.length) continue;
+
+      /* Extract period label text (from band DOM or period definition) */
+      var lblTxt = '';
+      var lblEl = bEl.querySelector('.v95-hyb-lbl, .v95-hyb-wm-txt, .ttb-lbl, span, div');
+      if(lblEl){
+        var lcs = window.getComputedStyle ? window.getComputedStyle(lblEl) : null;
+        if(!lcs || (lcs.display !== 'none' && lcs.visibility !== 'hidden')){
+          lblTxt = (lblEl.textContent || '').replace(/\s+/g, ' ').trim();
+        }
+      }
+      if(!lblTxt){
+        lblTxt = (bEl.textContent || '').replace(/\s+/g, ' ').trim();
+      }
+      if(!lblTxt){
+        lblTxt = lookupPeriodLabelByPct(dc, br);
+      }
+      if(!lblTxt) continue;
+
+      if(mode === 'translucent'){
+        /* Make overlapping dark event blocks translucent so white period watermark shows through */
+        for(var oe = 0; oe < overlappingEvs.length; oe++){
+          var evDom = overlappingEvs[oe].el;
+          var ecs = window.getComputedStyle ? window.getComputedStyle(evDom) : null;
+          var rgb = ecs ? parseRgb(ecs.backgroundColor) : null;
+          if(rgb){
+            markTouched(evDom);
+            evDom.style.setProperty('background-color', 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.68)', 'important');
+          }
+        }
+        /* Also place subtle watermark label above so "○限" stays clearly legible */
+        var wmSub = document.createElement('div');
+        wmSub.className = 'v96-per-ov-badge';
+        wmSub.textContent = lblTxt;
+        wmSub.style.opacity = '0.88';
+        wmSub.style.top = 'calc(' + br.top.toFixed(4) + '% + 1.5px)';
+        wmSub.style.right = '2px';
+        dc.appendChild(wmSub);
+      } else if(mode === 'watermark'){
+        var wm = document.createElement('div');
+        wm.className = 'v96-per-ov-wm';
+        wm.textContent = lblTxt;
+        wm.style.top = br.top.toFixed(4) + '%';
+        wm.style.height = br.h.toFixed(4) + '%';
+        wm.style.left = '0';
+        wm.style.right = '0';
+        dc.appendChild(wm);
+      } else {
+        /* Default 'badge': Crisp high-contrast compact chip floating above event block */
+        var badge = document.createElement('div');
+        badge.className = 'v96-per-ov-badge';
+        badge.textContent = lblTxt;
+        if(pos === 'br'){
+          badge.style.top = 'calc(' + br.bot.toFixed(4) + '% - 14px)';
+          badge.style.right = '2px';
+        } else if(pos === 'tl'){
+          badge.style.top = 'calc(' + br.top.toFixed(4) + '% + 1.5px)';
+          badge.style.left = '2px';
+        } else {
+          /* 'tr' (Top-Right): avoids event title/time on Top-Left */
+          badge.style.top = 'calc(' + br.top.toFixed(4) + '% + 1.5px)';
+          badge.style.right = '2px';
+        }
+        dc.appendChild(badge);
+      }
+    }
+  }
+};
+
+/* ========================================================================
+   PART 2: DYNAMIC SPACE-FILLING EVENT MEMO DISPLAY (SHOWS AS MUCH AS FITS)
+   ======================================================================== */
+WP.fitV96EventMemos = function(root, state){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+  var S = state || (window.WP && window.WP.S) || {};
+  var v = S.v || {};
+
+  var fillOn = (v.memoFillSpace !== false);
+  var keepBr = (v.memoKeepBreaks !== false);
+
+  /* If memo display itself is OFF or feature is OFF, clean up classes and exit */
+  if(v.memo === false || !fillOn){
+    var oldEvs = elRoot.querySelectorAll('.v96-memo-fit');
+    for(var c0 = 0; c0 < oldEvs.length; c0++){
+      oldEvs[c0].classList.remove('v96-memo-fit', 'v96-memo-nowrap-br');
+      var om = oldEvs[c0].querySelector('.ev-m');
+      if(om){
+        om.classList.remove('v96-clamped', 'v96-full', 'v96-hide-tight');
+        om.style.removeProperty('--v96-memo-lines');
+        om.style.removeProperty('max-height');
+        om.style.removeProperty('-webkit-line-clamp');
+      }
+    }
+    return;
+  }
+
+  /* Build Event Map for Restoring Unclipped Full Memo Text */
+  var evMap = {};
+  if(Array.isArray(S.evs)){
+    for(var ei = 0; ei < S.evs.length; ei++){
+      if(S.evs[ei] && S.evs[ei].id) evMap[S.evs[ei].id] = S.evs[ei];
+    }
+  }
+
+  /* Extract Full Memo Excluding Auto-Separated Teacher Lines When S.v.tc Is ON */
+  function resolveCleanFullMemo(ev){
+    var raw = String((ev && ev.memo) || '').trim();
+    if(!raw) return '';
+    if(v.tc !== false){
+      if(window.WP && typeof window.WP.splitTeacher === 'function'){
+        try {
+          var sp = window.WP.splitTeacher(raw, ev.tc || '');
+          if(sp && typeof sp.memo === 'string') raw = sp.memo.trim();
+        } catch(e){}
+      } else if(window.WP && typeof window.WP.extractTeacher === 'function'){
+        try {
+          var ex = window.WP.extractTeacher(raw);
+          if(ex && typeof ex.rest === 'string') raw = ex.rest.trim();
+          else if(ex && typeof ex.memo === 'string') raw = ex.memo.trim();
+        } catch(e){}
+      } else {
+        /* Safe line filter for explicit teacher lines when helper name differs */
+        var tcNorm = String(ev.tc || '').replace(/[\s　]+/g, '').trim();
+        var lines = raw.split(/\r?\n/);
+        var kept = [];
+        for(var li = 0; li < lines.length; li++){
+          var ln = lines[li].trim();
+          if(!ln) continue;
+          if(/^(?:講師|担当|教員|先生)\s*[:：]/.test(ln)) continue;
+          if(tcNorm && ln.replace(/[\s　]+/g, '') === tcNorm) continue;
+          kept.push(lines[li]);
+        }
+        raw = kept.join('\n').trim();
+      }
+    }
+    if(!keepBr){
+      raw = raw.replace(/\r?\n+/g, ' / ').replace(/\s{2,}/g, ' ').trim();
+    }
+    return raw;
+  }
+
+  function setMemoElementText(memoEl, fullText){
+    /* Preserve any leading inline icon SVG inside .ev-m */
+    var leadIcon = null;
+    if(memoEl.firstElementChild && (memoEl.firstElementChild.tagName.toLowerCase() === 'svg' ||
+       (memoEl.firstElementChild.classList && (memoEl.firstElementChild.classList.contains('ui-ic') || memoEl.firstElementChild.classList.contains('ico-svg') || memoEl.firstElementChild.classList.contains('ico-txt'))))){
+      leadIcon = memoEl.firstElementChild.cloneNode(true);
+    }
+    memoEl.textContent = '';
+    if(leadIcon) memoEl.appendChild(leadIcon);
+    memoEl.appendChild(document.createTextNode(fullText));
+  }
+
+  var evEls = elRoot.querySelectorAll('.dc .ev[data-eid], .dc .ev-blk[data-eid], .ttt .ev[data-eid]');
+  for(var i = 0; i < evEls.length; i++){
+    var evEl = evEls[i];
+    if(evEl.classList.contains('v77-hidden-timed')) continue;
+    var eid = evEl.dataset && evEl.dataset.eid;
+    var ev = eid ? evMap[eid] : null;
+    if(!ev || ev.type === 'transit') continue;
+
+    var fullMemo = resolveCleanFullMemo(ev);
+    var memoEl = evEl.querySelector('.ev-m');
+    if(!fullMemo && !memoEl) continue;
+
+    /* Skip tiny cards (< 22px tall) so short-event title/time layout is never disrupted */
+    var cardH = evEl.clientHeight || 0;
+    if(cardH > 0 && cardH < 22) continue;
+
+    /* Create .ev-m if event has memo text and room exists, even if base renderer omitted it */
+    if(!memoEl && fullMemo){
+      var bd = evEl.querySelector('.ev-bd') || evEl;
+      memoEl = document.createElement('div');
+      memoEl.className = 'ev-m';
+      bd.appendChild(memoEl);
+    }
+    if(!memoEl) continue;
+
+    /* Restore full unclipped memo text if DOM version was truncated or stripped of line breaks */
+    if(fullMemo){
+      var domTxt = (memoEl.textContent || '').trim();
+      var domShortened = (domTxt.length < fullMemo.length) || /(?:\.\.\.|…)$/.test(domTxt) || (keepBr && fullMemo.indexOf('\n') !== -1 && domTxt.indexOf('\n') === -1);
+      if(domShortened || !domTxt){
+        setMemoElementText(memoEl, fullMemo);
+      }
+    }
+
+    evEl.classList.add('v96-memo-fit');
+    evEl.classList.toggle('v96-memo-nowrap-br', !keepBr);
+
+    /* Temporarily unclamp to measure natural full height */
+    memoEl.classList.remove('v96-clamped', 'v96-hide-tight');
+    memoEl.classList.add('v96-full');
+    memoEl.style.removeProperty('--v96-memo-lines');
+    memoEl.style.removeProperty('max-height');
+    memoEl.style.removeProperty('-webkit-line-clamp');
+
+    if(cardH <= 0) continue; /* Detached/hidden: keep unclamped */
+
+    var evCs = window.getComputedStyle ? window.getComputedStyle(evEl) : null;
+    var padBot = evCs ? (parseFloat(evCs.paddingBottom) || 0) : 2;
+    var memoCs = window.getComputedStyle ? window.getComputedStyle(memoEl) : null;
+    var fs = memoCs ? (parseFloat(memoCs.fontSize) || 8.5) : 8.5;
+    var lhRaw = memoCs ? parseFloat(memoCs.lineHeight) : NaN;
+    var lineH = (isFinite(lhRaw) && lhRaw > 4) ? lhRaw : (fs * 1.24);
+
+    /* Calculate exact remaining vertical space inside evEl starting from memoEl's top */
+    var evRect = evEl.getBoundingClientRect();
+    var mRect  = memoEl.getBoundingClientRect();
+    var scaleY = (evEl.offsetHeight > 0 && evRect.height > 0) ? (evRect.height / evEl.offsetHeight) : 1;
+    var memoTopInCard = (scaleY > 0.05) ? ((mRect.top - evRect.top) / scaleY) : memoEl.offsetTop;
+
+    /* Account for any sibling positioned AFTER memoEl inside same parent (e.g. bottom-right teacher badge) */
+    var extraAfterH = 0;
+    var sib = memoEl.nextElementSibling;
+    while(sib){
+      var scs = window.getComputedStyle ? window.getComputedStyle(sib) : null;
+      if(scs && scs.display !== 'none' && scs.position !== 'absolute'){
+        extraAfterH += (sib.offsetHeight || 0) + (parseFloat(scs.marginTop) || 0) + (parseFloat(scs.marginBottom) || 0);
+      }
+      sib = sib.nextElementSibling;
+    }
+
+    var availMemoH = cardH - memoTopInCard - padBot - extraAfterH - 1;
+    var naturalMemoH = memoEl.scrollHeight || 0;
+
+    if(availMemoH >= naturalMemoH - 1){
+      /* Plenty of space -> display ENTIRE memo cleanly */
+      memoEl.classList.remove('v96-clamped', 'v96-hide-tight');
+      memoEl.classList.add('v96-full');
+    } else {
+      var fitLines = Math.floor((availMemoH + 1.5) / lineH);
+      if(fitLines <= 0 && availMemoH >= lineH * 0.72) fitLines = 1;
+
+      if(fitLines >= 1){
+        /* Display the EXACT maximum number of complete lines that fit in remaining space */
+        memoEl.classList.remove('v96-full', 'v96-hide-tight');
+        memoEl.classList.add('v96-clamped');
+        memoEl.style.setProperty('--v96-memo-lines', String(fitLines));
+        memoEl.style.setProperty('max-height', Math.ceil(fitLines * lineH + 1.5) + 'px', 'important');
+      } else {
+        /* Zero room even for 1 line -> hide cleanly instead of clipping half a character */
+        memoEl.classList.remove('v96-full', 'v96-clamped');
+        memoEl.classList.add('v96-hide-tight');
+      }
+    }
+  }
+};
+
+/* ===== 3. Hook Dark Apply, Light Cleanup, RenderSheet, FitCondensed (V69 Export) & Print ===== */
+var origApplyV95 = WP.applyV91DarkModeToRoot;
+if(typeof origApplyV95 === 'function'){
+  WP.applyV91DarkModeToRoot = function(root, state, forceEnable){
+    var r = origApplyV95.apply(this, arguments);
+    var elRoot = root || getEl('a4');
+    if(elRoot && elRoot.classList.contains('v92-dark') && forceEnable !== false){
+      try { WP.applyV96DarkPeriodOverlay(elRoot, state || WP.S); } catch(e){}
+    }
+    return r;
+  };
+}
+
+var origClearV95 = WP.clearV92DarkMode;
+if(typeof origClearV95 === 'function'){
+  WP.clearV92DarkMode = function(root){
+    var elRoot = root || getEl('a4');
+    if(elRoot){
+      var ovs = elRoot.querySelectorAll('.v96-per-ov-badge, .v96-per-ov-wm');
+      for(var i = 0; i < ovs.length; i++){
+        if(ovs[i] && ovs[i].parentNode) ovs[i].parentNode.removeChild(ovs[i]);
+      }
+    }
+    return origClearV95.apply(this, arguments);
+  };
+}
+
+var origRenderV96 = WP.renderSheet;
+if(typeof origRenderV96 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV96Defaults();
+    var r = origRenderV96.apply(this, arguments);
+    var a4 = getEl('a4');
+    if(a4){
+      try { WP.fitV96EventMemos(a4, WP.S); } catch(e){}
+      if(typeof WP.applySplitFonts === 'function'){ try { WP.applySplitFonts(a4); } catch(e){} }
+      if(a4.classList.contains('v92-dark')){
+        try { WP.applyV96DarkPeriodOverlay(a4, WP.S); } catch(e){}
+      }
+    }
+    return r;
+  };
+}
+
+var origFitV96 = WP.fitCondensedText;
+if(typeof origFitV96 === 'function'){
+  WP.fitCondensedText = function(root){
+    var r = origFitV96.apply(this, arguments);
+    var tgt = root || getEl('a4');
+    if(tgt && tgt.querySelector){
+      try { WP.fitV96EventMemos(tgt, WP.S); } catch(e){}
+      if(tgt.classList && tgt.classList.contains('v92-dark')){
+        try { WP.applyV96DarkPeriodOverlay(tgt, WP.S); } catch(e){}
+      }
+    }
+    return r;
+  };
+}
+
+/* Inject V96 Styles into SVG <foreignObject> Export (Image / Raw PDF) */
+(function patchSvgV96(){
+  if(window.__v96SvgPatched) return;
+  window.__v96SvgPatched = true;
+  if(typeof window.Blob !== 'function') return;
+  var PrevBlob = window.Blob;
+  var V96Blob = function(parts, opts){
+    if(opts && opts.type && /svg\+xml/i.test(String(opts.type)) && Array.isArray(parts)){
+      try {
+        var st96 = getEl('wp-v96-style');
+        var css = st96 ? st96.textContent : '';
+        if(css){
+          var safeCss = css.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          var tag = '<style id="wp-v96-svg" type="text/css">' + safeCss + '</style>';
+          var np = [];
+          for(var i = 0; i < parts.length; i++){
+            var pt = parts[i];
+            if(typeof pt === 'string' && pt.indexOf('<foreignObject') !== -1 && pt.indexOf('wp-v96-svg') === -1){
+              var m = pt.match(/<svg\b[^>]*>/i);
+              if(m){
+                var idx = m.index + m[0].length;
+                pt = pt.slice(0, idx) + tag + pt.slice(idx);
+              }
+            }
+            np.push(pt);
+          }
+          return new PrevBlob(np, opts);
+        }
+      } catch(e){}
+    }
+    return new PrevBlob(parts, opts);
+  };
+  V96Blob.prototype = PrevBlob.prototype;
+  try { Object.setPrototypeOf(V96Blob, PrevBlob); } catch(e){}
+  window.Blob = V96Blob;
+})();
+
+/* Standalone Print / Browser PDF Support */
+var origPrintV96 = WP.buildPrintDocument;
+if(typeof origPrintV96 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV96Defaults();
+    var out = origPrintV96.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var st96 = getEl('wp-v96-style');
+    if(st96){
+      out.doc = out.doc.replace('</head>', '<style id="wp-v96-print">' + st96.textContent + '</style></head>');
+    }
+    var S = WP.S || {};
+    var pEvs = [];
+    if(Array.isArray(S.evs)){
+      for(var i = 0; i < S.evs.length; i++){
+        var e = S.evs[i];
+        if(e && e.type !== 'transit' && e.memo){
+          pEvs.push({ id: e.id, type: e.type, tc: e.tc || '', memo: e.memo });
+        }
+      }
+    }
+    var pSt = { v: S.v || {}, p: S.p || {}, periods: S.periods || [], evs: pEvs };
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var WP=window.WP=window.WP||{};' +
+      'WP.fitV96EventMemos=' + WP.fitV96EventMemos.toString() + ';' +
+      'WP.applyV96DarkPeriodOverlay=' + WP.applyV96DarkPeriodOverlay.toString() + ';' +
+      'var ST=' + JSON.stringify(pSt) + ';' +
+      'window.addEventListener("load",function(){setTimeout(function(){' +
+        'var ps=document.querySelectorAll(".pr-page");' +
+        'for(var i=0;i<ps.length;i++){' +
+          'try{WP.fitV96EventMemos(ps[i],ST);}catch(e){}' +
+          'if(ps[i].classList.contains("v92-dark")){try{WP.applyV96DarkPeriodOverlay(ps[i],ST);}catch(e){}}' +
+        '}' +
+      '},105);});})();' + closeTag;
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* ===== 4. Sidebar UI Wiring ===== */
+function injectV96UI(){
+  WP.ensureV96Defaults();
+
+  /* 4A. Dark-Mode Overlapped Period Selector inside #v94DarkExtraWrap */
+  var wrap94 = getEl('v94DarkExtraWrap') || getEl('v91SubOpts');
+  if(wrap94 && !getEl('v96DarkPerWrap')){
+    var tplP = getEl('v96TplDarkPeriodCtrl');
+    if(tplP && tplP.content) wrap94.appendChild(tplP.content.cloneNode(true));
+  }
+
+  /* 4B. Dynamic Memo Fill Switch inside #p-disp right below v.memo */
+  if(!getEl('v96MemoBox')){
+    var pDisp = getEl('p-disp');
+    var memoChk = pDisp ? pDisp.querySelector('input[data-b="v.memo"]') : null;
+    var memoRow = memoChk ? memoChk.closest('label.sw-r') : null;
+    var tplM = getEl('v96TplMemoCtrl');
+    if(memoRow && memoRow.parentNode && tplM && tplM.content){
+      memoRow.parentNode.insertBefore(tplM.content.cloneNode(true), memoRow.nextSibling);
+    }
+  }
+  syncV96UI();
+}
+
+function syncV96UI(){
+  if(!WP.S) return;
+  WP.ensureV96Defaults();
+  var p = WP.S.p || {}, v = WP.S.v || {};
+
+  var pEls = document.querySelectorAll('[data-v96p]');
+  for(var i = 0; i < pEls.length; i++){
+    var val = p[pEls[i].dataset.v96p];
+    if(val !== undefined) pEls[i].value = String(val);
+  }
+  var posW = getEl('v96PerPosWrap');
+  if(posW) posW.style.display = ((p.v96DarkPerOvlMode || 'badge') === 'badge') ? '' : 'none';
+
+  var vEls = document.querySelectorAll('[data-v96v]');
+  for(var j = 0; j < vEls.length; j++){
+    vEls[j].checked = !!v[vEls[j].dataset.v96v];
+  }
+  var brRow = getEl('v96MemoBrRow');
+  if(brRow) brRow.style.display = (v.memoFillSpace !== false) ? '' : 'none';
+}
+
+var origSbV96 = WP.buildSidebar;
+if(typeof origSbV96 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV96Defaults(); var r = origSbV96.apply(this, arguments); injectV96UI(); return r; };
+}
+var origSyncV96 = WP.syncUI;
+if(typeof origSyncV96 === 'function'){
+  WP.syncUI = function(){ WP.ensureV96Defaults(); var r = origSyncV96.apply(this, arguments); injectV96UI(); return r; };
+}
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset) return;
+  if(el.dataset.v96p){
+    WP.ensureV96Defaults();
+    WP.S.p[el.dataset.v96p] = el.value;
+    syncV96UI();
+    if(typeof WP.save === 'function') WP.save(true);
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    return;
+  }
+  if(el.dataset.v96v){
+    WP.ensureV96Defaults();
+    WP.S.v[el.dataset.v96v] = !!el.checked;
+    syncV96UI();
+    if(typeof WP.save === 'function') WP.save(true);
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+  }
+});
+
+if(document.fonts && document.fonts.ready){
+  document.fonts.ready.then(function(){
+    var a4 = getEl('a4');
+    if(a4 && WP.S){ try { WP.fitV96EventMemos(a4, WP.S); } catch(e){} }
+  });
+}
+
+var rszV96 = null;
+window.addEventListener('resize', function(){
+  if(rszV96) clearTimeout(rszV96);
+  rszV96 = setTimeout(function(){
+    var a4 = getEl('a4');
+    if(a4 && WP.S){
+      try { WP.fitV96EventMemos(a4, WP.S); } catch(e){}
+      if(a4.classList.contains('v92-dark')){
+        try { WP.applyV96DarkPeriodOverlay(a4, WP.S); } catch(e){}
+      }
+    }
+  }, 130);
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV96Defaults();
+  injectV96UI();
+  setTimeout(function(){
+    injectV96UI();
+    var a4 = getEl('a4');
+    if(a4 && WP.S){
+      try { WP.fitV96EventMemos(a4, WP.S); } catch(e){}
+      if(a4.classList.contains('v92-dark')){
+        try { WP.applyV96DarkPeriodOverlay(a4, WP.S); } catch(e){}
+      }
+    }
+  }, 880);
+});
+})();
+window.__wpDone = 'V96DarkPeriodAndMemoFit';
+</script>

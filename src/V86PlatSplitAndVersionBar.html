@@ -1,0 +1,713 @@
+<style id="wp-v86-style">
+/* ===== 1. Topbar Version Badge ===== */
+.wp-ver-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wp-ver-badge:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* ===== 2. Clear Separation Between Dual Platform Circles ===== */
+:is(#a4,.pr-page,#trLivePrev,#v55TrPrev,#v69TrPrev,#v75VertPrevCard,#v76DarkPrevCard,#v85PlatPrev) .tr-pl.v79-pl-has-circ,
+:is(#a4,.pr-page,#trLivePrev,#v55TrPrev,#v69TrPrev,#v75VertPrevCard,#v76DarkPrevCard,#v85PlatPrev) .tr-st-plat.v79-pl-has-circ,
+:is(#a4,.pr-page,#trLivePrev,#v55TrPrev,#v69TrPrev,#v75VertPrevCard,#v76DarkPrevCard,#v85PlatPrev) .tr-plat.v79-pl-has-circ {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 2px !important;
+}
+.v79-pl-circ.v86-circ {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+}
+</style>
+
+<script>
+window.__wpStart = 'V86PlatSplitAndVersionBar';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+/* ===== 1. Topbar Version Badge (Auto-Detects vXX From <title> or URL) ===== */
+function detectAppVersion(){
+  var t = String(document.title || '');
+  var m = t.match(/\b(v\d+)\b/i);
+  if(m) return m[1].toLowerCase();
+  var u = String(window.location && window.location.pathname || '');
+  var um = u.match(/\/(v\d+)\.html/i);
+  if(um) return um[1].toLowerCase();
+  return 'v86';
+}
+
+function mountTopbarVersionBadge(){
+  var existing = getEl('wpVerBadge');
+  var ver = detectAppVersion();
+  if(existing){
+    existing.textContent = ver;
+    return;
+  }
+  var bSb = getEl('bSb');
+  var topbar = document.querySelector('.topbar');
+  var host = (bSb && bSb.parentNode) || (topbar && topbar.querySelector('.tb-g')) || topbar;
+  if(!host) return;
+
+  var badge = document.createElement('button');
+  badge.type = 'button';
+  badge.id = 'wpVerBadge';
+  badge.className = 'wp-ver-badge';
+  badge.textContent = ver;
+  badge.title = 'Weekly Planner A4 ' + ver + '（クリックで読込状態を確認）';
+  badge.onclick = function(){
+    var done = window.__wpDone || ver;
+    if(typeof WP.toast === 'function'){
+      WP.toast('Weekly Planner A4 ' + ver + '（最終読込: ' + done + '）');
+    }
+  };
+
+  if(bSb && bSb.parentNode === host){
+    host.insertBefore(badge, bSb.nextSibling);
+  } else {
+    host.insertBefore(badge, host.firstChild);
+  }
+}
+
+/* ===== 2. Keep Separators Intact in WP.fmtPlatUnit so Earlier Hooks Never Merge 4・5 -> 45 ===== */
+WP.fmtPlatUnit = function(raw, circled){
+  var s = String(raw || '').trim();
+  if(!s) return '';
+  if(!circled) return s;
+  var norm = s.replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+  /* Preserve separation if input already contains adjacent Unicode circled digits like ④⑤ */
+  norm = norm.replace(/([⓪①-⑳㉑-㊿❶-❿➀-➉➊-➓])(?=[⓪①-⑳㉑-㊿❶-❿➀-➉➊-➓])/g, '$1・');
+  if(!/\d|[⓪①-⑳㉑-㊿❶-❿➀-➉➊-➓]/.test(norm)) return s;
+  var stripped = norm.replace(/(?:番線|号線|番ホーム|ホーム|のりば)/g, '').trim();
+  return stripped.replace(/\d+/g, function(m){
+    return (typeof WP.numToCircled === 'function') ? WP.numToCircled(parseInt(m, 10)) : m;
+  });
+};
+
+/* ===== 3. Airtight Multi-Platform Splitter & Color Engine (Self-Contained for Screen & Print) ===== */
+WP.applyV82PlatformColors = function(root, state){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return;
+  var S = state || (window.WP && window.WP.S) || {};
+  var vGlobal = S.v || {};
+
+  function esc(s){
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* Decode circled digits WITH explicit separators so ④⑤ NEVER becomes "45" */
+  function decodeDigitsSafe(str){
+    var s = String(str || ''), out = '';
+    for(var i = 0; i < s.length; i++){
+      var c = s.charCodeAt(i), val = null;
+      if(c === 0x24EA) val = '0';
+      else if(c >= 0x2460 && c <= 0x2473) val = String(c - 0x2460 + 1);
+      else if(c >= 0x3251 && c <= 0x325F) val = String(c - 0x3251 + 21);
+      else if(c >= 0x32B1 && c <= 0x32BF) val = String(c - 0x32B1 + 36);
+      else if(c >= 0x2776 && c <= 0x277F) val = String(c - 0x2776 + 1);
+      else if(c >= 0x2780 && c <= 0x2789) val = String(c - 0x2780 + 1);
+      else if(c >= 0x278A && c <= 0x2793) val = String(c - 0x278A + 1);
+
+      if(val !== null){
+        if(out && /\d$/.test(out)) out += '・';
+        out += val;
+        if(i + 1 < s.length){
+          var nc = s.charCodeAt(i + 1);
+          if((nc >= 0x30 && nc <= 0x39) || (nc >= 0xFF10 && nc <= 0xFF19)) out += '・';
+        }
+      } else if(c >= 0xFF10 && c <= 0xFF19){
+        out += String.fromCharCode(c - 0xFEE0);
+      } else {
+        out += s[i];
+      }
+    }
+    return out;
+  }
+
+  function readRawPlatText(plEl){
+    if(plEl.dataset && plEl.dataset.v86Raw){
+      return plEl.dataset.v86Raw;
+    }
+    var raw = '';
+    var hasCircKids = !!(plEl.querySelector && plEl.querySelector('.v79-pl-circ'));
+    if(hasCircKids){
+      var parts = [];
+      var prevWasCirc = false;
+      var kids = plEl.childNodes || [];
+      for(var i = 0; i < kids.length; i++){
+        var nd = kids[i];
+        var isCirc = (nd.nodeType === 1 && nd.classList && nd.classList.contains('v79-pl-circ'));
+        var txt = (nd.textContent || '').trim();
+        if(!txt) continue;
+        if(isCirc && prevWasCirc) parts.push('・');
+        parts.push(txt);
+        prevWasCirc = isCirc;
+      }
+      raw = parts.join('');
+    } else {
+      raw = decodeDigitsSafe((plEl.textContent || '').trim());
+    }
+    if(plEl.dataset) plEl.dataset.v86Raw = raw;
+    return raw;
+  }
+
+  function extractNumsSig(str){
+    var m = decodeDigitsSafe(str).match(/\d+/g);
+    return m ? m.join(',') : '';
+  }
+
+  function extractDigitsOnly(str){
+    return decodeDigitsSafe(str).replace(/\D+/g, '');
+  }
+
+  function cleanStName(s){
+    return String(s || '')
+      .replace(/[\^_=]\[([^\]]+)\]/g, '$1')
+      .replace(/[（(][^）)]*[）)]/g, '')
+      .replace(/[\s　]+/g, '')
+      .trim();
+  }
+
+  function isWalk(lg){
+    if(!lg) return true;
+    var ln = String(lg.ln || '').trim();
+    if(ln && !/徒歩/.test(ln) && /線|本線|急行|特急|準急|快速|普通|各停|ライナー|新幹線|JR|阪急|阪神|京阪|近鉄|南海|メトロ|Metro|地下鉄|モノレール|バス/i.test(ln)){
+      return false;
+    }
+    if(lg.w || lg.s === 'walk') return true;
+    return /^\s*(?:駅内|構内)?徒歩/.test(ln);
+  }
+
+  function contrastFg(hex){
+    var h = String(hex || '#800020').replace('#', '').trim();
+    if(/^[0-9a-f]{3}$/i.test(h)) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    var n = /^[0-9a-f]{6}$/i.test(h) ? parseInt(h, 16) : 0x800020;
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return ((r * 299 + g * 587 + b * 114) / 1000) >= 175 ? '#0f172a' : '#ffffff';
+  }
+
+  function isGenericColor(hex){
+    var h = String(hex || '').trim().toLowerCase();
+    return !h || h === '#0284c7' || h === '#64748b' || h === '#94a3b8' || h === '#cbd5e1';
+  }
+
+  var LINE_COLOR_RULES = [
+    [/御堂筋|北大阪急行|北急/, '#E5171F'],
+    [/谷町線/, '#522886'],
+    [/四つ橋線/, '#0078BA'],
+    [/中央線(?!快速)|けいはんな/, '#019A66'],
+    [/千日前線/, '#E44D93'],
+    [/堺筋線/, '#814721'],
+    [/長堀鶴見緑地/, '#A9CC51'],
+    [/今里筋線/, '#EE7B1A'],
+    [/ニュートラム|南港ポートタウン/, '#00A0DE'],
+    [/大阪モノレール|彩都線/, '#0072BC'],
+    [/能勢電|妙見線|日生線/, '#F39800'],
+    [/阪神/, '#F08300'],
+    [/京阪|中之島線|交野線|宇治線/, '#006847'],
+    [/近鉄|生駒線|橿原線|南大阪線|長野線/, '#E60012'],
+    [/南海高野|泉北高速|泉北/, '#009944'],
+    [/南海|空港線/, '#0068B7'],
+    [/山陽電鉄|山陽本線(?!.*JR)|網干線/, '#E60012'],
+    [/神戸電鉄|神鉄|有馬線|三田線|粟生線/, '#E60012'],
+    [/烏丸線/, '#31A354'],
+    [/京都市営.*東西|東西線.*京都/, '#EA5404'],
+    [/西神|山手線.*神戸/, '#009944'],
+    [/海岸線/, '#0072BC'],
+    [/大阪環状線|環状線/, '#E60012'],
+    [/JR東西|学研都市|片町線/, '#F06090'],
+    [/JR宝塚|福知山線/, '#F5B400'],
+    [/阪和線|関西空港線/, '#F39800'],
+    [/大和路線|関西本線/, '#009944'],
+    [/奈良線/, '#8B5A2B'],
+    [/ゆめ咲|桜島線/, '#1D2088'],
+    [/おおさか東/, '#3F7F93'],
+    [/嵯峨野|山陰本線/, '#6B4C9A'],
+    [/湖西線/, '#00A0E9'],
+    [/JR京都|JR神戸|東海道|山陽本線|琵琶湖線|新快速|新幹線/, '#0072BC'],
+    [/銀座線/, '#FF9500'],
+    [/丸ノ内線/, '#F62E36'],
+    [/日比谷線/, '#B5B5AC'],
+    [/千代田線/, '#00BB85'],
+    [/有楽町線/, '#C1A470'],
+    [/半蔵門線/, '#8F76D6'],
+    [/南北線/, '#00AC9B'],
+    [/副都心線/, '#9C5E31'],
+    [/山手線/, '#9ACD32'],
+    [/京浜東北/, '#00BFFF'],
+    [/中央線快速|中央・総武/, '#F15A22'],
+    [/京王/, '#DD0077'],
+    [/小田急/, '#2288CC'],
+    [/東急東横/, '#DA0442'],
+    [/東急田園都市/, '#20A288']
+  ];
+
+  var HK_KOBE_RE  = /神戸本線|神戸線|今津線|今津北|今津南|伊丹線|甲陽線|神戸三宮|新開地|高速神戸|西宮北口|夙川|武庫之荘|塚口|園田|岡本|六甲|甲陽園/;
+  var HK_TAKA_RE  = /宝塚本線|宝塚線|箕面線|雲雀丘花屋敷|川西能勢口|石橋阪大前|蛍池|豊中|岡町|曽根|服部天神|庄内|三国|池田|売布神社|清荒神|中山観音|山本|箕面|牧落|桜井/;
+  var HK_KYOTO_RE = /京都本線|京都線|千里線|嵐山線|京都河原町|河原町|烏丸|西院|桂|長岡天神|高槻市|茨木市|南茨木|摂津市|正雀|相川|上新庄|淡路|崇禅寺|南方|北千里|山田|南千里|千里山|関大前|豊津|下新庄|柴島|嵐山/;
+  var HK_ST_KOBE  = /^(?:神戸三宮|三宮|西宮北口|夙川|岡本|六甲|王子公園|春日野道|塚口|武庫之荘|園田|神崎川|仁川|逆瀬川|小林|門戸厄神|甲東園|今津|伊丹|甲陽園)$/;
+  var HK_ST_TAKA  = /^(?:宝塚|雲雀丘花屋敷|川西能勢口|池田|石橋阪大前|石橋|蛍池|豊中|岡町|曽根|服部天神|庄内|三国|山本|中山観音|売布神社|清荒神|箕面|牧落|桜井)$/;
+  var HK_ST_KYOTO = /^(?:京都河原町|河原町|烏丸|大宮|西院|西京極|桂|洛西口|東向日|西向日|長岡天神|西山天王山|大山崎|水無瀬|上牧|高槻市|富田|総持寺|茨木市|南茨木|摂津市|正雀|相川|上新庄|淡路|崇禅寺|南方|北千里|山田|南千里|千里山|関大前|豊津|下新庄|柴島|嵐山|上桂|松尾大社)$/;
+
+  function isHankyuContext(stRaw, leg, routeHasHankyu){
+    var ln = String((leg && leg.ln) || '');
+    var st = String(stRaw || '');
+    var stC = cleanStName(st);
+    var code = String((leg && leg.c) || '').toUpperCase();
+    var explicitNotHk = /OsakaMetro|大阪メトロ|地下鉄|JR|阪神|京阪|近鉄|南海|モノレール|東京メトロ|都営|バス/i.test(ln) ||
+                        /地下鉄|JR|阪神|京阪|近鉄|南海|モノレール/i.test(st);
+    if(explicitNotHk && !/阪急/.test(ln) && !/阪急/.test(st) && code !== 'HK' && !(leg && leg.s === 'hankyu')){
+      return false;
+    }
+    return /阪急/.test(ln) || /阪急/.test(st) || (leg && leg.s === 'hankyu') || code === 'HK' ||
+           /(?:神戸|宝塚|京都)本線|(?:今津|伊丹|甲陽|箕面|千里|嵐山)線/.test(ln) ||
+           HK_ST_KOBE.test(stC) || HK_ST_TAKA.test(stC) || HK_ST_KYOTO.test(stC) ||
+           (routeHasHankyu && /^(?:大阪梅田|梅田|十三|中津)$/.test(stC));
+  }
+
+  function isSingleDigitPlatformOperator(stRaw, leg, routeHasHankyu){
+    if(isHankyuContext(stRaw, leg, routeHasHankyu)) return true;
+    var ln = String((leg && leg.ln) || '');
+    var st = String(stRaw || '');
+    if(/OsakaMetro|大阪メトロ|地下鉄|御堂筋|谷町|四つ橋|千日前|堺筋|長堀鶴見緑地|今里筋|モノレール|阪神|京阪/i.test(ln + ' ' + st)){
+      return true;
+    }
+    return false;
+  }
+
+  function detectHankyuColor(stRaw, leg, platNum, routeHasHankyu){
+    if(!isHankyuContext(stRaw, leg, routeHasHankyu)) return '';
+    var ln = String((leg && leg.ln) || '');
+    var stC = cleanStName(stRaw);
+
+    if(/梅田/.test(stC) && isFinite(platNum)){
+      if(platNum >= 1 && platNum <= 3) return '#009944';
+      if(platNum >= 4 && platNum <= 6) return '#F39800';
+      if(platNum >= 7 && platNum <= 9) return '#0068B7';
+    }
+    if(stC === '十三' && isFinite(platNum)){
+      if(platNum >= 1 && platNum <= 2) return '#0068B7';
+      if(platNum >= 3 && platNum <= 4) return '#F39800';
+      if(platNum >= 5 && platNum <= 6) return '#009944';
+    }
+    if(stC === '中津' && isFinite(platNum)){
+      if(platNum >= 1 && platNum <= 2) return '#0068B7';
+      if(platNum >= 3 && platNum <= 4) return '#F39800';
+    }
+    if(HK_KOBE_RE.test(ln) && !/JR神戸/.test(ln)) return '#0068B7';
+    if(HK_TAKA_RE.test(ln) && !/JR宝塚/.test(ln)) return '#F39800';
+    if(HK_KYOTO_RE.test(ln) && !/JR京都/.test(ln)) return '#009944';
+    if(HK_ST_KOBE.test(stC)) return '#0068B7';
+    if(HK_ST_TAKA.test(stC)) return '#F39800';
+    if(HK_ST_KYOTO.test(stC)) return '#009944';
+    return '#800020';
+  }
+
+  function resolveAnyLineColor(stRaw, leg, platNum, mode, routeHasHankyu, domFallbackCol){
+    var hk = detectHankyuColor(stRaw, leg, platNum, routeHasHankyu);
+    if(hk) return hk;
+    if(mode === 'hankyu') return '';
+
+    var ln = String((leg && leg.ln) || '');
+    if(leg && !isWalk(leg)){
+      if(leg.col && !isGenericColor(leg.col)) return leg.col;
+      if(window.WP && (typeof window.WP.matchLine === 'function' || typeof window.WP.findLine === 'function') && ln){
+        try {
+          var mf = window.WP.matchLine || window.WP.findLine;
+          var m = mf(ln);
+          if(m && m.col && !isGenericColor(m.col)) return m.col;
+        } catch(e){}
+      }
+      for(var i = 0; i < LINE_COLOR_RULES.length; i++){
+        if(LINE_COLOR_RULES[i][0].test(ln)) return LINE_COLOR_RULES[i][1];
+      }
+      if(leg.col) return leg.col;
+    }
+    if(domFallbackCol && !isGenericColor(domFallbackCol)) return domFallbackCol;
+    return '';
+  }
+
+  function buildCircleStyleAttr(col, fg, circStyle, bdMode, bdW, bdCol, isDarkCard){
+    var w = Math.max(0.5, Math.min(2.5, Number(bdW) || 1));
+    var base = '--pl-col:' + col + ';--pl-fg:' + fg + ';';
+
+    if(circStyle === 'ring'){
+      var ringBg = isDarkCard ? '#0f172a' : '#ffffff';
+      var rw = Math.max(1.2, w);
+      return {
+        cls: 'st-ring',
+        style: base + 'background-color:' + ringBg + '!important;color:' + col + '!important;border:' + rw + 'px solid ' + col + '!important;box-shadow:none!important;'
+      };
+    }
+
+    var effBd = (bdMode !== undefined && bdMode !== null && bdMode !== '') ? bdMode : 'none';
+    if(effBd === 'double-hankyu'){
+      return {
+        cls: 'st-hankyu-sign',
+        style: base + 'background-color:' + col + '!important;color:' + fg + '!important;border:' + w + 'px solid #ffffff!important;box-shadow:0 0 0 ' + Math.max(0.8, w) + 'px ' + col + '!important;'
+      };
+    }
+    if(effBd === 'subtle'){
+      var subC = isDarkCard ? 'rgba(255,255,255,0.42)' : 'rgba(15,23,42,0.28)';
+      return {
+        cls: 'st-solid',
+        style: base + 'background-color:' + col + '!important;color:' + fg + '!important;border:' + w + 'px solid ' + subC + '!important;box-shadow:none!important;'
+      };
+    }
+    if(effBd === 'white'){
+      return {
+        cls: 'st-solid',
+        style: base + 'background-color:' + col + '!important;color:' + fg + '!important;border:' + w + 'px solid #ffffff!important;box-shadow:none!important;'
+      };
+    }
+    if(effBd === 'dark'){
+      return {
+        cls: 'st-solid',
+        style: base + 'background-color:' + col + '!important;color:' + fg + '!important;border:' + w + 'px solid #0f172a!important;box-shadow:none!important;'
+      };
+    }
+    if(effBd === 'custom'){
+      return {
+        cls: 'st-solid',
+        style: base + 'background-color:' + col + '!important;color:' + fg + '!important;border:' + w + 'px solid ' + (bdCol || '#0f172a') + '!important;box-shadow:none!important;'
+      };
+    }
+    return {
+      cls: 'st-solid v85-no-bd',
+      style: base + 'background-color:' + col + '!important;color:' + fg + '!important;border:none!important;box-shadow:none!important;'
+    };
+  }
+
+  /* Split concatenated 2-digit dual-platforms like "45" -> ["4", "5"] when clearly two adjacent platforms */
+  function expandNumericToken(numStr, stName, leg, routeHasHankyu){
+    if(numStr.length === 2){
+      var a = parseInt(numStr[0], 10);
+      var b = parseInt(numStr[1], 10);
+      var n = parseInt(numStr, 10);
+      if(a >= 1 && b >= 1){
+        /* Hankyu (max 9) / Osaka Metro (max 4) / Hanshin / Keihan: any 2-digit pair like 45, 78, 12, 23 is 2 platforms */
+        if(isSingleDigitPlatformOperator(stName, leg, routeHasHankyu) && a !== b){
+          return [String(a), String(b)];
+        }
+        /* Universal safeguard: no Japanese station has 45/56/67/78/89番線 -> always two adjacent platforms */
+        if(b === a + 1 && n >= 35){
+          return [String(a), String(b)];
+        }
+      }
+    }
+    return [numStr];
+  }
+
+  var MULTI_SEP_RE = /^[・･,、\/／&＆\-−〜～\.\s　]+$/;
+
+  function renderSideHtml(sideTxt, stName, leg, mode, circStyle, bdMode, bdW, bdCol, multiSep, isDarkCard, routeHasHankyu, domFallbackCol){
+    var dec = decodeDigitsSafe(sideTxt);
+    if(!/\d/.test(dec)) return null;
+
+    var stripped = dec.replace(/(?:番線|号線|番ホーム|ホーム|のりば)/g, '').trim();
+    var firstM = stripped.match(/\d+/);
+    var firstExpanded = firstM ? expandNumericToken(firstM[0], stName, leg, routeHasHankyu) : [];
+    var firstN = firstExpanded.length ? parseInt(firstExpanded[0], 10) : NaN;
+    var baseCol = resolveAnyLineColor(stName, leg, firstN, mode, routeHasHankyu, domFallbackCol);
+    if(!baseCol) return null;
+
+    var out = '';
+    var re = /(\d+)/g;
+    var last = 0, m, circCount = 0;
+
+    while((m = re.exec(stripped)) !== null){
+      if(m.index > last){
+        var sep = stripped.slice(last, m.index).trim();
+        if(sep){
+          if(circCount > 0 && MULTI_SEP_RE.test(sep)){
+            if(multiSep === 'dot') out += '<span class="v79-pl-sep v82-sep">・</span>';
+          } else {
+            out += '<span class="v79-pl-sep v82-sep">' + esc(sep) + '</span>';
+          }
+        }
+      }
+      var nums = expandNumericToken(m[1], stName, leg, routeHasHankyu);
+      for(var ni = 0; ni < nums.length; ni++){
+        if(ni > 0 && multiSep === 'dot'){
+          out += '<span class="v79-pl-sep v82-sep">・</span>';
+        }
+        var ns = nums[ni];
+        var num = parseInt(ns, 10);
+        var col = resolveAnyLineColor(stName, leg, num, mode, routeHasHankyu, domFallbackCol) || baseCol;
+        var fg = contrastFg(col);
+        var twoD = ns.length >= 2 ? ' is-2d' : '';
+        var stObj = buildCircleStyleAttr(col, fg, circStyle, bdMode, bdW, bdCol, isDarkCard);
+        out += '<span class="v79-pl-circ v82-circ v85-circ v86-circ ' + stObj.cls + twoD + '" style="' + stObj.style + '">' + esc(ns) + '</span>';
+        circCount++;
+      }
+      last = m.index + m[0].length;
+    }
+    if(last < stripped.length){
+      var tail = stripped.slice(last).trim();
+      if(tail) out += '<span class="v79-pl-sep v82-sep">' + esc(tail) + '</span>';
+    }
+    return out || null;
+  }
+
+  function findDomAdjacentLegColor(stBox, dir){
+    if(!stBox) return '';
+    var sib = (dir === 'prev') ? stBox.previousElementSibling : stBox.nextElementSibling;
+    var steps = 0;
+    while(sib && steps < 3){
+      if(sib.classList && (sib.classList.contains('tr-leg') || sib.classList.contains('is-leg'))){
+        var bar = sib.querySelector('.tr-leg-bar:not(.walk):not(.is-walk), .tr-v75-seg:not(.is-walk), .tr-v71-line-seg:not(.is-walk)');
+        if(bar && bar.style && bar.style.backgroundColor) return bar.style.backgroundColor;
+        var lnSvg = sib.querySelector('line[stroke]:not([stroke-dasharray])');
+        if(lnSvg && lnSvg.getAttribute('stroke')) return lnSvg.getAttribute('stroke');
+        break;
+      }
+      sib = (dir === 'prev') ? sib.previousElementSibling : sib.nextElementSibling;
+      steps++;
+    }
+    return '';
+  }
+
+  var evMap = {};
+  if(Array.isArray(S.evs)){
+    for(var ei = 0; ei < S.evs.length; ei++){
+      if(S.evs[ei] && S.evs[ei].id) evMap[S.evs[ei].id] = S.evs[ei];
+    }
+  }
+
+  var bdMode   = (vGlobal.trPlatCircleBorder !== undefined) ? vGlobal.trPlatCircleBorder : 'none';
+  var bdW      = (vGlobal.trPlatBorderW != null) ? Number(vGlobal.trPlatBorderW) : 1;
+  var bdCol    = vGlobal.trPlatBorderCol || '#0f172a';
+  var multiSep = vGlobal.trPlatMultiSep || 'none';
+
+  var cards = (elRoot.classList && elRoot.classList.contains('tr-card'))
+    ? [elRoot]
+    : elRoot.querySelectorAll('.tr-card');
+
+  for(var ci = 0; ci < cards.length; ci++){
+    var card = cards[ci];
+    var eid = card.dataset && card.dataset.eid;
+    var ev = eid ? evMap[eid] : null;
+    if(ev && window.WP && typeof window.WP.buildMergedRouteV83 === 'function'){
+      var domStCnt = card.querySelectorAll('.tr-node, .tr-v75-row:not(.is-leg), .tr-v71-row:not(.is-leg)').length;
+      if(ev.stations && domStCnt > 0 && domStCnt < ev.stations.length){
+        ev = window.WP.buildMergedRouteV83(ev);
+      }
+    }
+    var ov = (ev && ev.trOv && typeof ev.trOv === 'object') ? ev.trOv : {};
+    var mode = ov.trPlatColorMode || vGlobal.trPlatColorMode || 'all-line';
+    if(mode === 'off') continue;
+
+    var isVert = (card.dataset && (card.dataset.v71Vert === '1' || card.dataset.v75Vert)) ||
+                 !!card.querySelector('.tr-v75-wrap, .tr-v71-wrap, .tr-vert, .tr-vert-svg');
+    var scope = vGlobal.trPlatColorScope || 'both';
+    if(scope === 'vert-only' && !isVert) continue;
+
+    var circStyle = vGlobal.trPlatCircleStyle || 'solid';
+    var circPx = Math.max(10, Math.min(18, Number(vGlobal.trPlatCirclePx) || 13));
+    var isDarkCard = card.classList.contains('tr-v76-dark');
+    card.style.setProperty('--v79-pc-sz', circPx + 'px');
+
+    var sts = (ev && Array.isArray(ev.stations)) ? ev.stations : [];
+    var legs = (ev && Array.isArray(ev.legs)) ? ev.legs : [];
+
+    var routeHasHankyu = false;
+    for(var lh = 0; lh < legs.length; lh++){
+      var lg0 = legs[lh];
+      if(!lg0) continue;
+      if(/阪急/.test(lg0.ln || '') || lg0.s === 'hankyu' || String(lg0.c || '').toUpperCase() === 'HK'){
+        routeHasHankyu = true; break;
+      }
+    }
+
+    var plEls = card.querySelectorAll('.tr-pl, .tr-st-plat, .tr-plat');
+    var cursorIdx = 0;
+
+    for(var pi = 0; pi < plEls.length; pi++){
+      var plEl = plEls[pi];
+      var dispTxt = readRawPlatText(plEl);
+      if(!dispTxt || !/\d/.test(decodeDigitsSafe(dispTxt))) continue;
+
+      var stBox = plEl.closest('.tr-v75-row, .tr-v71-row, .tr-node, .tr-v-st, .tr-v-row');
+      var stNameEl = stBox ? stBox.querySelector('.tr-stn, .tr-st-name') : null;
+      var domStRaw = stNameEl ? (stNameEl.textContent || '').trim() : '';
+      var domStClean = cleanStName(domStRaw);
+
+      var hasArrow = /→|->|⇒/.test(dispTxt);
+      var sides = hasArrow ? dispTxt.split(/→|->|⇒/) : [dispTxt];
+      var leftSig = extractNumsSig(sides[0]);
+      var leftDig = extractDigitsOnly(sides[0]);
+      var rightSig = hasArrow ? extractNumsSig(sides[sides.length - 1]) : leftSig;
+      var rightDig = hasArrow ? extractDigitsOnly(sides[sides.length - 1]) : leftDig;
+
+      function findMatchingStation(wantSig, wantDig, wantSide){
+        if(!sts.length) return -1;
+        for(var k = 0; k < sts.length; k++){
+          var sc = cleanStName(sts[k].name);
+          var nameOk = !!(domStClean && sc && (domStClean.indexOf(sc) !== -1 || sc.indexOf(domStClean) !== -1));
+          if(!nameOk) continue;
+          var pField = (wantSide === 'arr') ? sts[k].arrP : sts[k].depP;
+          var pOther = (wantSide === 'arr') ? sts[k].depP : sts[k].arrP;
+          if(wantSig && (extractNumsSig(pField) === wantSig || extractNumsSig(pOther) === wantSig)) return k;
+          if(wantDig && (extractDigitsOnly(pField) === wantDig || extractDigitsOnly(pOther) === wantDig)) return k;
+        }
+        var nameFb = -1;
+        for(var k2 = 0; k2 < sts.length; k2++){
+          var sc2 = cleanStName(sts[k2].name);
+          if(domStClean && sc2 && (domStClean.indexOf(sc2) !== -1 || sc2.indexOf(domStClean) !== -1)){
+            var pf2 = (wantSide === 'arr') ? sts[k2].arrP : sts[k2].depP;
+            if(pf2) return k2;
+            if(nameFb === -1) nameFb = k2;
+          }
+        }
+        if(nameFb !== -1) return nameFb;
+        for(var k3 = cursorIdx; k3 < sts.length; k3++){
+          if(wantDig && (extractDigitsOnly(sts[k3].arrP) === wantDig || extractDigitsOnly(sts[k3].depP) === wantDig)) return k3;
+        }
+        return (cursorIdx < sts.length) ? cursorIdx : -1;
+      }
+
+      var arrIdx = findMatchingStation(leftSig, leftDig, 'arr');
+      var depIdx = hasArrow ? findMatchingStation(rightSig, rightDig, 'dep') : findMatchingStation(leftSig, leftDig, 'dep');
+      if(depIdx >= 0) cursorIdx = Math.max(cursorIdx, depIdx);
+      else if(arrIdx >= 0) cursorIdx = Math.max(cursorIdx, arrIdx);
+
+      function getLegForIdx(idx, preferSide){
+        if(idx < 0 || !legs.length) return null;
+        var pLg = (idx > 0 && legs[idx - 1]) ? legs[idx - 1] : null;
+        var nLg = (idx < legs.length && legs[idx]) ? legs[idx] : null;
+        if(preferSide === 'arr'){
+          if(pLg && !isWalk(pLg)) return pLg;
+          if(nLg && !isWalk(nLg)) return nLg;
+          return pLg || nLg;
+        }
+        if(nLg && !isWalk(nLg)) return nLg;
+        if(pLg && !isWalk(pLg)) return pLg;
+        return nLg || pLg;
+      }
+
+      /* Recover pristine separator-bearing platform string from ev.stations when digits match (e.g. "45" -> "4・5番線") */
+      function preferPristineSideText(domSide, stObj, sideKind){
+        if(!stObj) return domSide;
+        var rawField = (sideKind === 'arr') ? (stObj.arrP || stObj.depP) : (stObj.depP || stObj.arrP);
+        if(!rawField) return domSide;
+        if(extractDigitsOnly(rawField) && extractDigitsOnly(rawField) === extractDigitsOnly(domSide)){
+          var suffix = /着/.test(domSide) ? '着' : (/発/.test(domSide) ? '発' : '');
+          return rawField + (suffix && rawField.indexOf(suffix) === -1 ? suffix : '');
+        }
+        return domSide;
+      }
+
+      var domPrevCol = findDomAdjacentLegColor(stBox, 'prev');
+      var domNextCol = findDomAdjacentLegColor(stBox, 'next');
+
+      var newHtml = null;
+      if(hasArrow){
+        var aSt = (arrIdx >= 0 && sts[arrIdx]) ? sts[arrIdx] : null;
+        var dSt = (depIdx >= 0 && sts[depIdx]) ? sts[depIdx] : null;
+        var aTxt = preferPristineSideText(sides[0], aSt, 'arr');
+        var dTxt = preferPristineSideText(sides[sides.length - 1], dSt, 'dep');
+        var aLeg = getLegForIdx(arrIdx, 'arr');
+        var dLeg = getLegForIdx(depIdx, 'dep');
+        var hLeft  = renderSideHtml(aTxt, (aSt && aSt.name) || domStRaw, aLeg, mode, circStyle, bdMode, bdW, bdCol, multiSep, isDarkCard, routeHasHankyu, domPrevCol || domNextCol);
+        var hRight = renderSideHtml(dTxt, (dSt && dSt.name) || domStRaw, dLeg, mode, circStyle, bdMode, bdW, bdCol, multiSep, isDarkCard, routeHasHankyu, domNextCol || domPrevCol);
+        if(hLeft || hRight){
+          newHtml = (hLeft || ('<span class="v79-pl-sep v82-sep">' + esc(sides[0]) + '</span>')) +
+                    '<span class="v79-pl-sep v82-sep">→</span>' +
+                    (hRight || ('<span class="v79-pl-sep v82-sep">' + esc(sides[sides.length - 1]) + '</span>'));
+        }
+      } else {
+        var isArrOnly = /着/.test(dispTxt) || (depIdx >= 0 && sts[depIdx] && !sts[depIdx].depP && !!sts[depIdx].arrP) || (depIdx === sts.length - 1 && sts.length > 1);
+        var useIdx = isArrOnly ? (arrIdx >= 0 ? arrIdx : depIdx) : (depIdx >= 0 ? depIdx : arrIdx);
+        var useSide = isArrOnly ? 'arr' : 'dep';
+        var useSt = (useIdx >= 0 && sts[useIdx]) ? sts[useIdx] : null;
+        var useTxt = preferPristineSideText(dispTxt, useSt, useSide);
+        var useLeg = getLegForIdx(useIdx, useSide);
+        var useDomCol = isArrOnly ? (domPrevCol || domNextCol) : (domNextCol || domPrevCol);
+        newHtml = renderSideHtml(useTxt, (useSt && useSt.name) || domStRaw, useLeg, mode, circStyle, bdMode, bdW, bdCol, multiSep, isDarkCard, routeHasHankyu, useDomCol);
+      }
+
+      if(newHtml){
+        plEl.innerHTML = newHtml;
+        plEl.classList.add('v79-pl-has-circ', 'v64-plat-nonchar');
+      }
+    }
+  }
+};
+
+/* ===== 4. Also Apply Immediately Inside renderTransitCard & renderV75VerticalCard ===== */
+function postProcessCardHtmlV86(html, ev){
+  if(!html || !ev || !WP.S) return html;
+  var tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  try {
+    WP.applyV82PlatformColors(tmp, { v: WP.S.v || {}, evs: [ev] });
+  } catch(e){}
+  return tmp.innerHTML;
+}
+
+var origVertV86 = WP.renderV75VerticalCard;
+if(typeof origVertV86 === 'function'){
+  WP.renderV75VerticalCard = function(ev, inGridStyle, variant){
+    var html = origVertV86.apply(this, arguments);
+    return postProcessCardHtmlV86(html, ev);
+  };
+}
+
+var origTrV86 = WP.renderTransitCard;
+if(typeof origTrV86 === 'function'){
+  WP.renderTransitCard = function(ev, inGridStyle){
+    var html = origTrV86.apply(this, arguments);
+    return postProcessCardHtmlV86(html, ev);
+  };
+}
+
+/* ===== 5. Standalone Print CSS Injection ===== */
+var origPrintV86 = WP.buildPrintDocument;
+if(typeof origPrintV86 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    var out = origPrintV86.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var stEl = getEl('wp-v86-style');
+    if(stEl) out.doc = out.doc.replace('</head>', '<style>' + stEl.textContent + '</style></head>');
+    return out;
+  };
+}
+
+/* Mount Version Badge Immediately & Re-Render Sheet */
+mountTopbarVersionBadge();
+document.addEventListener('DOMContentLoaded', function(){
+  mountTopbarVersionBadge();
+  setTimeout(function(){
+    mountTopbarVersionBadge();
+    if(typeof WP.renderPreviews === 'function'){ try { WP.renderPreviews(); } catch(e){} }
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+  }, 660);
+});
+})();
+window.__wpDone = 'V86PlatSplitAndVersionBar';
+</script>

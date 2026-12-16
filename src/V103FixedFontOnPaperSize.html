@@ -1,0 +1,623 @@
+<style id="wp-v103-style">
+.v103-box {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.v103-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #334155;
+  line-height: 1.3;
+  flex-wrap: wrap;
+}
+.v103-stat-em {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--ac, #2563eb);
+  font-weight: 800;
+}
+.v103-hint {
+  font-size: 9px;
+  color: #64748b;
+  line-height: 1.35;
+}
+</style>
+
+<template id="v103TplFontLockBox">
+  <div id="v103FontLockBox" class="v103-box">
+    <div class="ctitle"><span>紙サイズ変更時のフォント実寸固定（v103）</span></div>
+    <label class="sw-r">
+      <span>紙サイズ変更時もフォントの大きさを固定（実の値）</span>
+      <span class="sw"><input type="checkbox" data-v103="v103FontLockOn"><i></i></span>
+    </label>
+    <div id="v103DetailOpts" style="display:none;flex-direction:column;gap:5px;">
+      <div id="v103StatBar" class="v103-stat">
+        <span id="v103PaperInfo">用紙: A4 (297×210mm)</span>
+        <span id="v103RealFontInfo" class="v103-stat-em">実寸 7.5pt (2.6mm)</span>
+      </div>
+      <div>
+        <label class="lbl">固定方式</label>
+        <select class="sel" data-v103="v103FontLockMode">
+          <option value="physical">物理実寸で固定（pt / mm 基準・推奨）</option>
+          <option value="pt-direct">実寸ポイント（pt）を直接指定して固定</option>
+          <option value="css-px">CSS px 実値で固定（比率スケーリングを無効化）</option>
+        </select>
+      </div>
+      <div id="v103PtRow" style="display:none;">
+        <div class="rng-h">
+          <span>基準フォント実寸（pt）</span>
+          <span class="rng-v" data-v103-val="v103FixedPt" data-u="pt"></span>
+        </div>
+        <input type="range" min="5.0" max="16.0" step="0.5" data-v103="v103FixedPt" data-ty="f">
+      </div>
+      <label class="sw-r">
+        <span>ヘッダ・曜日・時間軸・移動カード等も一括で実寸固定</span>
+        <span class="sw"><input type="checkbox" data-v103="v103LockAllParts"><i></i></span>
+      </label>
+      <label class="sw-r">
+        <span>日付バッジ・のりば丸等の高さも文字実寸に追従させる</span>
+        <span class="sw"><input type="checkbox" data-v103="v103AdaptBoxH"><i></i></span>
+      </label>
+      <div class="v103-hint">A4基準の設定文字サイズを比率ではなく実寸（pt / mm）として維持するため、A5・B5で文字が小さくなったり A3 で巨大化したりしません。</div>
+    </div>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V103FixedFontOnPaperSize';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V103_DEFAULTS = {
+  v103FontLockOn: false,        /* Enable real-size font lock across paper sizes */
+  v103FontLockMode: 'physical', /* physical | pt-direct | css-px */
+  v103FixedPt: 7.5,             /* Direct physical pt target when mode === 'pt-direct' */
+  v103LockAllParts: true,       /* Scale header/day/axis/transit/footer fixed-px sizes consistently */
+  v103AdaptBoxH: true           /* Keep .dh-num / .dh-dow / .dh-hol / .v79-pl-circ proportional to text */
+};
+
+WP.ensureV103Defaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.d) WP.S.d = {};
+  var d = WP.S.d, def = WP.V103_DEFAULTS, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(d[ks[i]] === undefined) d[ks[i]] = def[ks[i]];
+  }
+};
+
+/* ===== 1. Self-Contained Paper Physical Dimension & Font-Lock Engine (Screen, Export & Print) ===== */
+WP.applyV103FixedFontSize = function(root, state, hintInfo){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot) return null;
+  var S = state || (window.WP && window.WP.S) || {};
+  var d = S.d || {};
+  var v = S.v || {};
+  var p = S.p || {};
+
+  var REF_PX_PER_MM = 96 / 25.4; /* 3.779527559 px/mm (CSS 96dpi standard) */
+
+  /* Helper: Restore any previous V103 inline mutations cleanly so repeated passes NEVER compound */
+  function clearPreviousV103(target){
+    var scaled = target.querySelectorAll('[data-v103-scaled="1"]');
+    for(var i = 0; i < scaled.length; i++){
+      var nd = scaled[i];
+      if(nd.dataset.v103OrigFs !== undefined){
+        if(nd.dataset.v103OrigFs) nd.style.fontSize = nd.dataset.v103OrigFs;
+        else nd.style.removeProperty('font-size');
+        delete nd.dataset.v103OrigFs;
+      }
+      if(nd.dataset.v103OrigH !== undefined){
+        if(nd.dataset.v103OrigH) nd.style.height = nd.dataset.v103OrigH;
+        else nd.style.removeProperty('height');
+        delete nd.dataset.v103OrigH;
+      }
+      if(nd.dataset.v103OrigLh !== undefined){
+        if(nd.dataset.v103OrigLh) nd.style.lineHeight = nd.dataset.v103OrigLh;
+        else nd.style.removeProperty('line-height');
+        delete nd.dataset.v103OrigLh;
+      }
+      if(nd.dataset.v103OrigMinW !== undefined){
+        if(nd.dataset.v103OrigMinW) nd.style.minWidth = nd.dataset.v103OrigMinW;
+        else nd.style.removeProperty('min-width');
+        delete nd.dataset.v103OrigMinW;
+      }
+      if(nd.dataset.v103OrigPcSz !== undefined){
+        if(nd.dataset.v103OrigPcSz) nd.style.setProperty('--v79-pc-sz', nd.dataset.v103OrigPcSz);
+        else nd.style.removeProperty('--v79-pc-sz');
+        delete nd.dataset.v103OrigPcSz;
+      }
+      delete nd.dataset.v103Scaled;
+    }
+    if(target.dataset && target.dataset.v103RootSz !== undefined){
+      if(target.dataset.v103RootSz) target.style.fontSize = target.dataset.v103RootSz;
+      else target.style.removeProperty('font-size');
+      delete target.dataset.v103RootSz;
+    }
+    target.classList.remove('v103-font-locked');
+  }
+
+  /* Known Physical Dimensions (Long side x Short side in mm) */
+  var KNOWN_PAPERS_MM = [
+    [/\ba3\b|420\s*[x×]\s*297|297\s*[x×]\s*420/i,                 420,   297,   'A3'],
+    [/\ba4\b|297\s*[x×]\s*210|210\s*[x×]\s*297/i,                 297,   210,   'A4'],
+    [/\ba5\b|210\s*[x×]\s*148|148\s*[x×]\s*210/i,                 210,   148,   'A5'],
+    [/\ba6\b|148\s*[x×]\s*105|105\s*[x×]\s*148/i,                 148,   105,   'A6'],
+    [/\bb4\b|364\s*[x×]\s*257|257\s*[x×]\s*364/i,                 364,   257,   'B4'],
+    [/\bb5\b|257\s*[x×]\s*182|182\s*[x×]\s*257/i,                 257,   182,   'B5'],
+    [/\bb6\b|182\s*[x×]\s*128|128\s*[x×]\s*182/i,                 182,   128,   'B6'],
+    [/\blegal\b|リーガル/i,                                        355.6, 215.9, 'Legal'],
+    [/\bletter\b|レター/i,                                         279.4, 215.9, 'Letter'],
+    [/hagaki|はがき|ハガキ|postcard/i,                             148,   100,   'はがき'],
+    [/ipad.*(?:13|12\.9)|2732|2752|1366|1376/i,                   262.8, 197.1, 'iPad 13"'],
+    [/ipad.*mini|2266|1133/i,                                     176.6, 116.0, 'iPad mini'],
+    [/ipad.*(?:10\.9|air4|air5|10th)|2360|1180/i,                 227.1, 157.8, 'iPad 10.9"'],
+    [/ipad.*10\.2|2160|1080/i,                                    208.0, 156.0, 'iPad 10.2"'],
+    [/ipad|2388|2420|1194|1210/i,                                 229.8, 160.5, 'iPad 11"'],
+    [/iphone|スマホ/i,                                             146.0, 68.0,  'iPhone']
+  ];
+
+  function detectPaperSpec(){
+    if(hintInfo && hintInfo.wMm > 20 && hintInfo.hMm > 20){
+      return { wMm: hintInfo.wMm, hMm: hintInfo.hMm, label: hintInfo.label || '用紙' };
+    }
+
+    var rawHints = [];
+    /* 1. Check state keys where paper size is typically stored */
+    var keyCands = [v.paper, v.paperSize, v.pSize, v.sheetSize, p.paper, p.paperSize, p.size];
+    for(var i = 0; i < keyCands.length; i++){
+      if(keyCands[i]) rawHints.push(String(keyCands[i]));
+    }
+
+    /* 2. Check #p-disp paper selector active option text & value */
+    var pDisp = document.getElementById('p-disp');
+    if(pDisp){
+      var sels = pDisp.querySelectorAll('select');
+      for(var s = 0; s < sels.length; s++){
+        var sel = sels[s];
+        var lblEl = sel.parentElement ? sel.parentElement.querySelector('.lbl, label') : null;
+        var lblTxt = lblEl ? (lblEl.textContent || '') : '';
+        var bPath = (sel.dataset && sel.dataset.b) || '';
+        if(/用紙|紙サイズ|paper|sheet/i.test(lblTxt + ' ' + bPath) && !/向き|ori|背景|色|テクスチャ/i.test(lblTxt)){
+          if(sel.value) rawHints.push(String(sel.value));
+          var opt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+          if(opt && opt.textContent) rawHints.push(opt.textContent);
+        }
+      }
+    }
+
+    /* 3. Check #dynPrint @page rule */
+    var dynSt = document.getElementById('dynPrint');
+    var dynTxt = dynSt ? (dynSt.textContent || '') : '';
+    if(dynTxt) rawHints.push(dynTxt);
+
+    /* 4. Check explicit custom mm values in state or text (e.g. "182mm 257mm" or "210x148mm") */
+    var combined = rawHints.join(' | ');
+    var longMm = 0, shortMm = 0, label = 'A4';
+
+    var mmPair = combined.match(/(\d+(?:\.\d+)?)\s*mm\s*[x×\s]+\s*(\d+(?:\.\d+)?)\s*mm/i) ||
+                 combined.match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*mm/i);
+    if(mmPair){
+      var a = parseFloat(mmPair[1]), b = parseFloat(mmPair[2]);
+      if(a >= 40 && b >= 40 && a <= 1200 && b <= 1200){
+        longMm = Math.max(a, b);
+        shortMm = Math.min(a, b);
+        label = Math.round(longMm) + '×' + Math.round(shortMm) + 'mm';
+      }
+    }
+
+    if(!longMm){
+      for(var k = 0; k < KNOWN_PAPERS_MM.length; k++){
+        if(KNOWN_PAPERS_MM[k][0].test(combined)){
+          longMm  = KNOWN_PAPERS_MM[k][1];
+          shortMm = KNOWN_PAPERS_MM[k][2];
+          label   = KNOWN_PAPERS_MM[k][3];
+          break;
+        }
+      }
+    }
+
+    /* Fallback: infer from #a4 DOM size when no label matched */
+    var domW0 = elRoot.offsetWidth || parseFloat(elRoot.style.width) || 1122;
+    var domH0 = elRoot.offsetHeight || parseFloat(elRoot.style.height) || 793;
+    if(!longMm){
+      longMm = 297;
+      shortMm = 210;
+      label = 'A4';
+    }
+
+    var isPort = (domH0 > domW0 + 10) || (v.ori === 'portrait' && !(domW0 > domH0 + 10));
+    return {
+      wMm: isPort ? shortMm : longMm,
+      hMm: isPort ? longMm : shortMm,
+      label: label + (isPort ? ' 縦' : ' 横')
+    };
+  }
+
+  /* Always clean previous V103 mutations first before measuring base font sizes */
+  clearPreviousV103(elRoot);
+
+  var spec = detectPaperSpec();
+  var domW = elRoot.offsetWidth || parseFloat(elRoot.style.width) || 1122;
+  var domH = elRoot.offsetHeight || parseFloat(elRoot.style.height) || 793;
+  var curPxPerMm = domW / Math.max(40, spec.wMm);
+  var densityRatio = curPxPerMm / REF_PX_PER_MM; /* >1 when denser than 96dpi (e.g. A5@1122px or iPad@2x) */
+
+  var userBasePx = Math.max(6, Math.min(24, Number(d.sz) || 10));
+  /* Check whether base renderer already scaled --sz / --s-sz differently from S.d.sz */
+  var existingScale = 1;
+  var csRoot = window.getComputedStyle ? window.getComputedStyle(elRoot) : null;
+  if(csRoot){
+    var varSzRaw = csRoot.getPropertyValue('--sz') || csRoot.getPropertyValue('--s-sz') || '';
+    var varSzNum = parseFloat(varSzRaw);
+    if(isFinite(varSzNum) && varSzNum >= 4 && varSzNum <= 40){
+      var r = varSzNum / userBasePx;
+      if(r >= 0.35 && r <= 2.8 && Math.abs(r - 1) > 0.03){
+        existingScale = r;
+      }
+    }
+  }
+
+  var mode = d.v103FontLockMode || 'physical';
+  var factor = 1;
+  if(d.v103FontLockOn){
+    if(mode === 'pt-direct'){
+      var ptVal = Math.max(5, Math.min(16, Number(d.v103FixedPt) || 7.5));
+      var targetBasePx = ptVal * (25.4 / 72) * curPxPerMm;
+      factor = targetBasePx / (userBasePx * existingScale);
+    } else if(mode === 'css-px'){
+      factor = 1 / existingScale;
+    } else {
+      /* 'physical': Keep A4-designed real physical size (pt / mm) identical on every paper size */
+      factor = densityRatio / existingScale;
+    }
+    factor = Math.max(0.45, Math.min(3.2, factor));
+  }
+
+  var actualBaseCssPx = userBasePx * existingScale * factor;
+  var actualPhysicalMm = actualBaseCssPx / curPxPerMm;
+  var actualPhysicalPt = actualPhysicalMm * (72 / 25.4);
+
+  var resultInfo = {
+    wMm: spec.wMm,
+    hMm: spec.hMm,
+    label: spec.label,
+    domW: Math.round(domW),
+    domH: Math.round(domH),
+    factor: factor,
+    actualPt: actualPhysicalPt,
+    actualMm: actualPhysicalMm,
+    active: !!d.v103FontLockOn
+  };
+
+  if(!d.v103FontLockOn || Math.abs(factor - 1) < 0.012){
+    return resultInfo;
+  }
+
+  elRoot.classList.add('v103-font-locked');
+
+  /* Target Selectors: All Text-Bearing Elements Inside the Sheet */
+  var evOnlySel = [
+    '.ev', '.ev-t', '.ev-tm', '.ev-l', '.ev-tc', '.ev-m', '.ev-bd', '.ev-hb',
+    '.lch', '.mce', '.tc-tag', '.ev-teacher-pill', '.room-pill',
+    '.v79-ad-chip', '.v79-chip-ttl', '.v79-chip-tm', '.v79-chip-days', '.v79-mo-span', '.v77-md-bar'
+  ];
+  var allPartsSel = evOnlySel.concat([
+    '.s-ttl', '.s-sub', '.s-wn', '.s-cd', '.wk-badge',
+    '.dh', '.dh-dow', '.dh-num', '.dh-hol', '.cc', '.v79-ad-cc',
+    '.ax-t', '.pl-blk', '.ttb span', '.ttb-lbl', '.v95-hyb-lbl', '.v95-hyb-wm-txt',
+    '.tr-card', '.tr-head', '.tr-head-l', '.tr-fare', '.tr-fare-pill',
+    '.tr-stn', '.tr-st-name', '.tr-tm', '.tr-st-times', '.tr-v75-tm-col', '.tr-v71-tm-col',
+    '.tr-pl', '.tr-st-plat', '.tr-leg-sub', '.tr-v75-leg-body', '.tr-walk-min', '.tr-v75-fare', '.tr-exit-card',
+    '.f-memo', '.f-memo-t', '.f-memo textarea', '.f-todo', '.f-todo input',
+    '.ds textarea', '.db h4', '.mcal', '.mcal-h', '.mcal-d', '.hleg',
+    '.ttt th', '.ttt td', '.mc', '.mch'
+  ]);
+
+  var selector = (d.v103LockAllParts !== false) ? allPartsSel.join(',') : evOnlySel.join(',');
+  var nodes = elRoot.querySelectorAll(selector);
+
+  /* PASS 1 (READ ONLY): Capture exact pre-scale computed pixel font sizes so nested ems NEVER compound */
+  var plan = [];
+  for(var i = 0; i < nodes.length; i++){
+    var el = nodes[i];
+    if(!el || !el.classList) continue;
+    if(el.classList.contains('wp-en') || el.classList.contains('v102-en')) continue;
+    if(el.closest && el.closest('svg')) continue;
+    var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    if(!cs) continue;
+    var fs = parseFloat(cs.fontSize);
+    if(!isFinite(fs) || fs <= 0) continue;
+
+    var rec = { el: el, fs: fs, adaptBox: false };
+    if(d.v103AdaptBoxH !== false && (el.classList.contains('dh-dow') || el.classList.contains('dh-num') || el.classList.contains('dh-hol'))){
+      rec.adaptBox = true;
+      rec.h = parseFloat(cs.height) || 0;
+      rec.lh = parseFloat(cs.lineHeight) || 0;
+      rec.minW = parseFloat(cs.minWidth) || 0;
+    }
+    plan.push(rec);
+  }
+
+  /* Read current platform circle CSS var on transit cards before mutating */
+  var trPlans = [];
+  if(d.v103LockAllParts !== false && d.v103AdaptBoxH !== false){
+    var trCards = elRoot.querySelectorAll('.tr-card');
+    for(var t = 0; t < trCards.length; t++){
+      var tc = trCards[t];
+      var tcs = window.getComputedStyle ? window.getComputedStyle(tc) : null;
+      var pcRaw = (tc.style && tc.style.getPropertyValue('--v79-pc-sz')) || (tcs && tcs.getPropertyValue('--v79-pc-sz')) || '';
+      var pcNum = parseFloat(pcRaw) || (Number(v.trPlatCirclePx) || 13);
+      trPlans.push({ el: tc, origRaw: tc.style ? tc.style.getPropertyValue('--v79-pc-sz') : '', basePx: pcNum });
+    }
+  }
+
+  /* PASS 2 (WRITE): Apply exact scaled px sizes idempotently */
+  for(var j = 0; j < plan.length; j++){
+    var it = plan[j];
+    var el2 = it.el;
+    el2.dataset.v103Scaled = '1';
+    el2.dataset.v103OrigFs = el2.style.fontSize || '';
+    var nextFs = Math.max(4.5, it.fs * factor);
+    el2.style.setProperty('font-size', nextFs.toFixed(2) + 'px', 'important');
+
+    if(it.adaptBox){
+      el2.dataset.v103OrigH = el2.style.height || '';
+      el2.dataset.v103OrigLh = el2.style.lineHeight || '';
+      el2.dataset.v103OrigMinW = el2.style.minWidth || '';
+      if(it.h > 0) el2.style.setProperty('height', Math.ceil(it.h * factor) + 'px', 'important');
+      if(it.lh > 0) el2.style.setProperty('line-height', Math.ceil(it.lh * factor) + 'px', 'important');
+      if(it.minW > 0) el2.style.setProperty('min-width', Math.ceil(it.minW * factor) + 'px', 'important');
+    }
+  }
+
+  for(var k = 0; k < trPlans.length; k++){
+    var tp = trPlans[k];
+    tp.el.dataset.v103Scaled = '1';
+    tp.el.dataset.v103OrigPcSz = tp.origRaw || '';
+    var nextPc = Math.max(9, Math.min(34, Math.round(tp.basePx * factor)));
+    tp.el.style.setProperty('--v79-pc-sz', nextPc + 'px');
+  }
+
+  return resultInfo;
+};
+
+/* ===== 2. Re-entrancy-Safe Orchestrator & Dependent Layout Re-Calculation ===== */
+var inV103 = false;
+
+function runV103OnRoot(root, recalcLayout){
+  if(inV103) return null;
+  var elRoot = root || getEl('a4');
+  if(!elRoot || !WP.S) return null;
+  WP.ensureV103Defaults();
+  inV103 = true;
+  var info = null;
+  try {
+    info = WP.applyV103FixedFontSize(elRoot, WP.S, null);
+    if(recalcLayout && info && info.active && Math.abs(info.factor - 1) >= 0.012){
+      if(typeof WP.fitV96EventMemos === 'function'){ try { WP.fitV96EventMemos(elRoot, WP.S); } catch(e){} }
+      if(typeof WP.alignV89VertTimelines === 'function'){ try { WP.alignV89VertTimelines(elRoot); } catch(e){} }
+      if(typeof WP.positionAttachedTransits === 'function'){ try { WP.positionAttachedTransits(elRoot); } catch(e){} }
+      if(elRoot.classList.contains('v92-dark') && typeof WP.applyV96DarkPeriodOverlay === 'function'){
+        try { WP.applyV96DarkPeriodOverlay(elRoot, WP.S); } catch(e){}
+      }
+      if(typeof WP.fixV102HybridNumbers === 'function'){ try { WP.fixV102HybridNumbers(elRoot); } catch(e){} }
+    }
+  } finally {
+    inV103 = false;
+  }
+  if(elRoot.id === 'a4' && info) updateV103StatusBar(info);
+  return info;
+}
+
+function updateV103StatusBar(info){
+  var pEl = getEl('v103PaperInfo');
+  var fEl = getEl('v103RealFontInfo');
+  if(!info) return;
+  if(pEl){
+    pEl.textContent = info.label + ' (' + Math.round(info.wMm) + '×' + Math.round(info.hMm) + 'mm / ' + info.domW + 'px)';
+  }
+  if(fEl){
+    var mulStr = (Math.abs(info.factor - 1) < 0.01) ? '×1.00' : ('×' + info.factor.toFixed(2));
+    fEl.textContent = '実寸 ' + info.actualPt.toFixed(1) + 'pt (' + info.actualMm.toFixed(1) + 'mm) [' + mulStr + ']';
+  }
+}
+
+/* ===== 3. Hook RenderSheet, FitCondensed (V69 Image/Raw PDF Capture) & BuildPrintDocument ===== */
+var origRenderV103 = WP.renderSheet;
+if(typeof origRenderV103 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV103Defaults();
+    var r = origRenderV103.apply(this, arguments);
+    runV103OnRoot(getEl('a4'), true);
+    return r;
+  };
+}
+
+var origFitV103 = WP.fitCondensedText;
+if(typeof origFitV103 === 'function'){
+  WP.fitCondensedText = function(root){
+    var tgt = root || getEl('a4');
+    if(!inV103 && tgt && (tgt.id === 'a4' || (tgt.classList && tgt.classList.contains('pr-page')))){
+      runV103OnRoot(tgt, false);
+    }
+    var r = origFitV103.apply(this, arguments);
+    if(!inV103 && tgt && (tgt.id === 'a4' || (tgt.classList && tgt.classList.contains('pr-page')))){
+      /* Ensure memo clamp & dark period overlay stay synced on offscreen export clones too */
+      if(WP.S && WP.S.d && WP.S.d.v103FontLockOn){
+        if(typeof WP.fitV96EventMemos === 'function'){ try { WP.fitV96EventMemos(tgt, WP.S); } catch(e){} }
+        if(typeof WP.alignV89VertTimelines === 'function'){ try { WP.alignV89VertTimelines(tgt); } catch(e){} }
+        if(tgt.classList.contains('v92-dark') && typeof WP.applyV96DarkPeriodOverlay === 'function'){
+          try { WP.applyV96DarkPeriodOverlay(tgt, WP.S); } catch(e){}
+        }
+      }
+    }
+    return r;
+  };
+}
+
+var origPrintV103 = WP.buildPrintDocument;
+if(typeof origPrintV103 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV103Defaults();
+    var out = origPrintV103.apply(this, arguments);
+    if(!out || !out.doc || !WP.S || !WP.S.d || !WP.S.d.v103FontLockOn) return out;
+
+    /* Snapshot currently detected physical paper spec so print window gets exact mm even without #p-disp */
+    var liveInfo = null;
+    try { liveInfo = WP.applyV103FixedFontSize(getEl('a4'), WP.S, null); } catch(e){}
+    var hint = liveInfo ? { wMm: liveInfo.wMm, hMm: liveInfo.hMm, label: liveInfo.label } : null;
+    var pSt = { d: WP.S.d || {}, v: WP.S.v || {}, p: WP.S.p || {} };
+
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var WP=window.WP=window.WP||{};' +
+      'WP.applyV103FixedFontSize=' + WP.applyV103FixedFontSize.toString() + ';' +
+      'var ST=' + JSON.stringify(pSt) + ';' +
+      'var HINT=' + JSON.stringify(hint) + ';' +
+      'function run(){' +
+        'var ps=document.querySelectorAll(".pr-page,#a4");' +
+        'for(var i=0;i<ps.length;i++){' +
+          'try{WP.applyV103FixedFontSize(ps[i],ST,HINT);}catch(e){}' +
+          'if(typeof WP.fitV96EventMemos==="function"){try{WP.fitV96EventMemos(ps[i],ST);}catch(e){}}' +
+          'if(typeof WP.alignV89VertTimelines==="function"){try{WP.alignV89VertTimelines(ps[i]);}catch(e){}}' +
+        '}' +
+      '}' +
+      'window.addEventListener("load",function(){run();setTimeout(run,130);});' +
+    '})();' + closeTag;
+
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* ===== 4. Sidebar UI Injection (Right Inside #p-disp Paper Size Section) ===== */
+function findPaperSectionAnchor(){
+  var pDisp = getEl('p-disp');
+  if(!pDisp) return null;
+
+  /* Locate paper size or orientation select inside the first section of #p-disp */
+  var oriSel = pDisp.querySelector('select[data-b="v.ori"]');
+  var sels = pDisp.querySelectorAll('select');
+  var paperSel = null;
+  for(var i = 0; i < sels.length; i++){
+    var s = sels[i];
+    var lblEl = s.parentElement ? s.parentElement.querySelector('.lbl, label') : null;
+    var txt = (lblEl ? lblEl.textContent : '') + ' ' + ((s.dataset && s.dataset.b) || '');
+    if(/用紙|紙サイズ|paper/i.test(txt) && !/向き|ori|背景|色/i.test(txt)){
+      paperSel = s;
+      break;
+    }
+  }
+  var refEl = paperSel || oriSel;
+  if(!refEl) return null;
+  var row = refEl.closest('.g2') || refEl.parentElement;
+  var secIn = refEl.closest('.sec-in');
+  return { row: row, secIn: secIn };
+}
+
+function injectV103UI(){
+  WP.ensureV103Defaults();
+  if(getEl('v103FontLockBox')) { syncV103UI(); return; }
+  var tpl = getEl('v103TplFontLockBox');
+  if(!tpl || !tpl.content) return;
+
+  var anchor = findPaperSectionAnchor();
+  if(anchor && anchor.secIn){
+    if(anchor.row && anchor.row.parentNode === anchor.secIn && anchor.row.nextSibling){
+      anchor.secIn.insertBefore(tpl.content.cloneNode(true), anchor.row.nextSibling);
+    } else {
+      anchor.secIn.appendChild(tpl.content.cloneNode(true));
+    }
+  }
+  syncV103UI();
+}
+
+function syncV103UI(){
+  if(!WP.S || !WP.S.d) return;
+  WP.ensureV103Defaults();
+  var d = WP.S.d;
+
+  var els = document.querySelectorAll('[data-v103]');
+  for(var i = 0; i < els.length; i++){
+    var el = els[i], val = d[el.dataset.v103];
+    if(el.type === 'checkbox') el.checked = !!val;
+    else if(val !== undefined) el.value = String(val);
+  }
+  var rds = document.querySelectorAll('[data-v103-val]');
+  for(var j = 0; j < rds.length; j++){
+    var rEl = rds[j], rv = d[rEl.dataset.v103Val];
+    if(rv !== undefined) rEl.textContent = Number(rv).toFixed(1) + (rEl.dataset.u || '');
+  }
+
+  var det = getEl('v103DetailOpts');
+  if(det) det.style.display = d.v103FontLockOn ? 'flex' : 'none';
+  var ptRow = getEl('v103PtRow');
+  if(ptRow) ptRow.style.display = (d.v103FontLockOn && d.v103FontLockMode === 'pt-direct') ? '' : 'none';
+}
+
+function onV103Control(el){
+  WP.ensureV103Defaults();
+  var key = el.dataset.v103;
+  var val = (el.type === 'checkbox')
+    ? !!el.checked
+    : (el.dataset.ty === 'f' ? parseFloat(el.value) : el.value);
+  WP.S.d[key] = val;
+  syncV103UI();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+}
+
+var origSbV103 = WP.buildSidebar;
+if(typeof origSbV103 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV103Defaults(); var r = origSbV103.apply(this, arguments); injectV103UI(); return r; };
+}
+var origSyncV103 = WP.syncUI;
+if(typeof origSyncV103 === 'function'){
+  WP.syncUI = function(){ WP.ensureV103Defaults(); var r = origSyncV103.apply(this, arguments); injectV103UI(); return r; };
+}
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(el && el.dataset && el.dataset.v103 && el.type !== 'checkbox' && el.tagName !== 'SELECT'){
+    onV103Control(el);
+  }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset) return;
+  if(el.dataset.v103){
+    onV103Control(el);
+    return;
+  }
+  /* Refresh real-size indicator & font lock whenever paper size, orientation, or base font size changes */
+  if(el.dataset.b && /^(?:v\.ori|v\.paper|v\.pSize|p\.paper|p\.size|d\.sz)/i.test(el.dataset.b)){
+    setTimeout(function(){ runV103OnRoot(getEl('a4'), true); }, 40);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV103Defaults();
+  injectV103UI();
+  setTimeout(function(){
+    injectV103UI();
+    runV103OnRoot(getEl('a4'), true);
+  }, 1100);
+});
+})();
+window.__wpDone = 'V103FixedFontOnPaperSize';
+</script>

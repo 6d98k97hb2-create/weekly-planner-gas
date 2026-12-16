@@ -1,0 +1,230 @@
+<style id="wp-v101-style">
+/* ===== v101 Strip Borders, Backgrounds & Padding From .wp-en Inside Hybrid Period Elements ===== */
+html body :is(#a4, .pr-page, #a4.v92-dark, .pr-page.v92-dark) :is(
+  .ttb, .tt-band, .tt-ov, .tt-bg, .tt-wm,
+  .hyb-ov, .hyb-bg, .hyb-band, .hyb-wm, .hyb-per, .hyb-lane, .pl-blk,
+  .v95-hyb-band, .v95-hyb-lbl, .v95-hyb-wm-txt,
+  .v96-per-ov-badge, .v96-per-ov-wm,
+  .v98-per-ov-shell, .v98-per-ov-chip, .v98-per-ov-wm-txt,
+  .v99-ev-bg-mirror, .v99-wm-clone
+) .wp-en {
+  display: inline !important;
+  position: static !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 none transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  color: inherit !important;
+  opacity: 1 !important;
+}
+</style>
+
+<script>
+window.__wpStart = 'V101HybridWpEnFix';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+/* ===== 1. Self-Contained Cleanup for Hybrid Period .wp-en Spans (Screen, Export & Print) ===== */
+WP.cleanV101HybridWpEn = function(root){
+  var elRoot = root || document.getElementById('a4');
+  if(!elRoot || !elRoot.querySelectorAll) return;
+
+  var sel = [
+    '.ttb .wp-en', '.tt-band .wp-en', '.tt-ov .wp-en', '.tt-bg .wp-en', '.tt-wm .wp-en',
+    '.hyb-ov .wp-en', '.hyb-bg .wp-en', '.hyb-band .wp-en', '.hyb-wm .wp-en', '.hyb-per .wp-en',
+    '.hyb-lane .wp-en', '.pl-blk .wp-en',
+    '.v95-hyb-band .wp-en', '.v95-hyb-lbl .wp-en', '.v95-hyb-wm-txt .wp-en',
+    '.v96-per-ov-badge .wp-en', '.v96-per-ov-wm .wp-en',
+    '.v98-per-ov-shell .wp-en', '.v99-ev-bg-mirror .wp-en', '.v99-wm-clone .wp-en'
+  ].join(',');
+
+  var nodes = elRoot.querySelectorAll(sel);
+  for(var i = 0; i < nodes.length; i++){
+    var sp = nodes[i];
+    if(!sp || !sp.classList) continue;
+
+    /* Remove wrongly applied hybrid-label classes from .wp-en */
+    sp.classList.remove(
+      'v95-hyb-lbl', 'v95-hyb-wm-txt',
+      'v98-per-ov-chip', 'v98-per-ov-wm-txt'
+    );
+
+    /* Preserve font-family (set by V90) while clearing borders/backgrounds injected by V95 */
+    sp.style.setProperty('display', 'inline', 'important');
+    sp.style.setProperty('position', 'static', 'important');
+    sp.style.setProperty('background', 'transparent', 'important');
+    sp.style.setProperty('background-color', 'transparent', 'important');
+    sp.style.setProperty('background-image', 'none', 'important');
+    sp.style.setProperty('border', '0 none transparent', 'important');
+    sp.style.setProperty('border-radius', '0', 'important');
+    sp.style.setProperty('box-shadow', 'none', 'important');
+    sp.style.setProperty('text-shadow', 'none', 'important');
+    sp.style.setProperty('padding', '0', 'important');
+    sp.style.setProperty('margin', '0', 'important');
+    sp.style.setProperty('color', 'inherit', 'important');
+    sp.style.setProperty('opacity', '1', 'important');
+  }
+};
+
+/* ===== 2. Hook Safe Lifecycle Points (Leaves .toString()-Serialized Print Helpers Untouched) ===== */
+var origApplyDarkV101 = WP.applyV91DarkModeToRoot;
+if(typeof origApplyDarkV101 === 'function'){
+  WP.applyV91DarkModeToRoot = function(root, state, forceEnable){
+    var r = origApplyDarkV101.apply(this, arguments);
+    try { WP.cleanV101HybridWpEn(root || getEl('a4')); } catch(e){}
+    return r;
+  };
+}
+
+var origRenderV101 = WP.renderSheet;
+if(typeof origRenderV101 === 'function'){
+  WP.renderSheet = function(){
+    var r = origRenderV101.apply(this, arguments);
+    try { WP.cleanV101HybridWpEn(getEl('a4')); } catch(e){}
+    return r;
+  };
+}
+
+var origFitV101 = WP.fitCondensedText;
+if(typeof origFitV101 === 'function'){
+  WP.fitCondensedText = function(root){
+    var r = origFitV101.apply(this, arguments);
+    var tgt = root || getEl('a4');
+    if(tgt && tgt.querySelectorAll){
+      try { WP.cleanV101HybridWpEn(tgt); } catch(e){}
+    }
+    return r;
+  };
+}
+
+/* ===== 3. Inject v101 CSS at End of SVG <foreignObject> (Covers BOTH Blob & Image.src Export) ===== */
+function bytesToB64V101(bytes){
+  var bin = '';
+  for(var i = 0; i < bytes.length; i += 8192){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  }
+  return btoa(bin);
+}
+
+function injectV101IntoSvg(svgStr){
+  if(typeof svgStr !== 'string' || svgStr.indexOf('<foreignObject') === -1) return svgStr;
+  if(svgStr.indexOf('wp-v101-svg') !== -1) return svgStr;
+  var stEl = getEl('wp-v101-style');
+  if(!stEl || !stEl.textContent) return svgStr;
+  var safeCss = stEl.textContent.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  var tag = '<style id="wp-v101-svg" type="text/css">' + safeCss + '</style>';
+  var endIdx = svgStr.lastIndexOf('</svg>');
+  if(endIdx !== -1){
+    return svgStr.slice(0, endIdx) + tag + svgStr.slice(endIdx);
+  }
+  var m = svgStr.match(/<svg\b[^>]*>/i);
+  if(m){
+    var idx = m.index + m[0].length;
+    return svgStr.slice(0, idx) + tag + svgStr.slice(idx);
+  }
+  return svgStr;
+}
+
+(function patchSvgChannelsV101(){
+  if(window.__v101SvgPatched) return;
+  window.__v101SvgPatched = true;
+
+  /* Channel A: Blob('image/svg+xml') */
+  if(typeof window.Blob === 'function'){
+    var PrevBlob = window.Blob;
+    var V101Blob = function(parts, opts){
+      if(opts && opts.type && /svg\+xml/i.test(String(opts.type)) && Array.isArray(parts)){
+        try {
+          var np = [];
+          for(var i = 0; i < parts.length; i++){
+            var pt = parts[i];
+            np.push((typeof pt === 'string' && pt.indexOf('<foreignObject') !== -1) ? injectV101IntoSvg(pt) : pt);
+          }
+          return new PrevBlob(np, opts);
+        } catch(e){}
+      }
+      return new PrevBlob(parts, opts);
+    };
+    V101Blob.prototype = PrevBlob.prototype;
+    try { Object.setPrototypeOf(V101Blob, PrevBlob); } catch(e){}
+    window.Blob = V101Blob;
+  }
+
+  /* Channel B: Image.src = 'data:image/svg+xml,...' */
+  try {
+    var desc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    if(desc && desc.set && desc.get){
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {
+        configurable: true,
+        enumerable: true,
+        get: function(){ return desc.get.call(this); },
+        set: function(val){
+          if(typeof val === 'string' && val.indexOf('data:image/svg+xml') === 0){
+            try {
+              var comma = val.indexOf(',');
+              if(comma !== -1){
+                var head = val.slice(0, comma + 1);
+                var body = val.slice(comma + 1);
+                if(/;base64/i.test(head)){
+                  var bin = atob(body);
+                  var bytes = new Uint8Array(bin.length);
+                  for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                  var dec = new TextDecoder('utf-8').decode(bytes);
+                  if(dec.indexOf('<foreignObject') !== -1 && dec.indexOf('wp-v101-svg') === -1){
+                    var enc = new TextEncoder().encode(injectV101IntoSvg(dec));
+                    val = head + bytesToB64V101(enc);
+                  }
+                } else {
+                  var decU = decodeURIComponent(body);
+                  if(decU.indexOf('<foreignObject') !== -1 && decU.indexOf('wp-v101-svg') === -1){
+                    val = head + encodeURIComponent(injectV101IntoSvg(decU));
+                  }
+                }
+              }
+            } catch(err){}
+          }
+          return desc.set.call(this, val);
+        }
+      });
+    }
+  } catch(e){}
+})();
+
+/* ===== 4. Standalone Print / Browser PDF Support ===== */
+var origPrintV101 = WP.buildPrintDocument;
+if(typeof origPrintV101 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    var out = origPrintV101.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var st101 = getEl('wp-v101-style');
+    if(st101){
+      out.doc = out.doc.replace('</head>', '<style id="wp-v101-print">' + st101.textContent + '</style></head>');
+    }
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){var WP=window.WP=window.WP||{};' +
+      'WP.cleanV101HybridWpEn=' + WP.cleanV101HybridWpEn.toString() + ';' +
+      'function run(){var ps=document.querySelectorAll(".pr-page,#a4");for(var i=0;i<ps.length;i++){try{WP.cleanV101HybridWpEn(ps[i]);}catch(e){}}}' +
+      'window.addEventListener("load",function(){run();setTimeout(run,150);});' +
+    '})();' + closeTag;
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  setTimeout(function(){
+    try { WP.cleanV101HybridWpEn(getEl('a4')); } catch(e){}
+  }, 1050);
+});
+})();
+window.__wpDone = 'V101HybridWpEnFix';
+</script>

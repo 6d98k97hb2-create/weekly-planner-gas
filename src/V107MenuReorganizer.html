@@ -1,0 +1,957 @@
+<style id="wp-v107-style">
+/* ===== v107 Sidebar Reorganizer, Quick Search & Unified Sub-Headers ===== */
+.v107-hidden {
+  display: none !important;
+}
+
+/* Top Utility Bar Inside Sidebar (Search + Collapse All) */
+.v107-util {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--bd, #e2e8f0);
+  flex-shrink: 0;
+}
+.v107-srch-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.v107-srch-ic {
+  position: absolute;
+  left: 7px;
+  width: 12px;
+  height: 12px;
+  color: #64748b;
+  pointer-events: none;
+}
+.v107-srch-inp {
+  width: 100%;
+  height: 26px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 2px 22px 2px 24px;
+  font-size: 10.5px;
+  color: #0f172a;
+  outline: none;
+  box-sizing: border-box;
+}
+.v107-srch-inp:focus {
+  border-color: var(--ac, #2563eb);
+}
+.v107-srch-clr {
+  position: absolute;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+.v107-srch-clr.on {
+  display: inline-flex;
+}
+.v107-srch-clr:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Clean Section Sub-Headers */
+.v107-sub-hd {
+  font-size: 10px;
+  font-weight: 800;
+  color: #1e40af;
+  background: #eff6ff;
+  border-left: 3px solid #2563eb;
+  padding: 2px 6px;
+  border-radius: 0 4px 4px 0;
+  margin: 7px 0 3px;
+}
+.v107-sub-hd.is-first {
+  margin-top: 1px;
+}
+
+/* Compact Dark Output Quick Bar Inside #v69ExpCenter */
+.v107-dk-qbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+}
+.v107-dk-qbar.is-dark-on {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f8fafc;
+}
+.v107-dk-qinfo {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.v107-dk-qttl {
+  font-size: 10px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v107-dk-qsub {
+  font-size: 8.8px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v107-dk-qbar.is-dark-on .v107-dk-qsub {
+  color: #cbd5e1;
+}
+.v107-dk-qacts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* Remove Top Dashed Divider When #v91DarkImgBox Is Inside Its Own Dedicated Accordion */
+#v107DarkSec #v91DarkImgBox {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: none !important;
+}
+
+/* Cross-Tab Search Mode Styling */
+.sb-body.v107-searching > .pane {
+  display: none !important;
+}
+.sb-body.v107-searching > .pane.v107-srch-pane-show {
+  display: flex !important;
+}
+.v107-srch-hide {
+  display: none !important;
+}
+.v107-pane-badge {
+  display: none;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #475569;
+  background: #e2e8f0;
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin: 4px 0 2px;
+}
+.sb-body.v107-searching .v107-pane-badge.on {
+  display: block;
+}
+.v107-srch-hit {
+  background: #fef9c3 !important;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #fde047;
+}
+.v107-srch-empty {
+  display: none;
+  text-align: center;
+  font-size: 10.5px;
+  color: #64748b;
+  padding: 18px 8px;
+}
+.sb-body.v107-searching .v107-srch-empty.on {
+  display: block;
+}
+</style>
+
+<!-- 1. Sidebar Search & Fold-All Utility Bar -->
+<template id="v107TplUtilBar">
+  <div id="v107SbUtil" class="v107-util">
+    <div class="v107-srch-wrap">
+      <svg class="v107-srch-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+      </svg>
+      <input id="v107SearchInp" class="v107-srch-inp" type="text" placeholder="設定を検索（例: ダーク, のりば, フォント）" autocomplete="off">
+      <button type="button" id="v107SearchClr" class="v107-srch-clr" title="検索をクリア" aria-label="クリア">×</button>
+    </div>
+    <button type="button" id="bV107FoldAll" class="btn btn-xs" title="現在タブの折りたたみを一括開閉">全折畳</button>
+  </div>
+</template>
+
+<!-- 2. Dedicated Dark Mode Accordion in #p-look -->
+<template id="v107TplDarkSec">
+  <details id="v107DarkSec" class="sec">
+    <summary>
+      <span class="sum-lbl">
+        <svg class="ui-ic sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span>③ ダークモード配色・透かし設定</span>
+      </span>
+    </summary>
+    <div class="sec-in"></div>
+  </details>
+</template>
+
+<!-- 3. Compact Dark Output Quick Bar Inside #v69ExpCenter (#p-prn) -->
+<template id="v107TplDarkQuickBar">
+  <div id="v107DarkQuickBar" class="v107-dk-qbar">
+    <div class="v107-dk-qinfo">
+      <div id="v107DkQTtl" class="v107-dk-qttl">ダーク出力: オフ</div>
+      <div id="v107DkQSub" class="v107-dk-qsub">見た目・字タブで配色・透かしを詳細設定</div>
+    </div>
+    <div class="v107-dk-qacts">
+      <button type="button" id="bV107DkPrev" class="btn btn-xs">ダーク確認</button>
+      <button type="button" id="bV107DkJump" class="btn btn-xs">詳細→</button>
+    </div>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V107MenuReorganizer';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+function getSecIn(detEl){
+  if(!detEl) return null;
+  var kids = detEl.children || [];
+  for(var i = 0; i < kids.length; i++){
+    if(kids[i].classList && kids[i].classList.contains('sec-in')) return kids[i];
+  }
+  return null;
+}
+
+function setSummaryTitle(detEl, text){
+  if(!detEl) return;
+  var sum = detEl.querySelector(':scope > summary') || detEl.firstElementChild;
+  if(!sum) return;
+  var sp = sum.querySelector('.sum-lbl > span:last-child');
+  if(sp) sp.textContent = text;
+  else {
+    var s2 = sum.querySelector('span:last-child');
+    if(s2) s2.textContent = text;
+    else sum.textContent = text;
+  }
+}
+
+function summaryText(detEl){
+  if(!detEl || !detEl.firstElementChild) return '';
+  return (detEl.firstElementChild.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+function directDetails(pane){
+  var out = [];
+  if(!pane || !pane.children) return out;
+  for(var i = 0; i < pane.children.length; i++){
+    var ch = pane.children[i];
+    if(ch.tagName === 'DETAILS' && !ch.classList.contains('v70-hidden') && !ch.classList.contains('v107-hidden')){
+      out.push(ch);
+    }
+  }
+  return out;
+}
+
+function makeSubHd(id, text, isFirst){
+  var ex = id ? getEl(id) : null;
+  if(ex){ ex.textContent = text; return ex; }
+  var d = document.createElement('div');
+  if(id) d.id = id;
+  d.className = 'v107-sub-hd' + (isFirst ? ' is-first' : '');
+  d.textContent = text;
+  return d;
+}
+
+function isRealHidden(el){
+  return !el || el.classList.contains('v70-hidden') || el.classList.contains('v107-hidden');
+}
+
+function reorderDirectChildren(parent, orderedEls){
+  if(!parent || !orderedEls || !orderedEls.length) return;
+  var valid = [];
+  for(var i = 0; i < orderedEls.length; i++){
+    if(orderedEls[i] && orderedEls[i].parentNode === parent && valid.indexOf(orderedEls[i]) === -1){
+      valid.push(orderedEls[i]);
+    }
+  }
+  if(!valid.length) return;
+  /* Preserve any pane badge at the very top */
+  var anchor = parent.firstChild;
+  if(anchor && anchor.classList && anchor.classList.contains('v107-pane-badge')){
+    anchor = anchor.nextSibling;
+  }
+  for(var j = 0; j < valid.length; j++){
+    var node = valid[j];
+    if(node !== anchor){
+      parent.insertBefore(node, anchor);
+    } else {
+      anchor = anchor ? anchor.nextSibling : null;
+    }
+  }
+}
+
+/* Merge source <details>'s .sec-in children into target <details>'s .sec-in under a clean sub-header */
+function mergeDetailsInto(srcDet, targetDet, subHdId, subTitle){
+  if(!srcDet || !targetDet || srcDet === targetDet) return false;
+  if(srcDet.dataset.v107MergedInto === targetDet.id) return false;
+  var srcIn = getSecIn(srcDet);
+  var dstIn = getSecIn(targetDet);
+  if(!srcIn || !dstIn) return false;
+
+  var kids = Array.prototype.slice.call(srcIn.children);
+  if(!kids.length){
+    srcDet.classList.add('v107-hidden');
+    srcDet.dataset.v107MergedInto = targetDet.id || '1';
+    return false;
+  }
+  if(subTitle && !getEl(subHdId)){
+    dstIn.appendChild(makeSubHd(subHdId, subTitle, false));
+  }
+  for(var i = 0; i < kids.length; i++){
+    dstIn.appendChild(kids[i]);
+  }
+  srcDet.classList.add('v107-hidden');
+  srcDet.dataset.v107MergedInto = targetDet.id || '1';
+  return true;
+}
+
+/* ========================================================================
+   1. REORGANIZE #p-look (見た目・字タブ)
+   ======================================================================== */
+function reorganizeLookTab(){
+  var pLook = getEl('p-look');
+  if(!pLook) return;
+
+  /* 1A. Create Dedicated Dark Mode Accordion (#v107DarkSec) and Relocate #v91DarkImgBox From #p-prn */
+  var darkBox = getEl('v91DarkImgBox');
+  var darkSec = getEl('v107DarkSec');
+  if(darkBox && !darkSec){
+    var tpl = getEl('v107TplDarkSec');
+    if(tpl && tpl.content){
+      pLook.appendChild(tpl.content.cloneNode(true));
+      darkSec = getEl('v107DarkSec');
+    }
+  }
+  if(darkBox && darkSec){
+    var darkSecIn = getSecIn(darkSec);
+    /* Rescue #v100PdfBgRow BEFORE moving #v91DarkImgBox so PDF background switch stays in #v69ExpCenter */
+    var pdfBgRow = getEl('v100PdfBgRow');
+    var expCenter = getEl('v69ExpCenter');
+    if(pdfBgRow && darkBox.contains(pdfBgRow) && expCenter){
+      expCenter.appendChild(pdfBgRow);
+    }
+    if(darkSecIn && !darkSecIn.contains(darkBox)){
+      darkSecIn.appendChild(darkBox);
+    }
+    /* Tidy internal sub-headers inside #v91DarkImgBox */
+    var subOpts = getEl('v91SubOpts');
+    if(subOpts){
+      var v92Wrap = getEl('v92TransitOptWrap');
+      var v94Wrap = getEl('v94DarkExtraWrap');
+      if(v94Wrap && !getEl('v107DkSubHyb')){
+        v94Wrap.parentNode.insertBefore(makeSubHd('v107DkSubHyb', 'ハイブリッド白透かし・予定上の罫線/透かし', false), v94Wrap);
+      }
+      if(!getEl('v107DkSubBlk') && subOpts.firstChild){
+        subOpts.insertBefore(makeSubHd('v107DkSubBlk', '予定・移動ブロックのダーク配色', true), subOpts.firstChild);
+      }
+      if(v92Wrap && v94Wrap && v92Wrap.nextSibling !== v94Wrap){
+        /* keep logical order */
+      }
+    }
+  }
+
+  /* 1B. Classify Existing <details.sec> in #p-look */
+  var dets = directDetails(pLook);
+  var secProf = getEl('v106ProfileSec');
+  var secTheme = null;
+  var secEv = getEl('v55EvBgSec');
+  var secTr = getEl('v55TrDesignSec');
+  var secBox = getEl('v64BoxSec');
+  var secSize = null;
+  var secFont = null;
+  var extraEvDets = [];
+  var extraTrDets = [];
+  var extraFontDets = [];
+
+  for(var i = 0; i < dets.length; i++){
+    var d = dets[i];
+    if(d === secProf || d === darkSec || d === secEv || d === secTr || d === secBox) continue;
+    var txt = summaryText(d);
+    if(!secTheme && (d.querySelector('#thGrid, [data-b="d.tex"], #v93PaperBox') || /テーマカラー|紙背景/.test(txt))){
+      secTheme = d;
+    } else if(!secSize && (d.querySelector('[data-b="d.sz"], [data-b="d.lhT"], #v104TrFontBox') || /文字・行間・余白|文字サイズ/.test(txt))){
+      secSize = d;
+    } else if(!secFont && (d.querySelector('[data-b="d.fJp"], [data-b="d.fEn"], [data-b="d.fBase"], [data-b="v.fontSymMode"]') || /フォント/.test(txt))){
+      secFont = d;
+    } else if(/複数日.*ブロック|複数日.*デザイン/.test(txt) || d.querySelector('[data-v80]')){
+      extraEvDets.push(d);
+    } else if(/移動.*デザイン|移動.*ダーク/.test(txt)){
+      extraTrDets.push(d);
+    } else if(/フォント/.test(txt)){
+      extraFontDets.push(d);
+    }
+  }
+
+  /* Merge stray multi-day block design accordion into #v55EvBgSec */
+  if(secEv){
+    for(var ei = 0; ei < extraEvDets.length; ei++){
+      mergeDetailsInto(extraEvDets[ei], secEv, 'v107EvSub' + ei, '④ 複数日・終日ブロックデザイン');
+    }
+  }
+  if(secTr){
+    for(var ti = 0; ti < extraTrDets.length; ti++){
+      mergeDetailsInto(extraTrDets[ti], secTr, 'v107TrSub' + ti, '③ 移動ブロック追加設定');
+    }
+  }
+  if(secFont){
+    for(var fi = 0; fi < extraFontDets.length; fi++){
+      mergeDetailsInto(extraFontDets[fi], secFont, 'v107FnSub' + fi, 'フォント詳細・追加設定');
+    }
+  }
+
+  /* Clean Numbered Category Titles */
+  if(secProf)  setSummaryTitle(secProf,  '① 設定プロファイル（印刷用・壁紙用 切替）');
+  if(secTheme) setSummaryTitle(secTheme, '② テーマカラー・紙背景（黒紙対応）');
+  if(darkSec)  setSummaryTitle(darkSec,  '③ ダークモード配色・透かし設定');
+  if(secEv)    setSummaryTitle(secEv,    '④ 予定ブロックデザイン（スタイル・帯・背景・影）');
+  if(secTr)    setSummaryTitle(secTr,    '⑤ 移動ブロックデザイン（スタイル・背景・余白・影）');
+  if(secBox)   setSummaryTitle(secBox,   '⑥ 枠線・外枠・ヘッダ装飾');
+  if(secSize)  setSummaryTitle(secSize,  '⑦ 文字サイズ・行間・余白（予定＋移動）');
+  if(secFont)  setSummaryTitle(secFont,  '⑧ フォント設定（和文・欧文・場所別）');
+
+  /* Apply Clean Logical Order */
+  reorderDirectChildren(pLook, [secProf, secTheme, darkSec, secEv, secTr, secBox, secSize, secFont]);
+}
+
+/* ========================================================================
+   2. REORGANIZE #p-disp (表示・時間割タブ)
+   ======================================================================== */
+function reorganizeDispTab(){
+  var pDisp = getEl('p-disp');
+  if(!pDisp) return;
+
+  var dets = directDetails(pDisp);
+  var secPaper = null;
+  var secItem  = null;
+  var secShort = getEl('v58ShortSec');
+  var secOor   = getEl('v58OorSec');
+  var secTT    = null;
+  var secTr    = null;
+  var secMulti = null;
+  var secHF    = null;
+  var extraTrDets = [];
+  var extraTTDets = [];
+
+  for(var i = 0; i < dets.length; i++){
+    var d = dets[i];
+    if(d === secShort || d === secOor) continue;
+    var txt = summaryText(d);
+    if(!secPaper && (d.querySelector('[data-b="v.ori"], #v50WkBox, #v103FontLockBox, [data-b="v.sh"]') || /用紙サイズ|期間・時間軸/.test(txt))){
+      secPaper = d;
+    } else if(!secItem && (d.querySelector('[data-b="v.tmSt"], [data-b="v.memo"], [data-b="v.tc"], #v96MemoBox') || /表示項目|教員名/.test(txt))){
+      secItem = d;
+    } else if(!secTT && (d.querySelector('[data-b="v.tt"], #perList, #v67PerLineBox, #v98HybUniBox') || /時間割|ハイブリッド/.test(txt))){
+      secTT = d;
+    } else if(!secTr && (d.querySelector('#v40TrBox, #v44AttBox, #v63OvlBox, [data-b="v.trLayout"], [data-b="v.trPlat"]') || /移動ルート|経路/.test(txt))){
+      secTr = d;
+    } else if(/移動|のりば|駅名|路線|縦タイムライン/.test(txt) || d.querySelector('[data-v71], [data-v74], [data-v75], [data-v82], [data-v83], [data-v84], [data-v85], [data-v86], [data-v88]')){
+      extraTrDets.push(d);
+    } else if(/時限|ハイブリッド/.test(txt)){
+      extraTTDets.push(d);
+    } else if(!secMulti && (/複数日|終日/.test(txt) || d.querySelector('[data-v77], [data-v79]'))){
+      secMulti = d;
+    } else if(!secHF && (/ヘッダ|フッタ|ミニカレンダー|下部メモ/.test(txt) || d.querySelector('[data-b="v.fMemo"], [data-b="v.mCal"]'))){
+      secHF = d;
+    }
+  }
+
+  /* Consolidate Short Event Overflow + Out-of-Range Space Into One Cohesive Section */
+  if(secShort && secOor && !isRealHidden(secOor)){
+    var shIn = getSecIn(secShort);
+    if(shIn && !getEl('v107ShSub1') && shIn.firstChild){
+      shIn.insertBefore(makeSubHd('v107ShSub1', '① 短時間予定の表示・はみ出し調整', true), shIn.firstChild);
+    }
+    mergeDetailsInto(secOor, secShort, 'v107ShSub2', '② 表示時間外の予定（早朝・深夜）スペース');
+  }
+
+  /* Consolidate Any Stray Transit / Platform Accordions Into Primary Transit Display Section */
+  if(secTr){
+    for(var ti = 0; ti < extraTrDets.length; ti++){
+      var tTitle = summaryText(extraTrDets[ti]) || '移動ルート追加設定';
+      mergeDetailsInto(extraTrDets[ti], secTr, 'v107TrDispSub' + ti, tTitle);
+    }
+  }
+  if(secTT){
+    for(var ki = 0; ki < extraTTDets.length; ki++){
+      var kTitle = summaryText(extraTTDets[ki]) || '時限追加設定';
+      mergeDetailsInto(extraTTDets[ki], secTT, 'v107TTSub' + ki, kTitle);
+    }
+  }
+
+  /* Clean Numbered Category Titles */
+  if(secPaper) setSummaryTitle(secPaper, '① 用紙サイズ・実寸固定・期間・時間軸');
+  if(secItem)  setSummaryTitle(secItem,  '② 予定の表示項目・教員名・メモ');
+  if(secShort) setSummaryTitle(secShort, '③ 短時間予定・はみ出し・時間外スペース');
+  if(secTT)    setSummaryTitle(secTT,    '④ 時間割・ハイブリッド時限表示');
+  if(secTr)    setSummaryTitle(secTr,    '⑤ 移動ルート表示（レイアウト・駅・のりば・重なり）');
+  if(secMulti) setSummaryTitle(secMulti, '⑥ 複数日・終日予定の表示');
+  if(secHF)    setSummaryTitle(secHF,    '⑦ ヘッダ・フッタ・下部メモ・ミニカレンダー');
+
+  reorderDirectChildren(pDisp, [secPaper, secItem, secShort, secTT, secTr, secMulti, secHF]);
+}
+
+/* ========================================================================
+   3. REORGANIZE #p-prn (印刷・同期タブ)
+   ======================================================================== */
+function reorganizePrintTab(){
+  var pPrn = getEl('p-prn');
+  if(!pPrn) return;
+
+  var prnBar = getEl('v106PrnBar');
+  var expCenter = getEl('v69ExpCenter');
+
+  /* 3A. Ensure #v100PdfBgRow & Compact Dark Output Quick Bar Live Cleanly Inside #v69ExpCenter */
+  if(expCenter){
+    var pdfBgRow = getEl('v100PdfBgRow');
+    if(pdfBgRow && !expCenter.contains(pdfBgRow)){
+      expCenter.appendChild(pdfBgRow);
+    }
+    if(!getEl('v107DarkQuickBar')){
+      var tplQ = getEl('v107TplDarkQuickBar');
+      if(tplQ && tplQ.content){
+        expCenter.appendChild(tplQ.content.cloneNode(true));
+      }
+    }
+  }
+
+  /* 3B. Classify Sections in #p-prn */
+  var dets = directDetails(pPrn);
+  var secEco = getEl('v70EcoSec');
+  var secOpt = null;
+  var secMar = null;
+  var secGas = null;
+  var secIcs = null;
+
+  for(var i = 0; i < dets.length; i++){
+    var d = dets[i];
+    if(d === secEco) continue;
+    var txt = summaryText(d);
+    if(!secOpt && (d.querySelector('[data-b="p.noSh"], [data-b="p.prSvg"], [data-b="p.crisp"], [data-b="p.prHideToday"]') || /印刷時最適化/.test(txt))){
+      secOpt = d;
+    } else if(!secMar && (d.querySelector('[data-b="p.mt"], [data-b="p.bPos"], [data-b="p.hole"]') || /マージン|とじしろ/.test(txt))){
+      secMar = d;
+    } else if(!secGas && (d.querySelector('#gasInfo, #v68CloudBox, #v65DupBox') || /Googleカレンダー|クラウド同期/.test(txt))){
+      secGas = d;
+    } else if(!secIcs && (d.querySelector('#icsD, #bIcsEx, #bJEx, #bReset') || /ICS|バックアップ|同期/.test(txt))){
+      secIcs = d;
+    }
+  }
+
+  /* Merge Eco Print Presets + Print Optimization (incl. Today Mark OFF) Into One Clean Section */
+  if(secEco && secOpt){
+    var ecoIn = getSecIn(secEco);
+    if(ecoIn && !getEl('v107EcoSub1') && ecoIn.firstChild){
+      ecoIn.insertBefore(makeSubHd('v107EcoSub1', '① エコ印刷プリセット', true), ecoIn.firstChild);
+    }
+    mergeDetailsInto(secOpt, secEco, 'v107EcoSub2', '② 印刷・出力時の視認性最適化（今日マークOFF等）');
+  }
+
+  var mainEco = secEco || secOpt;
+  if(mainEco) setSummaryTitle(mainEco, '① エコ印刷・印刷時最適化（今日マークOFF等）');
+  if(secMar)  setSummaryTitle(secMar,  '② マージン・とじしろ・パンチ穴ガイド');
+  if(secGas)  setSummaryTitle(secGas,  '③ Googleカレンダー連携・完全クラウド同期');
+  if(secIcs)  setSummaryTitle(secIcs,  '④ ICS入出力・バックアップ・初期化');
+
+  reorderDirectChildren(pPrn, [prnBar, expCenter, mainEco, secMar, secGas, secIcs]);
+  syncDarkQuickBarV107();
+}
+
+/* ========================================================================
+   4. REORGANIZE #p-ev (予定・経路タブ)
+   ======================================================================== */
+function reorganizeEvTab(){
+  var pEv = getEl('p-ev');
+  if(!pEv) return;
+
+  var dets = directDetails(pEv);
+  var secCal  = null;
+  var secTran = null;
+  var secList = null;
+  var secTcMap = null;
+  var secLineDict = null;
+
+  for(var i = 0; i < dets.length; i++){
+    var d = dets[i];
+    var txt = summaryText(d);
+    if(!secCal && (d.querySelector('#calList, #bCalAdd') || /カレンダー一覧/.test(txt))){
+      secCal = d;
+    } else if(!secTran && (d.querySelector('#qTranTxt, #bParseAdd') || /乗換案内|経路/.test(txt))){
+      secTran = d;
+    } else if(!secList && (d.querySelector('#evList') || /予定一覧|表示期間/.test(txt))){
+      secList = d;
+    } else if(!secTcMap && /授業名|講師名.*対応/.test(txt)){
+      secTcMap = d;
+    } else if(!secLineDict && (d.querySelector('#bLdAdd, #ldKw') || /路線.*辞書/.test(txt))){
+      secLineDict = d;
+    }
+  }
+
+  if(secCal)      setSummaryTitle(secCal,      '① カレンダー一覧（表示・色・網掛け）');
+  if(secTran)     setSummaryTitle(secTran,     '② 乗換案内テキスト解析（クイック経路追加）');
+  if(secList)     setSummaryTitle(secList,     '③ 表示期間の予定一覧・検索');
+  if(secTcMap)    setSummaryTitle(secTcMap,    '④ 授業名⇔講師名 対応表（自動補完）');
+  if(secLineDict) setSummaryTitle(secLineDict, '⑤ マイ路線カラー・アイコン辞書');
+
+  /* Keep any top action .card in place, then order <details.sec> neatly below */
+  var topCards = [];
+  for(var c = 0; c < pEv.children.length; c++){
+    var ch = pEv.children[c];
+    if(ch.tagName !== 'DETAILS' && !ch.classList.contains('v107-pane-badge') && !isRealHidden(ch)){
+      topCards.push(ch);
+    }
+  }
+  reorderDirectChildren(pEv, topCards.concat([secCal, secTran, secList, secTcMap, secLineDict]));
+}
+
+/* ========================================================================
+   5. SYNC DARK QUICK BAR IN #p-prn WITH #v107DarkSec IN #p-look
+   ======================================================================== */
+var DK_THEME_NAMES = {
+  off: 'オフ（ライト）', slate: 'スレート', oled: 'ピュアブラック',
+  charcoal: 'チャコール', midnight: 'ミッドナイト', custom: 'カスタム'
+};
+var DK_SCOPE_NAMES = {
+  'img-only': '画像出力時のみ',
+  'img-and-pdf': '画像＋全PDF',
+  'always': '画面含め常時ダーク'
+};
+
+function syncDarkQuickBarV107(){
+  var qBar = getEl('v107DarkQuickBar');
+  if(!qBar) return;
+  var p = (WP.S && WP.S.p) || {};
+  var d = (WP.S && WP.S.d) || {};
+  var theme = p.v91DarkTheme || 'off';
+  var scope = p.v91DarkScope || 'img-only';
+  var paperBg = String(d.v93PaperBg || 'auto').toLowerCase();
+  var isBlackPaper = (paperBg === '#000000' || paperBg === '#0f172a' || paperBg === '#18181b' || String(d.tex || '').indexOf('black') === 0);
+
+  var realPrevBtn = getEl('bV91DarkPrev');
+  var isPrevOn = !!(realPrevBtn && realPrevBtn.classList.contains('is-on'));
+  var isActive = (theme !== 'off') || isBlackPaper || isPrevOn;
+
+  qBar.classList.toggle('is-dark-on', isActive);
+  var ttl = getEl('v107DkQTtl');
+  var sub = getEl('v107DkQSub');
+  var qPrev = getEl('bV107DkPrev');
+
+  if(ttl){
+    if(theme !== 'off'){
+      ttl.textContent = 'ダーク出力: ' + (DK_THEME_NAMES[theme] || theme);
+    } else if(isBlackPaper){
+      ttl.textContent = '紙背景: 黒ペーパー適用中';
+    } else {
+      ttl.textContent = 'ダーク出力: オフ（ライト）';
+    }
+  }
+  if(sub){
+    if(theme !== 'off'){
+      sub.textContent = '適用範囲: ' + (DK_SCOPE_NAMES[scope] || scope);
+    } else {
+      sub.textContent = '「見た目・字」タブの ③ ダークモードで設定';
+    }
+  }
+  if(qPrev){
+    qPrev.textContent = isPrevOn ? '確認中' : 'ダーク確認';
+    qPrev.classList.toggle('btn-p', isPrevOn);
+  }
+}
+
+/* ========================================================================
+   6. SIDEBAR UTILITY BAR: 4-TAB CROSS-SEARCH & COLLAPSE-ALL
+   ======================================================================== */
+var PANE_META = [
+  ['p-ev',   '予定・経路タブ'],
+  ['p-disp', '表示・時間割タブ'],
+  ['p-look', '見た目・字タブ'],
+  ['p-prn',  '印刷・同期タブ']
+];
+
+var preSearchOpenStates = null;
+
+function injectSidebarUtilityBar(){
+  var sb = getEl('sb');
+  var sbTabs = getEl('sbTabs');
+  if(sb && sbTabs && !getEl('v107SbUtil')){
+    var tpl = getEl('v107TplUtilBar');
+    if(tpl && tpl.content){
+      sb.insertBefore(tpl.content.cloneNode(true), sbTabs.nextSibling);
+    }
+  }
+
+  var sbBody = sb ? sb.querySelector('.sb-body') : null;
+  if(sbBody && !getEl('v107SrchEmpty')){
+    var emp = document.createElement('div');
+    emp.id = 'v107SrchEmpty';
+    emp.className = 'v107-srch-empty';
+    emp.textContent = '該当する設定項目が見つかりませんでした';
+    sbBody.appendChild(emp);
+  }
+
+  for(var i = 0; i < PANE_META.length; i++){
+    var pane = getEl(PANE_META[i][0]);
+    if(pane && !pane.querySelector(':scope > .v107-pane-badge')){
+      var b = document.createElement('div');
+      b.className = 'v107-pane-badge';
+      b.textContent = PANE_META[i][1];
+      pane.insertBefore(b, pane.firstChild);
+    }
+  }
+}
+
+function clearSearchHighlights(root){
+  var hits = root.querySelectorAll('.v107-srch-hit');
+  for(var i = 0; i < hits.length; i++) hits[i].classList.remove('v107-srch-hit');
+}
+
+function runSidebarSearch(rawQuery){
+  var sb = getEl('sb');
+  var sbBody = sb ? sb.querySelector('.sb-body') : null;
+  if(!sbBody) return;
+
+  var q = String(rawQuery || '').trim().toLowerCase();
+  var clrBtn = getEl('v107SearchClr');
+  if(clrBtn) clrBtn.classList.toggle('on', !!q);
+
+  clearSearchHighlights(sbBody);
+
+  if(!q){
+    sbBody.classList.remove('v107-searching');
+    var emp0 = getEl('v107SrchEmpty');
+    if(emp0) emp0.classList.remove('on');
+    for(var i = 0; i < PANE_META.length; i++){
+      var p = getEl(PANE_META[i][0]);
+      if(!p) continue;
+      p.classList.remove('v107-srch-pane-show');
+      var bd = p.querySelector(':scope > .v107-pane-badge');
+      if(bd) bd.classList.remove('on');
+      var hides = p.querySelectorAll('.v107-srch-hide');
+      for(var h = 0; h < hides.length; h++) hides[h].classList.remove('v107-srch-hide');
+    }
+    if(preSearchOpenStates){
+      var allDets = sbBody.querySelectorAll('details.sec');
+      for(var k = 0; k < allDets.length; k++){
+        var dKey = allDets[k].id || ('idx_' + k);
+        if(Object.prototype.hasOwnProperty.call(preSearchOpenStates, dKey)){
+          allDets[k].open = preSearchOpenStates[dKey];
+        }
+      }
+      preSearchOpenStates = null;
+    }
+    return;
+  }
+
+  /* Save user's accordion open states before entering search mode */
+  if(!preSearchOpenStates){
+    preSearchOpenStates = {};
+    var dets0 = sbBody.querySelectorAll('details.sec');
+    for(var s = 0; s < dets0.length; s++){
+      preSearchOpenStates[dets0[s].id || ('idx_' + s)] = !!dets0[s].open;
+    }
+  }
+
+  var terms = q.split(/[\s　]+/).filter(Boolean);
+  sbBody.classList.add('v107-searching');
+  var totalMatched = 0;
+
+  for(var pi = 0; pi < PANE_META.length; pi++){
+    var pane = getEl(PANE_META[pi][0]);
+    if(!pane) continue;
+    var paneHasHit = false;
+
+    for(var ci = 0; ci < pane.children.length; ci++){
+      var block = pane.children[ci];
+      if(block.classList.contains('v107-pane-badge')) continue;
+      if(isRealHidden(block)) continue;
+
+      var hay = (block.textContent || '').toLowerCase();
+      var ok = true;
+      for(var ti = 0; ti < terms.length; ti++){
+        if(hay.indexOf(terms[ti]) === -1){ ok = false; break; }
+      }
+
+      if(ok){
+        block.classList.remove('v107-srch-hide');
+        if(block.tagName === 'DETAILS') block.open = true;
+        paneHasHit = true;
+        totalMatched++;
+
+        /* Subtly highlight matching labels / titles inside matched section */
+        var lbls = block.querySelectorAll('.lbl, label.sw-r > span:first-child, .rng-h > span:first-child, .ctitle, .v107-sub-hd, .v70-sub-hd');
+        for(var li = 0; li < lbls.length; li++){
+          var lt = (lbls[li].textContent || '').toLowerCase();
+          var hitL = false;
+          for(var t2 = 0; t2 < terms.length; t2++){
+            if(lt.indexOf(terms[t2]) !== -1){ hitL = true; break; }
+          }
+          if(hitL) lbls[li].classList.add('v107-srch-hit');
+        }
+      } else {
+        block.classList.add('v107-srch-hide');
+      }
+    }
+
+    pane.classList.toggle('v107-srch-pane-show', paneHasHit);
+    var badge = pane.querySelector(':scope > .v107-pane-badge');
+    if(badge) badge.classList.toggle('on', paneHasHit);
+  }
+
+  var emp = getEl('v107SrchEmpty');
+  if(emp) emp.classList.toggle('on', totalMatched === 0);
+}
+
+function toggleFoldAllInActivePane(){
+  var activePane = document.querySelector('#sb .sb-body > .pane.on');
+  if(!activePane) return;
+  var dets = directDetails(activePane);
+  if(!dets.length) return;
+  var anyOpen = false;
+  for(var i = 0; i < dets.length; i++){
+    if(dets[i].open){ anyOpen = true; break; }
+  }
+  for(var j = 0; j < dets.length; j++){
+    dets[j].open = !anyOpen;
+  }
+  var btn = getEl('bV107FoldAll');
+  if(btn) btn.textContent = anyOpen ? '全展開' : '全折畳';
+}
+
+function jumpToDarkSettings(){
+  var srch = getEl('v107SearchInp');
+  if(srch && srch.value){
+    srch.value = '';
+    runSidebarSearch('');
+  }
+  var lookTabBtn = document.querySelector('#sbTabs button[data-tab="look"]');
+  if(lookTabBtn) lookTabBtn.click();
+  var dkSec = getEl('v107DarkSec');
+  if(dkSec){
+    dkSec.open = true;
+    setTimeout(function(){
+      try { dkSec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e){}
+    }, 50);
+  }
+}
+
+/* ========================================================================
+   7. ORCHESTRATION & DELEGATED EVENTS
+   ======================================================================== */
+function runAllReorg(){
+  try { injectSidebarUtilityBar(); } catch(e){}
+  try { reorganizeLookTab(); } catch(e){}
+  try { reorganizeDispTab(); } catch(e){}
+  try { reorganizePrintTab(); } catch(e){}
+  try { reorganizeEvTab(); } catch(e){}
+  try { syncDarkQuickBarV107(); } catch(e){}
+}
+
+var origSbV107 = WP.buildSidebar;
+if(typeof origSbV107 === 'function'){
+  WP.buildSidebar = function(){
+    var r = origSbV107.apply(this, arguments);
+    runAllReorg();
+    return r;
+  };
+}
+
+var origSyncV107 = WP.syncUI;
+if(typeof origSyncV107 === 'function'){
+  WP.syncUI = function(){
+    var r = origSyncV107.apply(this, arguments);
+    runAllReorg();
+    return r;
+  };
+}
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(el && el.id === 'v107SearchInp'){
+    runSidebarSearch(el.value);
+  }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el || !el.dataset) return;
+  if(el.dataset.v91 || el.dataset.v93Chk || el.dataset.b === 'd.tex'){
+    setTimeout(syncDarkQuickBarV107, 30);
+  }
+});
+
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t) return;
+  var btn = t.closest ? t.closest('button') : null;
+  var id = btn ? btn.id : '';
+
+  if(id === 'v107SearchClr'){
+    var inp = getEl('v107SearchInp');
+    if(inp){ inp.value = ''; inp.focus(); }
+    runSidebarSearch('');
+    return;
+  }
+  if(id === 'bV107FoldAll'){
+    toggleFoldAllInActivePane();
+    return;
+  }
+  if(id === 'bV107DkPrev'){
+    var realPrev = getEl('bV91DarkPrev');
+    if(realPrev) realPrev.click();
+    setTimeout(syncDarkQuickBarV107, 40);
+    return;
+  }
+  if(id === 'bV107DkJump'){
+    jumpToDarkSettings();
+    return;
+  }
+  if(id === 'bV91DarkPrev' || (t.closest && t.closest('#v93SwGrid'))){
+    setTimeout(syncDarkQuickBarV107, 40);
+    return;
+  }
+  /* Auto-clear cross-tab search when user taps a sidebar tab button */
+  if(btn && btn.closest && btn.closest('#sbTabs')){
+    var srch = getEl('v107SearchInp');
+    if(srch && srch.value){
+      srch.value = '';
+      runSidebarSearch('');
+    }
+    setTimeout(function(){
+      var fBtn = getEl('bV107FoldAll');
+      if(fBtn) fBtn.textContent = '全折畳';
+    }, 20);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  runAllReorg();
+  setTimeout(runAllReorg, 360);
+  /* Final pass after all V91..V106 DOMContentLoaded timers complete */
+  setTimeout(runAllReorg, 1300);
+});
+})();
+window.__wpDone = 'V107MenuReorganizer';
+</script>

@@ -1,0 +1,79 @@
+<script>
+window.__wpStart = 'V108PwaIcon4A';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+var ICON_4A_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">' +
+    '<rect width="512" height="512" fill="#0f172a"/>' +
+    '<rect x="112" y="140" width="288" height="260" rx="34" fill="#f8fafc"/>' +
+    '<rect x="161" y="110" width="46" height="76" rx="23" fill="#0f172a"/>' +
+    '<rect x="305" y="110" width="46" height="76" rx="23" fill="#0f172a"/>' +
+    '<rect x="172" y="110" width="24" height="62" rx="12" fill="#f8fafc"/>' +
+    '<rect x="316" y="110" width="24" height="62" rx="12" fill="#f8fafc"/>' +
+    '<path d="M130 204 H382 V366 A16 16 0 0 1 366 382 H146 A16 16 0 0 1 130 366 Z" fill="#1e293b"/>' +
+    '<rect x="154" y="228" width="56" height="56" rx="12" fill="#38bdf8"/>' +
+    '<rect x="228" y="228" width="56" height="56" rx="12" fill="#2dd4bf"/>' +
+    '<rect x="302" y="228" width="56" height="56" rx="12" fill="#fbbf24"/>' +
+    '<rect x="154" y="302" width="56" height="56" rx="12" fill="#fb7185"/>' +
+    '<rect x="228" y="302" width="56" height="56" rx="12" fill="#a78bfa"/>' +
+    '<rect x="302" y="302" width="56" height="56" rx="12" fill="#64748b"/>' +
+  '</svg>';
+
+WP.PWA_ICON_4A_SVG = ICON_4A_SVG;
+
+function applyInlineFallbackIcon(){
+  var head = document.head || document.getElementsByTagName('head')[0];
+  if(!head) return;
+
+  var svgDataUri = 'data:image/svg+xml,' + encodeURIComponent(ICON_4A_SVG);
+  var fav = head.querySelector('link[rel="icon"][type="image/svg+xml"]');
+  if(!fav){
+    fav = document.createElement('link');
+    fav.rel = 'icon';
+    fav.type = 'image/svg+xml';
+    head.appendChild(fav);
+  }
+  fav.href = svgDataUri;
+
+  /* Render 180px PNG data URI fallback for non-GitHub-Pages environments (e.g. GAS or file://) */
+  try {
+    var img = new Image();
+    img.onload = function(){
+      try {
+        var cv = document.createElement('canvas');
+        cv.width = 180;
+        cv.height = 180;
+        var ctx = cv.getContext('2d');
+        if(!ctx) return;
+        ctx.drawImage(img, 0, 0, 180, 180);
+        var pngUri = cv.toDataURL('image/png');
+        var touch = head.querySelector('link[rel="apple-touch-icon"]');
+        if(!touch){
+          touch = document.createElement('link');
+          touch.rel = 'apple-touch-icon';
+          touch.setAttribute('sizes', '180x180');
+          head.appendChild(touch);
+        }
+        touch.href = pngUri;
+      } catch(e){}
+    };
+    img.src = svgDataUri;
+  } catch(e){}
+}
+
+/* Keep static ./apple-touch-icon.png on GitHub Pages; only run fallback if static PNG is unavailable */
+(function verifyStaticIcon(){
+  var isLocalOrGas = (location.protocol === 'file:') || (typeof WP.isGAS === 'function' && WP.isGAS());
+  if(isLocalOrGas){
+    applyInlineFallbackIcon();
+    return;
+  }
+  var probe = new Image();
+  probe.onerror = function(){ applyInlineFallbackIcon(); };
+  probe.src = './apple-touch-icon.png?v=108';
+})();
+})();
+window.__wpDone = 'V108PwaIcon4A';
+</script>

@@ -1,0 +1,601 @@
+<style id="wp-v105-style">
+/* ===== v105 Individual Font-Size Multipliers for Station / Time / Line Inside Transit Cards ===== */
+/* Overrides V104's fixed ratios using per-part CSS multipliers while respecting V104 per-card
+   (--v104-tr-sz) overrides AND allowing V103 inline !important physical locks to win on top. */
+
+/* 1. Station Names (.tr-stn, .tr-st-name) */
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card :is(.tr-stn, .tr-st-name),
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.v104-card-fs :is(.tr-stn, .tr-st-name) {
+  font-size: calc(var(--v104-tr-sz, var(--v105-tr-base, 9px)) * 0.98 * var(--v105-stn-mul, 1)) !important;
+}
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.compact :is(.tr-stn, .tr-st-name),
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.compact.v104-card-fs :is(.tr-stn, .tr-st-name) {
+  font-size: calc(var(--v104-tr-sz, var(--v105-tr-base, 9px)) * 0.90 * var(--v105-stn-mul, 1)) !important;
+}
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card .tr-v75-mini :is(.tr-stn, .tr-st-name),
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.v104-card-fs .tr-v75-mini :is(.tr-stn, .tr-st-name) {
+  font-size: calc(var(--v104-tr-sz, var(--v105-tr-base, 9px)) * 0.90 * var(--v105-stn-mul, 1)) !important;
+}
+
+/* 2. Arrival / Departure Times (.tr-tm, .tr-st-times, .tr-v75-tm-col, .tr-v71-tm-col, .tr-vtm) */
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card :is(.tr-tm, .tr-st-times, .tr-v75-tm-col, .tr-v71-tm-col, .tr-vtm),
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.v104-card-fs :is(.tr-tm, .tr-st-times, .tr-v75-tm-col, .tr-v71-tm-col, .tr-vtm) {
+  font-size: calc(var(--v104-tr-sz, var(--v105-tr-base, 9px)) * 0.87 * var(--v105-tm-mul, 1)) !important;
+}
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.compact :is(.tr-tm, .tr-st-times, .tr-v75-tm-col, .tr-v71-tm-col, .tr-vtm),
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.compact.v104-card-fs :is(.tr-tm, .tr-st-times, .tr-v75-tm-col, .tr-v71-tm-col, .tr-vtm) {
+  font-size: calc(var(--v104-tr-sz, var(--v105-tr-base, 9px)) * 0.80 * var(--v105-tm-mul, 1)) !important;
+}
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card .tr-v75-mini .tr-v75-tm-col,
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.v104-card-fs .tr-v75-mini .tr-v75-tm-col {
+  font-size: calc(var(--v104-tr-sz, var(--v105-tr-base, 9px)) * 0.78 * var(--v105-tm-mul, 1)) !important;
+}
+
+/* 3. Line / Type / Destination Labels (.tr-leg-sub, .tr-leg-lbl, .tr-v75-leg-body, .tr-v71-parts) */
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card :is(.tr-leg-sub, .tr-leg-lbl, .tr-v75-leg-body, .tr-v71-parts, .tr-v71-p-line),
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.v104-card-fs :is(.tr-leg-sub, .tr-leg-lbl, .tr-v75-leg-body, .tr-v71-parts, .tr-v71-p-line) {
+  font-size: calc(var(--v104-tr-sz, var(--v105-tr-base, 9px)) * 0.80 * var(--v105-ln-mul, 1)) !important;
+}
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card :is(.tr-tp-badge, .tr-dest-badge, .tr-v71-p-type, .tr-v71-p-dest),
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.v104-card-fs :is(.tr-tp-badge, .tr-dest-badge, .tr-v71-p-type, .tr-v71-p-dest) {
+  font-size: calc(var(--v104-tr-sz, var(--v105-tr-base, 9px)) * 0.75 * var(--v105-ln-mul, 1)) !important;
+}
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.compact :is(.tr-leg-sub, .tr-leg-lbl, .tr-v75-leg-body, .tr-v71-parts, .tr-v71-p-line),
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.compact.v104-card-fs :is(.tr-leg-sub, .tr-leg-lbl, .tr-v75-leg-body, .tr-v71-parts, .tr-v71-p-line) {
+  font-size: calc(var(--v104-tr-sz, var(--v105-tr-base, 9px)) * 0.74 * var(--v105-ln-mul, 1)) !important;
+}
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card .tr-v75-mini .tr-v75-leg-body,
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.v104-card-fs .tr-v75-mini .tr-v75-leg-body {
+  font-size: calc(var(--v104-tr-sz, var(--v105-tr-base, 9px)) * 0.78 * var(--v105-ln-mul, 1)) !important;
+}
+
+/* 4. Expand Max-Width Proportionally When Station or Line Ratio > 100% */
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card .tr-node:not(.v87-merged-node),
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.v104-card-fs .tr-node:not(.v87-merged-node) {
+  max-width: calc(96px * var(--v104-tr-wmul, 1) * var(--v105-stn-wmul, 1)) !important;
+}
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card .tr-leg-sub,
+:is(#a4.v105-tr-sub-on, .pr-page.v105-tr-sub-on, .v105-prev-sub) .tr-card.v104-card-fs .tr-leg-sub {
+  max-width: calc(92px * var(--v104-tr-wmul, 1) * var(--v105-ln-wmul, 1)) !important;
+}
+
+/* Sidebar Control Styling */
+.v105-sub-wrap {
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.v105-pre-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+}
+.v105-pre-btn {
+  height: 21px;
+  padding: 0 2px;
+  border-radius: 5px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v105-pre-btn.on {
+  border-color: var(--ac, #2563eb);
+  background: #eff6ff;
+  color: var(--ac, #2563eb);
+}
+.v105-q-det {
+  margin-top: 3px;
+  border-top: 1px dotted #cbd5e1;
+  padding-top: 3px;
+}
+.v105-q-det > summary {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.v105-q-det > summary::-webkit-details-marker {
+  display: none;
+}
+.v105-q-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+}
+</style>
+
+<!-- 1. Detailed Ratio Sliders (Injected Inside #v104TrFontBox) -->
+<template id="v105TplSubRatios">
+  <div id="v105SubRatioWrap" class="v105-sub-wrap">
+    <div class="ctitle">
+      <span>部位別の文字サイズ倍率（v105）</span>
+      <button type="button" id="bV105Reset" class="btn btn-xs">100%に戻す</button>
+    </div>
+    <div>
+      <div class="rng-h">
+        <span>駅名</span>
+        <span class="rng-v" data-v105-val="trFontStnMul"></span>
+      </div>
+      <input type="range" min="60" max="160" step="5" data-v105="trFontStnMul" data-ty="i">
+    </div>
+    <div>
+      <div class="rng-h">
+        <span>時刻（着発）</span>
+        <span class="rng-v" data-v105-val="trFontTmMul"></span>
+      </div>
+      <input type="range" min="60" max="160" step="5" data-v105="trFontTmMul" data-ty="i">
+    </div>
+    <div>
+      <div class="rng-h">
+        <span>路線名・種別・行先</span>
+        <span class="rng-v" data-v105-val="trFontLineMul"></span>
+      </div>
+      <input type="range" min="60" max="160" step="5" data-v105="trFontLineMul" data-ty="i">
+    </div>
+    <div class="v105-pre-row">
+      <button type="button" class="v105-pre-btn" data-v105-pre="100,100,100">標準</button>
+      <button type="button" class="v105-pre-btn" data-v105-pre="115,95,90">駅名強調</button>
+      <button type="button" class="v105-pre-btn" data-v105-pre="100,115,95">時刻重視</button>
+      <button type="button" class="v105-pre-btn" data-v105-pre="100,95,115">路線重視</button>
+    </div>
+  </div>
+</template>
+
+<!-- 2. Compact Synced Ratio Adjuster Inside #v104TrQuickRow (Below #v55TrPrev) -->
+<template id="v105TplQuickSub">
+  <details id="v105QuickSubDet" class="v105-q-det">
+    <summary>
+      <span>駅名・時刻・路線名の個別倍率（v105）</span>
+      <span id="v105QuickSum" style="color:var(--ac,#2563eb);font-variant-numeric:tabular-nums;">100/100/100%</span>
+    </summary>
+    <div class="v105-q-body">
+      <div>
+        <div class="rng-h"><span>駅名</span><span class="rng-v" data-v105-val="trFontStnMul"></span></div>
+        <input type="range" min="60" max="160" step="5" data-v105="trFontStnMul" data-ty="i">
+      </div>
+      <div>
+        <div class="rng-h"><span>時刻</span><span class="rng-v" data-v105-val="trFontTmMul"></span></div>
+        <input type="range" min="60" max="160" step="5" data-v105="trFontTmMul" data-ty="i">
+      </div>
+      <div>
+        <div class="rng-h"><span>路線名</span><span class="rng-v" data-v105-val="trFontLineMul"></span></div>
+        <input type="range" min="60" max="160" step="5" data-v105="trFontLineMul" data-ty="i">
+      </div>
+    </div>
+  </details>
+</template>
+
+<script>
+window.__wpStart = 'V105TransitSubFontRatio';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V105_DEFAULTS = {
+  trFontStnMul: 100,  /* 60..160 (%) station name multiplier */
+  trFontTmMul: 100,   /* 60..160 (%) arrival/departure time multiplier */
+  trFontLineMul: 100  /* 60..160 (%) line/type/destination label multiplier */
+};
+
+WP.ensureV105Defaults = function(){
+  if(typeof WP.ensureV104Defaults === 'function') WP.ensureV104Defaults();
+  if(!WP.S) return;
+  if(!WP.S.d) WP.S.d = {};
+  var d = WP.S.d, def = WP.V105_DEFAULTS, ks = Object.keys(def);
+  for(var i = 0; i < ks.length; i++){
+    if(d[ks[i]] === undefined) d[ks[i]] = def[ks[i]];
+  }
+};
+
+function clampPct(val){
+  var n = parseInt(val, 10);
+  if(!isFinite(n)) return 100;
+  return Math.max(60, Math.min(160, n));
+}
+
+WP.getV105SubRatios = function(state){
+  var S = state || WP.S || {};
+  var d = S.d || {};
+  var stnPct  = clampPct(d.trFontStnMul);
+  var tmPct   = clampPct(d.trFontTmMul);
+  var linePct = clampPct(d.trFontLineMul);
+  var baseInfo = (typeof WP.getEffectiveTransitFontV104 === 'function')
+    ? WP.getEffectiveTransitFontV104(S, null)
+    : { px: 9.0, mul: 1, wmul: 1, active: false };
+  var active = (stnPct !== 100) || (tmPct !== 100) || (linePct !== 100);
+  return {
+    stnPct: stnPct,
+    tmPct: tmPct,
+    linePct: linePct,
+    stnMul: stnPct / 100,
+    tmMul: tmPct / 100,
+    lineMul: linePct / 100,
+    stnWmul: Math.max(1, stnPct / 100),
+    lineWmul: Math.max(1, linePct / 100),
+    basePx: baseInfo.px,
+    active: active
+  };
+};
+
+/* ===== 1. Apply V105 CSS Variables to Sheet Root or Preview Box ===== */
+WP.applyV105RootVars = function(root, state, isPreview){
+  var elRoot = root || getEl('a4');
+  if(!elRoot) return;
+  var r = WP.getV105SubRatios(state || WP.S);
+  var cls = isPreview ? 'v105-prev-sub' : 'v105-tr-sub-on';
+
+  if(r.active){
+    elRoot.classList.add(cls);
+    elRoot.style.setProperty('--v105-tr-base', r.basePx.toFixed(2) + 'px');
+    elRoot.style.setProperty('--v105-stn-mul', r.stnMul.toFixed(3));
+    elRoot.style.setProperty('--v105-tm-mul',  r.tmMul.toFixed(3));
+    elRoot.style.setProperty('--v105-ln-mul',  r.lineMul.toFixed(3));
+    elRoot.style.setProperty('--v105-stn-wmul', r.stnWmul.toFixed(3));
+    elRoot.style.setProperty('--v105-ln-wmul',  r.lineWmul.toFixed(3));
+  } else {
+    elRoot.classList.remove(cls);
+    elRoot.style.removeProperty('--v105-tr-base');
+    elRoot.style.removeProperty('--v105-stn-mul');
+    elRoot.style.removeProperty('--v105-tm-mul');
+    elRoot.style.removeProperty('--v105-ln-mul');
+    elRoot.style.removeProperty('--v105-stn-wmul');
+    elRoot.style.removeProperty('--v105-ln-wmul');
+  }
+};
+
+function applyV105ToPreviews(){
+  var ids = ['trLivePrev', 'v55TrPrev', 'v69TrPrev', 'v75VertPrevCard', 'v76DarkPrevCard', 'trDesignLiveBox'];
+  for(var i = 0; i < ids.length; i++){
+    var box = getEl(ids[i]);
+    if(box){
+      WP.applyV105RootVars(box, WP.S, true);
+      if(typeof WP.alignV89VertTimelines === 'function'){
+        try { WP.alignV89VertTimelines(box); } catch(e){}
+      }
+    }
+  }
+}
+
+/* ===== 2. Hook RenderSheet, FitCondensed (V69 Export Clones), & Previews ===== */
+var origRenderV105 = WP.renderSheet;
+if(typeof origRenderV105 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV105Defaults();
+    var a4 = getEl('a4');
+    /* Set V105 vars BEFORE origRender so V89/V103 measure exact sub-ratio sizes */
+    if(a4) WP.applyV105RootVars(a4, WP.S, false);
+    var r = origRenderV105.apply(this, arguments);
+    if(a4) WP.applyV105RootVars(a4, WP.S, false);
+    return r;
+  };
+}
+
+var origFitV105 = WP.fitCondensedText;
+if(typeof origFitV105 === 'function'){
+  WP.fitCondensedText = function(root){
+    var tgt = root || getEl('a4');
+    if(tgt && (tgt.id === 'a4' || (tgt.classList && tgt.classList.contains('pr-page')))){
+      WP.applyV105RootVars(tgt, WP.S, false);
+    }
+    return origFitV105.apply(this, arguments);
+  };
+}
+
+var origPrevV105 = WP.renderPreviews;
+if(typeof origPrevV105 === 'function'){
+  WP.renderPreviews = function(){
+    var r = origPrevV105.apply(this, arguments);
+    setTimeout(applyV105ToPreviews, 30);
+    return r;
+  };
+}
+
+/* ===== 3. SVG <foreignObject> Export (Both Blob & Image.src) & Standalone Print ===== */
+function bytesToB64V105(bytes){
+  var bin = '';
+  for(var i = 0; i < bytes.length; i += 8192){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  }
+  return btoa(bin);
+}
+
+function buildV105ExportCss(){
+  var stEl = getEl('wp-v105-style');
+  if(!stEl || !stEl.textContent) return '';
+  var r = WP.getV105SubRatios(WP.S);
+  var vars = ':root,#a4,.pr-page{' +
+    '--v105-tr-base:' + r.basePx.toFixed(2) + 'px;' +
+    '--v105-stn-mul:' + r.stnMul.toFixed(3) + ';' +
+    '--v105-tm-mul:' + r.tmMul.toFixed(3) + ';' +
+    '--v105-ln-mul:' + r.lineMul.toFixed(3) + ';' +
+    '--v105-stn-wmul:' + r.stnWmul.toFixed(3) + ';' +
+    '--v105-ln-wmul:' + r.lineWmul.toFixed(3) + ';' +
+  '}';
+  return stEl.textContent + '\n' + vars;
+}
+
+function injectV105IntoSvg(svgStr){
+  if(typeof svgStr !== 'string' || svgStr.indexOf('<foreignObject') === -1) return svgStr;
+  if(svgStr.indexOf('wp-v105-svg') !== -1) return svgStr;
+  var r = WP.getV105SubRatios(WP.S);
+  if(!r.active) return svgStr;
+  var css = buildV105ExportCss();
+  if(!css) return svgStr;
+  var safeCss = css.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  var tag = '<style id="wp-v105-svg" type="text/css">' + safeCss + '</style>';
+  /* Place right before </svg> so V105 always cascades AFTER V104 */
+  var endIdx = svgStr.lastIndexOf('</svg>');
+  if(endIdx !== -1){
+    return svgStr.slice(0, endIdx) + tag + svgStr.slice(endIdx);
+  }
+  var m = svgStr.match(/<svg\b[^>]*>/i);
+  if(m){
+    var idx = m.index + m[0].length;
+    return svgStr.slice(0, idx) + tag + svgStr.slice(idx);
+  }
+  return svgStr;
+}
+
+(function patchSvgV105(){
+  if(window.__v105SvgPatched) return;
+  window.__v105SvgPatched = true;
+
+  if(typeof window.Blob === 'function'){
+    var PrevBlob = window.Blob;
+    var V105Blob = function(parts, opts){
+      if(opts && opts.type && /svg\+xml/i.test(String(opts.type)) && Array.isArray(parts)){
+        try {
+          var np = [];
+          for(var i = 0; i < parts.length; i++){
+            var pt = parts[i];
+            np.push((typeof pt === 'string' && pt.indexOf('<foreignObject') !== -1) ? injectV105IntoSvg(pt) : pt);
+          }
+          return new PrevBlob(np, opts);
+        } catch(e){}
+      }
+      return new PrevBlob(parts, opts);
+    };
+    V105Blob.prototype = PrevBlob.prototype;
+    try { Object.setPrototypeOf(V105Blob, PrevBlob); } catch(e){}
+    window.Blob = V105Blob;
+  }
+
+  try {
+    var desc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    if(desc && desc.set && desc.get){
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {
+        configurable: true,
+        enumerable: true,
+        get: function(){ return desc.get.call(this); },
+        set: function(val){
+          if(typeof val === 'string' && val.indexOf('data:image/svg+xml') === 0){
+            try {
+              var comma = val.indexOf(',');
+              if(comma !== -1){
+                var head = val.slice(0, comma + 1);
+                var body = val.slice(comma + 1);
+                if(/;base64/i.test(head)){
+                  var bin = atob(body);
+                  var bytes = new Uint8Array(bin.length);
+                  for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                  var dec = new TextDecoder('utf-8').decode(bytes);
+                  if(dec.indexOf('<foreignObject') !== -1 && dec.indexOf('wp-v105-svg') === -1){
+                    var enc = new TextEncoder().encode(injectV105IntoSvg(dec));
+                    val = head + bytesToB64V105(enc);
+                  }
+                } else {
+                  var decU = decodeURIComponent(body);
+                  if(decU.indexOf('<foreignObject') !== -1 && decU.indexOf('wp-v105-svg') === -1){
+                    val = head + encodeURIComponent(injectV105IntoSvg(decU));
+                  }
+                }
+              }
+            } catch(err){}
+          }
+          return desc.set.call(this, val);
+        }
+      });
+    }
+  } catch(e){}
+})();
+
+var origPrintV105 = WP.buildPrintDocument;
+if(typeof origPrintV105 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV105Defaults();
+    var out = origPrintV105.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var r = WP.getV105SubRatios(WP.S);
+    if(!r.active) return out;
+
+    var css = buildV105ExportCss();
+    if(css){
+      out.doc = out.doc.replace('</head>', '<style id="wp-v105-print">' + css + '</style></head>');
+    }
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(function(){' +
+      'function run(){' +
+        'var ps=document.querySelectorAll(".pr-page,#a4");' +
+        'for(var i=0;i<ps.length;i++){' +
+          'ps[i].classList.add("v105-tr-sub-on");' +
+          'if(window.WP&&typeof window.WP.alignV89VertTimelines==="function"){try{window.WP.alignV89VertTimelines(ps[i]);}catch(e){}}' +
+        '}' +
+      '}' +
+      'document.addEventListener("DOMContentLoaded",run);' +
+      'window.addEventListener("load",run);' +
+    '})();' + closeTag;
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* ===== 4. Sidebar UI Injection & Sync ===== */
+function injectV105UI(){
+  WP.ensureV105Defaults();
+
+  /* 4A. Inject full ratio controls inside #v104TrFontBox */
+  var box104 = getEl('v104TrFontBox');
+  if(box104 && !getEl('v105SubRatioWrap')){
+    var tpl = getEl('v105TplSubRatios');
+    if(tpl && tpl.content) box104.appendChild(tpl.content.cloneNode(true));
+  }
+
+  /* 4B. Inject synced quick adjuster inside #v104TrQuickRow (below #v55TrPrev) */
+  var qRow = getEl('v104TrQuickRow');
+  if(qRow && !getEl('v105QuickSubDet')){
+    var tplQ = getEl('v105TplQuickSub');
+    if(tplQ && tplQ.content) qRow.appendChild(tplQ.content.cloneNode(true));
+  }
+
+  syncV105UI();
+}
+
+function syncV105UI(){
+  if(!WP.S || !WP.S.d) return;
+  WP.ensureV105Defaults();
+  var r = WP.getV105SubRatios(WP.S);
+
+  var pctMap = {
+    trFontStnMul:  r.stnPct,
+    trFontTmMul:   r.tmPct,
+    trFontLineMul: r.linePct
+  };
+  var pxMap = {
+    trFontStnMul:  r.basePx * 0.98 * r.stnMul,
+    trFontTmMul:   r.basePx * 0.87 * r.tmMul,
+    trFontLineMul: r.basePx * 0.80 * r.lineMul
+  };
+
+  var inps = document.querySelectorAll('input[data-v105]');
+  for(var i = 0; i < inps.length; i++){
+    var k = inps[i].dataset.v105;
+    if(pctMap[k] !== undefined) inps[i].value = String(pctMap[k]);
+  }
+  var rds = document.querySelectorAll('[data-v105-val]');
+  for(var j = 0; j < rds.length; j++){
+    var rk = rds[j].dataset.v105Val;
+    if(pctMap[rk] !== undefined){
+      rds[j].textContent = pctMap[rk] + '% (' + pxMap[rk].toFixed(1) + 'px)';
+    }
+  }
+
+  var qSum = getEl('v105QuickSum');
+  if(qSum) qSum.textContent = r.stnPct + '/' + r.tmPct + '/' + r.linePct + '%';
+
+  var sig = r.stnPct + ',' + r.tmPct + ',' + r.linePct;
+  var pBtns = document.querySelectorAll('[data-v105-pre]');
+  for(var p = 0; p < pBtns.length; p++){
+    pBtns[p].classList.toggle('on', pBtns[p].dataset.v105Pre === sig);
+  }
+}
+
+function applyV105Ratios(patch){
+  WP.ensureV105Defaults();
+  var ks = Object.keys(patch);
+  for(var i = 0; i < ks.length; i++){
+    WP.S.d[ks[i]] = clampPct(patch[ks[i]]);
+  }
+  syncV105UI();
+  if(typeof WP.save === 'function') WP.save(true);
+  if(typeof WP.renderSheet === 'function') WP.renderSheet();
+  if(typeof WP.renderPreviews === 'function'){ try { WP.renderPreviews(); } catch(e){} }
+  applyV105ToPreviews();
+}
+
+var origSbV105 = WP.buildSidebar;
+if(typeof origSbV105 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV105Defaults(); var r = origSbV105.apply(this, arguments); injectV105UI(); return r; };
+}
+var origSyncV105 = WP.syncUI;
+if(typeof origSyncV105 === 'function'){
+  WP.syncUI = function(){ WP.ensureV105Defaults(); var r = origSyncV105.apply(this, arguments); injectV105UI(); return r; };
+}
+
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t) return;
+  if(t.id === 'bV105Reset'){
+    applyV105Ratios({ trFontStnMul: 100, trFontTmMul: 100, trFontLineMul: 100 });
+    return;
+  }
+  var preBtn = t.closest ? t.closest('[data-v105-pre]') : null;
+  if(preBtn){
+    var ps = String(preBtn.dataset.v105Pre || '100,100,100').split(',');
+    applyV105Ratios({
+      trFontStnMul:  parseInt(ps[0], 10) || 100,
+      trFontTmMul:   parseInt(ps[1], 10) || 100,
+      trFontLineMul: parseInt(ps[2], 10) || 100
+    });
+    return;
+  }
+  /* Refresh px readouts when v104 preset buttons are clicked */
+  if(t.closest && t.closest('[data-v104-pre]')){
+    setTimeout(function(){ syncV105UI(); applyV105ToPreviews(); }, 25);
+  }
+});
+
+document.addEventListener('input', function(e){
+  var el = e.target;
+  if(!el) return;
+  if(el.dataset && el.dataset.v105){
+    var patch = {};
+    patch[el.dataset.v105] = parseInt(el.value, 10) || 100;
+    applyV105Ratios(patch);
+    return;
+  }
+  /* Keep px readouts synced when v104 global size or d.sz changes */
+  if((el.dataset && (el.dataset.v104 || el.dataset.b === 'd.sz')) || el.id === 'v104QuickRng'){
+    setTimeout(function(){ syncV105UI(); applyV105ToPreviews(); }, 20);
+  }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el) return;
+  if(el.dataset && el.dataset.v105){
+    var patch = {};
+    patch[el.dataset.v105] = parseInt(el.value, 10) || 100;
+    applyV105Ratios(patch);
+    return;
+  }
+  if(el.dataset && (el.dataset.v104 || el.dataset.b === 'd.sz')){
+    setTimeout(function(){ syncV105UI(); applyV105ToPreviews(); }, 25);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV105Defaults();
+  injectV105UI();
+  setTimeout(function(){
+    injectV105UI();
+    var a4 = getEl('a4');
+    if(a4 && WP.S){
+      WP.applyV105RootVars(a4, WP.S, false);
+      if(WP.getV105SubRatios(WP.S).active && typeof WP.renderSheet === 'function'){
+        WP.renderSheet();
+      }
+      applyV105ToPreviews();
+    }
+  }, 1150);
+});
+})();
+window.__wpDone = 'V105TransitSubFontRatio';
+</script>

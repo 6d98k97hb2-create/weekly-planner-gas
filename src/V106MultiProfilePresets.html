@@ -1,0 +1,1039 @@
+<style id="wp-v106-style">
+/* ===== v106 Multi-Purpose Settings Profile Switcher UI ===== */
+.v106-top-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 1px 4px;
+  height: 28px;
+  box-sizing: border-box;
+  max-width: 142px;
+}
+.v106-top-wrap .ui-ic {
+  color: #475569;
+  flex-shrink: 0;
+}
+.v106-top-sel {
+  border: none;
+  background: transparent;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #0f172a;
+  outline: none;
+  min-width: 68px;
+  max-width: 112px;
+  cursor: pointer;
+  padding: 0;
+}
+@media (max-width: 640px) {
+  .v106-top-wrap { max-width: 108px; padding: 1px 3px; }
+  .v106-top-sel { min-width: 54px; max-width: 82px; font-size: 10px; }
+}
+
+/* Quick Switch Bar in Print Tab */
+.v106-prn-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+.v106-prn-bar .v106-prn-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  color: #1e40af;
+  white-space: nowrap;
+}
+.v106-prn-bar select {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Profile List Cards in Look Tab */
+.v106-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 230px;
+  overflow-y: auto;
+}
+.v106-item {
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.12s, background 0.12s;
+}
+.v106-item.is-active {
+  border-color: var(--ac, #2563eb);
+  background: #eff6ff;
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.22);
+}
+.v106-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  cursor: pointer;
+}
+.v106-item-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.v106-item-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v106-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  height: 15px;
+  border-radius: 99px;
+  font-size: 8.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.v106-tag.t-print     { background: #dbeafe; color: #1d4ed8; }
+.v106-tag.t-wallpaper { background: #1e293b; color: #f8fafc; }
+.v106-tag.t-view      { background: #dcfce7; color: #15803d; }
+.v106-tag.t-other     { background: #f1f5f9; color: #475569; }
+.v106-meta {
+  font-size: 9px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v106-item-acts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding-top: 3px;
+  border-top: 1px dashed #e2e8f0;
+}
+.v106-act-g {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.v106-del-arm {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  border-color: #b91c1c !important;
+}
+.v106-add-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 7px;
+  border-radius: 7px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.v106-empty {
+  font-size: 10px;
+  color: #64748b;
+  text-align: center;
+  padding: 8px 4px;
+  background: #f8fafc;
+  border-radius: 6px;
+  border: 1px dashed #cbd5e1;
+}
+.v106-rename-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+</style>
+
+<!-- 1. Topbar Quick Switcher -->
+<template id="v106TplTopWrap">
+  <div id="v106TopWrap" class="v106-top-wrap" title="保存済み設定プロファイルを1タップ切替">
+    <svg class="ui-ic xs" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+    <select id="v106TopSel" class="v106-top-sel" aria-label="設定プロファイル切替"></select>
+  </div>
+</template>
+
+<!-- 2. Print Tab Quick Switcher Bar -->
+<template id="v106TplPrnBar">
+  <div id="v106PrnBar" class="v106-prn-bar">
+    <span class="v106-prn-lbl">用途設定</span>
+    <select id="v106PrnSel" class="sel" aria-label="出力用の設定プロファイル切替"></select>
+    <button type="button" id="bV106PrnUndo" class="btn btn-xs" style="display:none;" title="切替直前の設定へ戻す">戻す</button>
+  </div>
+</template>
+
+<!-- 3. Full Profile Manager Section (Top of #p-look) -->
+<template id="v106TplSec">
+  <details id="v106ProfileSec" class="sec" open>
+    <summary>
+      <span class="sum-lbl">
+        <svg class="ui-ic sm" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <span>設定プロファイル切替（印刷用・壁紙用 / v106）</span>
+      </span>
+    </summary>
+    <div class="sec-in">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;">
+        <span id="v106ActiveLbl" style="font-size:10px;font-weight:800;color:var(--ac,#2563eb);">現在: 未選択（手動編集）</span>
+        <div style="display:flex;gap:4px;">
+          <button type="button" id="bV106UpdateCur" class="btn btn-p btn-xs" style="display:none;" title="選択中プロファイルを現在の設定で上書き更新">上書保存</button>
+          <button type="button" id="bV106Revert" class="btn btn-xs" style="display:none;" title="直前の切替前の設定へ戻す">切替前に戻す</button>
+        </div>
+      </div>
+
+      <div id="v106List" class="v106-list"></div>
+
+      <div class="v106-add-box">
+        <div class="ctitle"><span>現在の設定を新規プロファイルとして保存</span></div>
+        <div style="display:flex;gap:4px;">
+          <input id="v106NewName" class="inp" style="flex:1;" placeholder="例: A4印刷用 / iPad壁紙用">
+          <select id="v106NewTag" class="sel" style="width:76px;">
+            <option value="print">印刷</option>
+            <option value="wallpaper">壁紙</option>
+            <option value="view">閲覧</option>
+            <option value="other">その他</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:9.5px;font-weight:700;color:#475569;">
+            <label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;">
+              <input type="checkbox" id="v106IncView" checked>ビュー(日/週/月)
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;">
+              <input type="checkbox" id="v106IncCal">カレンダーON/OFF
+            </label>
+          </div>
+          <button type="button" id="bV106Add" class="btn btn-p btn-xs">＋ 保存</button>
+        </div>
+      </div>
+
+      <div class="g2">
+        <button type="button" id="bV106TplPrint" class="btn btn-xs" title="現在の設定をベースにA4印刷向けライト設定を追加">＋ 印刷用ひな形を追加</button>
+        <button type="button" id="bV106TplWall" class="btn btn-xs" title="現在の設定をベースに黒背景ダーク壁紙設定を追加">＋ 壁紙用ひな形を追加</button>
+      </div>
+
+      <label class="sw-r">
+        <span>選択中プロファイルへ編集内容を自動上書き保存</span>
+        <span class="sw"><input type="checkbox" id="v106AutoSync"><i></i></span>
+      </label>
+
+      <div class="g2">
+        <button type="button" id="bV106ExpJson" class="btn btn-xs">プロファイル書き出し(JSON)</button>
+        <button type="button" id="bV106ImpJson" class="btn btn-xs">プロファイル読込(JSON)</button>
+        <input type="file" id="v106ImpFile" accept=".json,application/json" style="display:none;">
+      </div>
+    </div>
+  </details>
+</template>
+
+<script>
+window.__wpStart = 'V106MultiProfilePresets';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+var LS_MIRROR_KEY = 'wp_v106_profiles_mirror';
+var TAG_LABELS = { print: '印刷', wallpaper: '壁紙', view: '閲覧', other: 'その他' };
+
+var lastBeforeSwitch = null;
+var armedDeleteId = '';
+var renamingId = '';
+var isSwitchingV106 = false;
+var autoSyncTimer = null;
+
+function deepClone(obj){
+  try { return JSON.parse(JSON.stringify(obj)); } catch(e){ return {}; }
+}
+
+function nowStamp(){
+  var d = new Date();
+  var p2 = function(n){ return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+}
+
+function makeProfId(){
+  return 'prof_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+}
+
+/* ===== 1. State Initialization & Safe Mirroring ===== */
+WP.ensureV106Defaults = function(){
+  if(!WP.S) return;
+  if(!Array.isArray(WP.S.v106Profiles)){
+    /* Try restoring from localStorage mirror if state came from older backup */
+    var restored = null;
+    try {
+      var raw = localStorage.getItem(LS_MIRROR_KEY);
+      if(raw){
+        var parsed = JSON.parse(raw);
+        if(Array.isArray(parsed)) restored = parsed;
+      }
+    } catch(e){}
+    WP.S.v106Profiles = restored || [];
+  }
+  if(WP.S.v106ActiveProfileId === undefined) WP.S.v106ActiveProfileId = '';
+  if(WP.S.v106AutoSync === undefined) WP.S.v106AutoSync = false;
+};
+
+function mirrorProfilesToLS(){
+  if(!WP.S || !Array.isArray(WP.S.v106Profiles)) return;
+  try {
+    localStorage.setItem(LS_MIRROR_KEY, JSON.stringify(WP.S.v106Profiles));
+  } catch(e){}
+}
+
+/* ===== 2. Snapshot & Apply Settings (Events / Calendars / Memos / Sync Are NEVER Overwritten) ===== */
+function captureCurrentSettingsSnapshot(includeView, includeCalVis){
+  var S = WP.S || {};
+  var vCopy = deepClone(S.v || {});
+  var dCopy = deepClone(S.d || {});
+  var pCopy = deepClone(S.p || {});
+
+  /* Exclude transient device-only UI state from saved profiles */
+  delete vCopy.sbClosed;
+  delete vCopy.ipadTbPad;
+  delete vCopy.ipadNoBlur;
+
+  var snap = {
+    v: vCopy,
+    d: dCopy,
+    p: pCopy
+  };
+  if(includeView){
+    snap.view = S.view || 'week';
+    if(S.cvMode !== undefined) snap.cvMode = S.cvMode;
+    if(S.cvDays !== undefined) snap.cvDays = S.cvDays;
+  }
+  if(includeCalVis && Array.isArray(S.cals)){
+    var visMap = {};
+    for(var i = 0; i < S.cals.length; i++){
+      if(S.cals[i] && S.cals[i].id) visMap[S.cals[i].id] = !!S.cals[i].vis;
+    }
+    snap.calVis = visMap;
+  }
+  return snap;
+}
+
+function summarizeProfile(prof){
+  var dt = (prof && prof.data) || {};
+  var v = dt.v || {}, d = dt.d || {}, p = dt.p || {};
+  var parts = [];
+
+  /* Paper & Orientation */
+  var rawPaper = String(v.paper || v.paperSize || v.pSize || p.paper || 'A4');
+  var paperLbl = /ipad/i.test(rawPaper) ? 'iPad'
+    : (/a3/i.test(rawPaper) ? 'A3'
+    : (/a5/i.test(rawPaper) ? 'A5'
+    : (/b4/i.test(rawPaper) ? 'B4'
+    : (/b5/i.test(rawPaper) ? 'B5'
+    : (/letter/i.test(rawPaper) ? 'Letter' : 'A4')))));
+  parts.push(paperLbl + (v.ori === 'portrait' ? '縦' : '横'));
+
+  /* Light / Dark / Black Paper */
+  var paperBg = String(d.v93PaperBg || 'auto').toLowerCase();
+  var dkTheme = String(p.v91DarkTheme || 'off');
+  var dkScope = String(p.v91DarkScope || 'img-only');
+  if(dkTheme !== 'off' && dkScope === 'always'){
+    parts.push('常時ダーク');
+  } else if(paperBg === '#000000' || paperBg === '#0f172a' || paperBg === '#18181b' || String(d.tex || '').indexOf('black') === 0){
+    parts.push('黒紙');
+  } else if(dkTheme !== 'off'){
+    parts.push(dkScope === 'img-and-pdf' ? '画像/PDFダーク' : '画像ダーク');
+  } else {
+    parts.push('ライト');
+  }
+
+  /* Timetable Mode */
+  if(v.tt === 'grid') parts.push('コマ表');
+  else if(v.tt === 'off') parts.push('時間軸');
+  else parts.push('ハイブリッド');
+
+  /* Font Sizes */
+  if(d.sz) parts.push('字' + d.sz + 'px');
+  if(d.v103FontLockOn) parts.push('実寸固定');
+
+  return parts.join(' / ');
+}
+
+function applySnapshotData(snap, includeView, includeCalVis){
+  if(!WP.S || !snap) return;
+  isSwitchingV106 = true;
+  try {
+    var keepSbClosed = WP.S.v ? WP.S.v.sbClosed : undefined;
+    var keepIpadPad  = WP.S.v ? WP.S.v.ipadTbPad : undefined;
+    var keepNoBlur   = WP.S.v ? WP.S.v.ipadNoBlur : undefined;
+
+    if(snap.v) WP.S.v = deepClone(snap.v);
+    if(snap.d) WP.S.d = deepClone(snap.d);
+    if(snap.p) WP.S.p = deepClone(snap.p);
+
+    if(!WP.S.v) WP.S.v = {};
+    if(keepSbClosed !== undefined) WP.S.v.sbClosed = keepSbClosed;
+    if(keepIpadPad  !== undefined) WP.S.v.ipadTbPad = keepIpadPad;
+    if(keepNoBlur   !== undefined) WP.S.v.ipadNoBlur = keepNoBlur;
+
+    if(includeView && snap.view){
+      WP.S.view = snap.view;
+      if(snap.cvMode !== undefined) WP.S.cvMode = snap.cvMode;
+      if(snap.cvDays !== undefined) WP.S.cvDays = snap.cvDays;
+    }
+    if(includeCalVis && snap.calVis && Array.isArray(WP.S.cals)){
+      for(var i = 0; i < WP.S.cals.length; i++){
+        var c = WP.S.cals[i];
+        if(c && c.id && Object.prototype.hasOwnProperty.call(snap.calVis, c.id)){
+          c.vis = !!snap.calVis[c.id];
+        }
+      }
+    }
+
+    /* Update topbar view & timetable segment pills */
+    var vBtns = document.querySelectorAll('#vSeg button[data-view]');
+    for(var vi = 0; vi < vBtns.length; vi++){
+      vBtns[vi].classList.toggle('on', vBtns[vi].dataset.view === WP.S.view);
+    }
+    var ttBtns = document.querySelectorAll('#ttSeg button[data-tt]');
+    for(var ti = 0; ti < ttBtns.length; ti++){
+      ttBtns[ti].classList.toggle('on', ttBtns[ti].dataset.tt === (WP.S.v.tt || 'overlay'));
+    }
+
+    /* Sync ALL modular UIs, defaults, sheet, previews, calendar list & zoom */
+    if(typeof WP.syncUI === 'function') WP.syncUI();
+    if(typeof WP.renderCalList === 'function'){ try { WP.renderCalList(); } catch(e){} }
+    if(typeof WP.save === 'function') WP.save(true);
+    if(typeof WP.renderSheet === 'function') WP.renderSheet();
+    if(typeof WP.renderPreviews === 'function'){ try { WP.renderPreviews(); } catch(e){} }
+    if(typeof WP.updZoom === 'function'){
+      setTimeout(function(){ try { WP.updZoom(); } catch(e){} }, 30);
+    }
+  } finally {
+    isSwitchingV106 = false;
+  }
+}
+
+WP.applyV106Profile = function(profId){
+  WP.ensureV106Defaults();
+  var list = WP.S.v106Profiles;
+  var target = null;
+  for(var i = 0; i < list.length; i++){
+    if(list[i] && list[i].id === profId){ target = list[i]; break; }
+  }
+  if(!target) return;
+
+  /* Backup current state before switching so user can 1-tap revert anytime */
+  lastBeforeSwitch = {
+    activeId: WP.S.v106ActiveProfileId || '',
+    snap: captureCurrentSettingsSnapshot(true, true)
+  };
+  if(typeof WP.pushUndo === 'function'){
+    try { WP.pushUndo(); } catch(e){}
+  }
+
+  WP.S.v106ActiveProfileId = target.id;
+  armedDeleteId = '';
+  renamingId = '';
+
+  applySnapshotData(target.data, target.includeView !== false, !!target.includeCalVis);
+  syncV106UI();
+  if(typeof WP.toast === 'function'){
+    WP.toast('設定「' + target.name + '」へ切り替えました');
+  }
+};
+
+function revertBeforeSwitch(){
+  if(!lastBeforeSwitch || !lastBeforeSwitch.snap) return;
+  WP.ensureV106Defaults();
+  var prev = lastBeforeSwitch;
+  lastBeforeSwitch = null;
+  WP.S.v106ActiveProfileId = prev.activeId || '';
+  applySnapshotData(prev.snap, true, true);
+  syncV106UI();
+  if(typeof WP.toast === 'function') WP.toast('切替直前の設定へ戻しました');
+}
+
+function addNewProfile(name, tag, incView, incCal, customData){
+  WP.ensureV106Defaults();
+  var nm = String(name || '').trim();
+  if(!nm){
+    nm = (TAG_LABELS[tag] || '設定') + ' ' + (WP.S.v106Profiles.length + 1);
+  }
+  var prof = {
+    id: makeProfId(),
+    name: nm,
+    tag: TAG_LABELS[tag] ? tag : 'other',
+    includeView: !!incView,
+    includeCalVis: !!incCal,
+    updatedAt: nowStamp(),
+    data: customData || captureCurrentSettingsSnapshot(!!incView, !!incCal)
+  };
+  WP.S.v106Profiles.push(prof);
+  WP.S.v106ActiveProfileId = prof.id;
+  mirrorProfilesToLS();
+  if(typeof WP.save === 'function') WP.save(true);
+  syncV106UI();
+  if(typeof WP.toast === 'function') WP.toast('設定「' + prof.name + '」を保存しました');
+  return prof;
+}
+
+function updateProfileById(profId, silent){
+  WP.ensureV106Defaults();
+  var list = WP.S.v106Profiles;
+  for(var i = 0; i < list.length; i++){
+    if(list[i] && list[i].id === profId){
+      list[i].data = captureCurrentSettingsSnapshot(list[i].includeView !== false, !!list[i].includeCalVis);
+      list[i].updatedAt = nowStamp();
+      mirrorProfilesToLS();
+      if(!silent){
+        if(typeof WP.save === 'function') WP.save(true);
+        syncV106UI();
+        if(typeof WP.toast === 'function') WP.toast('設定「' + list[i].name + '」を上書き更新しました');
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+function createTemplateProfile(kind){
+  var base = captureCurrentSettingsSnapshot(true, false);
+  if(kind === 'print'){
+    base.v.ori = base.v.ori || 'landscape';
+    if(base.v.paper) base.v.paper = 'a4';
+    if(base.v.paperSize) base.v.paperSize = 'a4';
+    base.d.v93PaperBg = 'auto';
+    if(String(base.d.tex || '').indexOf('black') === 0) base.d.tex = 'none';
+    base.d.v103FontLockOn = true;
+    base.p.v91DarkTheme = 'off';
+    base.p.v91DarkScope = 'img-only';
+    base.p.prHideToday = true;
+    base.p.v100PdfKeepBg = true;
+    addNewProfile('A4印刷用（ライト）', 'print', true, false, base);
+  } else {
+    base.d.v93PaperBg = '#000000';
+    base.d.v93PaperMarginOnly = false;
+    base.p.v91DarkTheme = 'oled';
+    base.p.v91DarkScope = 'always';
+    base.p.v91DarkHideToday = true;
+    base.p.v99DarkSeeThroughOn = true;
+    base.p.v100PdfKeepBg = true;
+    addNewProfile('壁紙・画像用（ダーク黒）', 'wallpaper', true, false, base);
+  }
+}
+
+/* ===== 3. Export / Import Profiles Standalone JSON ===== */
+function exportProfilesJson(){
+  WP.ensureV106Defaults();
+  var payload = {
+    format: 'wp_profiles_v106',
+    exportedAt: nowStamp(),
+    profiles: WP.S.v106Profiles
+  };
+  var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'weekly_planner_profiles.json';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){
+    URL.revokeObjectURL(a.href);
+    if(a.parentNode) a.parentNode.removeChild(a);
+  }, 500);
+  if(typeof WP.toast === 'function') WP.toast('プロファイル一覧（' + WP.S.v106Profiles.length + '件）を書き出しました');
+}
+
+function importProfilesJson(text){
+  WP.ensureV106Defaults();
+  var parsed = null;
+  try { parsed = JSON.parse(text); } catch(e){
+    if(typeof WP.toast === 'function') WP.toast('JSONの読み込みに失敗しました', true);
+    return;
+  }
+  var incoming = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.profiles) ? parsed.profiles : null);
+  if(!incoming || !incoming.length){
+    if(typeof WP.toast === 'function') WP.toast('有効なプロファイルデータが見つかりません', true);
+    return;
+  }
+  var added = 0;
+  for(var i = 0; i < incoming.length; i++){
+    var it = incoming[i];
+    if(!it || !it.data || typeof it.data !== 'object') continue;
+    WP.S.v106Profiles.push({
+      id: makeProfId(),
+      name: String(it.name || ('読込設定 ' + (i + 1))).slice(0, 40),
+      tag: TAG_LABELS[it.tag] ? it.tag : 'other',
+      includeView: it.includeView !== false,
+      includeCalVis: !!it.includeCalVis,
+      updatedAt: it.updatedAt || nowStamp(),
+      data: deepClone(it.data)
+    });
+    added++;
+  }
+  mirrorProfilesToLS();
+  if(typeof WP.save === 'function') WP.save(true);
+  syncV106UI();
+  if(typeof WP.toast === 'function') WP.toast(added + '件の設定プロファイルを読み込みました');
+}
+
+/* ===== 4. UI Injection & Rendering (Zero innerHTML Concatenation Risks) ===== */
+function injectV106UI(){
+  WP.ensureV106Defaults();
+
+  /* 4A. Topbar Quick Switcher */
+  if(!getEl('v106TopWrap')){
+    var tplT = getEl('v106TplTopWrap');
+    var tbGroups = document.querySelectorAll('.topbar > .tb-g');
+    var midGroup = tbGroups.length >= 2 ? tbGroups[1] : tbGroups[0];
+    if(tplT && tplT.content && midGroup){
+      midGroup.appendChild(tplT.content.cloneNode(true));
+    }
+  }
+
+  /* 4B. Print Tab Quick Switcher Bar */
+  if(!getEl('v106PrnBar')){
+    var pPrn = getEl('p-prn');
+    var tplP = getEl('v106TplPrnBar');
+    if(pPrn && tplP && tplP.content){
+      pPrn.insertBefore(tplP.content.cloneNode(true), pPrn.firstChild);
+    }
+  }
+
+  /* 4C. Full Profile Manager at Top of #p-look */
+  if(!getEl('v106ProfileSec')){
+    var pLook = getEl('p-look');
+    var tplS = getEl('v106TplSec');
+    if(pLook && tplS && tplS.content){
+      pLook.insertBefore(tplS.content.cloneNode(true), pLook.firstChild);
+    }
+  }
+
+  syncV106UI();
+}
+
+function populateSelectEl(sel, list, activeId){
+  if(!sel) return;
+  sel.textContent = '';
+  var opt0 = document.createElement('option');
+  opt0.value = '';
+  opt0.textContent = list.length ? '設定を選択...' : '設定未保存';
+  sel.appendChild(opt0);
+
+  for(var i = 0; i < list.length; i++){
+    var pr = list[i];
+    if(!pr) continue;
+    var op = document.createElement('option');
+    op.value = pr.id;
+    op.textContent = '[' + (TAG_LABELS[pr.tag] || '他') + '] ' + pr.name;
+    sel.appendChild(op);
+  }
+  sel.value = activeId || '';
+}
+
+function renderProfileListDom(list, activeId){
+  var box = getEl('v106List');
+  if(!box) return;
+  box.textContent = '';
+
+  if(!list.length){
+    var empty = document.createElement('div');
+    empty.className = 'v106-empty';
+    empty.textContent = '保存済みの設定はまだありません。下の「＋ 保存」またはひな形ボタンから作成してください。';
+    box.appendChild(empty);
+    return;
+  }
+
+  for(var i = 0; i < list.length; i++){
+    var pr = list[i];
+    if(!pr) continue;
+    var isAct = (pr.id === activeId);
+
+    var card = document.createElement('div');
+    card.className = 'v106-item' + (isAct ? ' is-active' : '');
+    card.dataset.pid = pr.id;
+
+    if(renamingId === pr.id){
+      var rRow = document.createElement('div');
+      rRow.className = 'v106-rename-row';
+      var rInp = document.createElement('input');
+      rInp.className = 'inp';
+      rInp.id = 'v106RenInp';
+      rInp.value = pr.name;
+      rInp.style.flex = '1';
+      var rTag = document.createElement('select');
+      rTag.className = 'sel';
+      rTag.id = 'v106RenTag';
+      rTag.style.width = '68px';
+      ['print','wallpaper','view','other'].forEach(function(tk){
+        var o = document.createElement('option');
+        o.value = tk;
+        o.textContent = TAG_LABELS[tk];
+        if(tk === pr.tag) o.selected = true;
+        rTag.appendChild(o);
+      });
+      var bOk = document.createElement('button');
+      bOk.type = 'button';
+      bOk.className = 'btn btn-p btn-xs';
+      bOk.dataset.v106Act = 'ren-ok';
+      bOk.dataset.pid = pr.id;
+      bOk.textContent = '決定';
+      var bCan = document.createElement('button');
+      bCan.type = 'button';
+      bCan.className = 'btn btn-xs';
+      bCan.dataset.v106Act = 'ren-can';
+      bCan.textContent = '取消';
+      rRow.appendChild(rInp);
+      rRow.appendChild(rTag);
+      rRow.appendChild(bOk);
+      rRow.appendChild(bCan);
+      card.appendChild(rRow);
+      box.appendChild(card);
+      continue;
+    }
+
+    var top = document.createElement('div');
+    top.className = 'v106-item-top';
+    top.dataset.v106Act = 'apply';
+    top.dataset.pid = pr.id;
+
+    var main = document.createElement('div');
+    main.className = 'v106-item-main';
+
+    var nmRow = document.createElement('div');
+    nmRow.className = 'v106-item-name';
+    var tagSp = document.createElement('span');
+    tagSp.className = 'v106-tag t-' + (pr.tag || 'other');
+    tagSp.textContent = TAG_LABELS[pr.tag] || 'その他';
+    var txtSp = document.createElement('span');
+    txtSp.textContent = pr.name;
+    nmRow.appendChild(tagSp);
+    nmRow.appendChild(txtSp);
+
+    var meta = document.createElement('div');
+    meta.className = 'v106-meta';
+    meta.textContent = summarizeProfile(pr) + (pr.updatedAt ? (' ・ ' + pr.updatedAt.slice(5)) : '');
+
+    main.appendChild(nmRow);
+    main.appendChild(meta);
+
+    var applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = 'btn btn-xs' + (isAct ? ' btn-p' : '');
+    applyBtn.dataset.v106Act = 'apply';
+    applyBtn.dataset.pid = pr.id;
+    applyBtn.textContent = isAct ? '使用中' : '適用';
+
+    top.appendChild(main);
+    top.appendChild(applyBtn);
+    card.appendChild(top);
+
+    var acts = document.createElement('div');
+    acts.className = 'v106-item-acts';
+
+    var gL = document.createElement('div');
+    gL.className = 'v106-act-g';
+    var defsL = [
+      ['update', '上書'],
+      ['rename', '名前'],
+      ['dup',    '複製']
+    ];
+    for(var a = 0; a < defsL.length; a++){
+      var b1 = document.createElement('button');
+      b1.type = 'button';
+      b1.className = 'btn btn-xs';
+      b1.dataset.v106Act = defsL[a][0];
+      b1.dataset.pid = pr.id;
+      b1.textContent = defsL[a][1];
+      gL.appendChild(b1);
+    }
+
+    var gR = document.createElement('div');
+    gR.className = 'v106-act-g';
+    if(i > 0){
+      var bUp = document.createElement('button');
+      bUp.type = 'button';
+      bUp.className = 'btn btn-xs';
+      bUp.dataset.v106Act = 'up';
+      bUp.dataset.pid = pr.id;
+      bUp.textContent = '↑';
+      gR.appendChild(bUp);
+    }
+    if(i < list.length - 1){
+      var bDn = document.createElement('button');
+      bDn.type = 'button';
+      bDn.className = 'btn btn-xs';
+      bDn.dataset.v106Act = 'down';
+      bDn.dataset.pid = pr.id;
+      bDn.textContent = '↓';
+      gR.appendChild(bDn);
+    }
+    var bDel = document.createElement('button');
+    bDel.type = 'button';
+    var isArmed = (armedDeleteId === pr.id);
+    bDel.className = 'btn btn-xs' + (isArmed ? ' v106-del-arm' : ' btn-d');
+    bDel.dataset.v106Act = 'del';
+    bDel.dataset.pid = pr.id;
+    bDel.textContent = isArmed ? '確認削除' : '削除';
+    gR.appendChild(bDel);
+
+    acts.appendChild(gL);
+    acts.appendChild(gR);
+    card.appendChild(acts);
+
+    box.appendChild(card);
+  }
+}
+
+function syncV106UI(){
+  if(!WP.S) return;
+  WP.ensureV106Defaults();
+  var list = WP.S.v106Profiles;
+  var activeId = WP.S.v106ActiveProfileId || '';
+
+  var activeProf = null;
+  for(var i = 0; i < list.length; i++){
+    if(list[i] && list[i].id === activeId){ activeProf = list[i]; break; }
+  }
+  if(!activeProf) activeId = '';
+
+  populateSelectEl(getEl('v106TopSel'), list, activeId);
+  populateSelectEl(getEl('v106PrnSel'), list, activeId);
+  renderProfileListDom(list, activeId);
+
+  var actLbl = getEl('v106ActiveLbl');
+  if(actLbl){
+    actLbl.textContent = activeProf ? ('使用中: ' + activeProf.name) : '現在: プロファイル未選択';
+  }
+  var updBtn = getEl('bV106UpdateCur');
+  if(updBtn) updBtn.style.display = activeProf ? '' : 'none';
+
+  var canRev = !!(lastBeforeSwitch && lastBeforeSwitch.snap);
+  var revBtn = getEl('bV106Revert');
+  if(revBtn) revBtn.style.display = canRev ? '' : 'none';
+  var prnUndo = getEl('bV106PrnUndo');
+  if(prnUndo) prnUndo.style.display = canRev ? '' : 'none';
+
+  var autoChk = getEl('v106AutoSync');
+  if(autoChk) autoChk.checked = !!WP.S.v106AutoSync;
+}
+
+/* ===== 5. Hook Sidebar, SyncUI & Optional Auto-Sync on Save ===== */
+var origSbV106 = WP.buildSidebar;
+if(typeof origSbV106 === 'function'){
+  WP.buildSidebar = function(){
+    WP.ensureV106Defaults();
+    var r = origSbV106.apply(this, arguments);
+    injectV106UI();
+    return r;
+  };
+}
+
+var origSyncV106 = WP.syncUI;
+if(typeof origSyncV106 === 'function'){
+  WP.syncUI = function(){
+    WP.ensureV106Defaults();
+    var r = origSyncV106.apply(this, arguments);
+    injectV106UI();
+    return r;
+  };
+}
+
+var origSaveV106 = WP.save;
+if(typeof origSaveV106 === 'function'){
+  WP.save = function(){
+    if(!isSwitchingV106 && WP.S && WP.S.v106AutoSync && WP.S.v106ActiveProfileId){
+      updateProfileById(WP.S.v106ActiveProfileId, true);
+      if(autoSyncTimer) clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(syncV106UI, 300);
+    }
+    return origSaveV106.apply(this, arguments);
+  };
+}
+
+/* ===== 6. Delegated Event Listeners ===== */
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(!el) return;
+  if(el.id === 'v106TopSel' || el.id === 'v106PrnSel'){
+    if(el.value) WP.applyV106Profile(el.value);
+    else {
+      WP.ensureV106Defaults();
+      WP.S.v106ActiveProfileId = '';
+      syncV106UI();
+    }
+    return;
+  }
+  if(el.id === 'v106AutoSync'){
+    WP.ensureV106Defaults();
+    WP.S.v106AutoSync = !!el.checked;
+    if(typeof WP.save === 'function') WP.save(true);
+    if(typeof WP.toast === 'function'){
+      WP.toast(WP.S.v106AutoSync ? '編集内容をアクティブ設定へ自動上書きします' : '自動上書きをオフにしました（手動で「上書」保存）');
+    }
+    return;
+  }
+  if(el.id === 'v106ImpFile'){
+    var f = el.files && el.files[0];
+    if(f){
+      f.text().then(function(txt){ importProfilesJson(txt); });
+    }
+    el.value = '';
+  }
+});
+
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t) return;
+
+  var btn = t.closest ? t.closest('button') : null;
+  var id = btn ? btn.id : '';
+
+  if(id === 'bV106Add'){
+    var nmEl = getEl('v106NewName');
+    var tgEl = getEl('v106NewTag');
+    var ivEl = getEl('v106IncView');
+    var icEl = getEl('v106IncCal');
+    addNewProfile(
+      nmEl ? nmEl.value : '',
+      tgEl ? tgEl.value : 'print',
+      ivEl ? ivEl.checked : true,
+      icEl ? icEl.checked : false,
+      null
+    );
+    if(nmEl) nmEl.value = '';
+    return;
+  }
+  if(id === 'bV106UpdateCur'){
+    if(WP.S && WP.S.v106ActiveProfileId) updateProfileById(WP.S.v106ActiveProfileId, false);
+    return;
+  }
+  if(id === 'bV106Revert' || id === 'bV106PrnUndo'){
+    revertBeforeSwitch();
+    return;
+  }
+  if(id === 'bV106TplPrint'){
+    createTemplateProfile('print');
+    return;
+  }
+  if(id === 'bV106TplWall'){
+    createTemplateProfile('wallpaper');
+    return;
+  }
+  if(id === 'bV106ExpJson'){
+    exportProfilesJson();
+    return;
+  }
+  if(id === 'bV106ImpJson'){
+    var fi = getEl('v106ImpFile');
+    if(fi) fi.click();
+    return;
+  }
+
+  /* Per-Item Card Actions */
+  var actEl = t.closest ? t.closest('[data-v106-act]') : null;
+  if(!actEl) return;
+  var act = actEl.dataset.v106Act;
+  var pid = actEl.dataset.pid || '';
+  WP.ensureV106Defaults();
+  var list = WP.S.v106Profiles;
+  var idx = -1;
+  for(var i = 0; i < list.length; i++){
+    if(list[i] && list[i].id === pid){ idx = i; break; }
+  }
+
+  if(act === 'apply' && pid){
+    WP.applyV106Profile(pid);
+  } else if(act === 'update' && pid){
+    updateProfileById(pid, false);
+  } else if(act === 'rename' && pid){
+    renamingId = pid;
+    armedDeleteId = '';
+    syncV106UI();
+    var rInp = getEl('v106RenInp');
+    if(rInp){ rInp.focus(); rInp.select(); }
+  } else if(act === 'ren-ok' && idx >= 0){
+    var ni = getEl('v106RenInp'), nt = getEl('v106RenTag');
+    var nextName = ni ? ni.value.trim() : '';
+    if(nextName) list[idx].name = nextName.slice(0, 40);
+    if(nt && TAG_LABELS[nt.value]) list[idx].tag = nt.value;
+    renamingId = '';
+    mirrorProfilesToLS();
+    if(typeof WP.save === 'function') WP.save(true);
+    syncV106UI();
+    if(typeof WP.toast === 'function') WP.toast('プロファイル名を変更しました');
+  } else if(act === 'ren-can'){
+    renamingId = '';
+    syncV106UI();
+  } else if(act === 'dup' && idx >= 0){
+    var copy = deepClone(list[idx]);
+    copy.id = makeProfId();
+    copy.name = (copy.name || '設定') + ' (コピー)';
+    copy.updatedAt = nowStamp();
+    list.splice(idx + 1, 0, copy);
+    mirrorProfilesToLS();
+    if(typeof WP.save === 'function') WP.save(true);
+    syncV106UI();
+    if(typeof WP.toast === 'function') WP.toast('プロファイルを複製しました');
+  } else if(act === 'up' && idx > 0){
+    var tmpU = list[idx - 1]; list[idx - 1] = list[idx]; list[idx] = tmpU;
+    mirrorProfilesToLS();
+    if(typeof WP.save === 'function') WP.save(true);
+    syncV106UI();
+  } else if(act === 'down' && idx >= 0 && idx < list.length - 1){
+    var tmpD = list[idx + 1]; list[idx + 1] = list[idx]; list[idx] = tmpD;
+    mirrorProfilesToLS();
+    if(typeof WP.save === 'function') WP.save(true);
+    syncV106UI();
+  } else if(act === 'del' && idx >= 0){
+    if(armedDeleteId !== pid){
+      armedDeleteId = pid;
+      syncV106UI();
+    } else {
+      var delName = list[idx].name;
+      list.splice(idx, 1);
+      if(WP.S.v106ActiveProfileId === pid) WP.S.v106ActiveProfileId = '';
+      armedDeleteId = '';
+      mirrorProfilesToLS();
+      if(typeof WP.save === 'function') WP.save(true);
+      syncV106UI();
+      if(typeof WP.toast === 'function') WP.toast('設定「' + delName + '」を削除しました');
+    }
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV106Defaults();
+  injectV106UI();
+  setTimeout(function(){
+    WP.ensureV106Defaults();
+    injectV106UI();
+  }, 1180);
+});
+})();
+window.__wpDone = 'V106MultiProfilePresets';
+</script>

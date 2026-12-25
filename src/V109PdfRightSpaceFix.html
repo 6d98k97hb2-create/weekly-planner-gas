@@ -1,0 +1,412 @@
+<style id="wp-v109-style">
+/* ===== v109 Print / PDF Exact Page Fit & Zero-Right-Gap Layout ===== */
+.v109-opt-row {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.v109-page-wrap {
+  position: relative !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+}
+.v109-page-wrap.v109-break-next {
+  page-break-after: always !important;
+  break-after: page !important;
+}
+.v109-page-wrap.v109-break-last {
+  page-break-after: auto !important;
+  break-after: auto !important;
+}
+.v109-page-wrap > .pr-page {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  transform-origin: center center !important;
+}
+
+@media print {
+  html.v109-fit-active,
+  html.v109-fit-active body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .v109-page-wrap {
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+}
+</style>
+
+<template id="v109TplPdfFitCtrl">
+  <div id="v109PdfFitRow" class="v109-opt-row">
+    <label class="lbl">PDF・印刷の右側余白防止（自動フィット / v109）</label>
+    <select class="sel" data-v109p="v109PdfFitMode">
+      <option value="fit-exact">用紙いっぱいに自動フィット（右余白防止・推奨）</option>
+      <option value="contain-center">比率厳守で中央配置（右偏りを防止）</option>
+      <option value="off">オフ（従来どおり固定px出力）</option>
+    </select>
+  </div>
+</template>
+
+<script>
+window.__wpStart = 'V109PdfRightSpaceFix';
+(function(){
+'use strict';
+var WP = window.WP = window.WP || {};
+
+function getEl(elId){ return document.getElementById(elId); }
+
+WP.V109_DEFAULTS_P = {
+  v109PdfFitMode: 'fit-exact' /* fit-exact | contain-center | off */
+};
+
+WP.ensureV109Defaults = function(){
+  if(!WP.S) return;
+  if(!WP.S.p) WP.S.p = {};
+  if(WP.S.p.v109PdfFitMode === undefined){
+    WP.S.p.v109PdfFitMode = WP.V109_DEFAULTS_P.v109PdfFitMode;
+  }
+};
+
+/* ===== 1. Detect Exact Physical Paper Dimensions (mm) & Live Sheet px Size ===== */
+var KNOWN_MM_V109 = [
+  [/\ba3\b|420\s*[x×]\s*297|297\s*[x×]\s*420/i,                 420,   297],
+  [/\ba4\b|297\s*[x×]\s*210|210\s*[x×]\s*297/i,                 297,   210],
+  [/\ba5\b|210\s*[x×]\s*148|148\s*[x×]\s*210/i,                 210,   148],
+  [/\ba6\b|148\s*[x×]\s*105|105\s*[x×]\s*148/i,                 148,   105],
+  [/\bb4\b|364\s*[x×]\s*257|257\s*[x×]\s*364/i,                 364,   257],
+  [/\bb5\b|257\s*[x×]\s*182|182\s*[x×]\s*257/i,                 257,   182],
+  [/\bb6\b|182\s*[x×]\s*128|128\s*[x×]\s*182/i,                 182,   128],
+  [/\blegal\b|リーガル/i,                                        355.6, 215.9],
+  [/\bletter\b|レター/i,                                         279.4, 215.9],
+  [/hagaki|はがき|ハガキ|postcard/i,                             148,   100],
+  [/ipad.*(?:13|12\.9)|2732|2752|1366|1376/i,                   262.8, 197.1],
+  [/ipad.*mini|2266|1133/i,                                     176.6, 116.0],
+  [/ipad.*(?:10\.9|air4|air5|10th)|2360|1180/i,                 227.1, 157.8],
+  [/ipad.*10\.2|2160|1080/i,                                    208.0, 156.0],
+  [/ipad|2388|2420|1194|1210/i,                                 229.8, 160.5],
+  [/iphone|スマホ/i,                                             146.0, 68.0]
+];
+
+WP.detectPrintPaperMmV109 = function(state){
+  var S = state || WP.S || {};
+  var v = S.v || {}, p = S.p || {};
+  var a4 = getEl('a4');
+  var domW = (a4 && (a4.offsetWidth || parseFloat(a4.style.width))) || (v.ori === 'portrait' ? 793 : 1122);
+  var domH = (a4 && (a4.offsetHeight || parseFloat(a4.style.height))) || (v.ori === 'portrait' ? 1122 : 793);
+  var isPort = (domH > domW + 8) || (v.ori === 'portrait' && !(domW > domH + 8));
+
+  var hints = [v.paper, v.paperSize, v.pSize, v.sheetSize, p.paper, p.paperSize, p.size].filter(Boolean).map(String);
+  var pDisp = getEl('p-disp');
+  if(pDisp){
+    var sels = pDisp.querySelectorAll('select');
+    for(var i = 0; i < sels.length; i++){
+      var s = sels[i];
+      var lblEl = s.parentElement ? s.parentElement.querySelector('.lbl, label') : null;
+      var txt = (lblEl ? lblEl.textContent : '') + ' ' + ((s.dataset && s.dataset.b) || '');
+      if(/用紙|紙サイズ|paper|sheet/i.test(txt) && !/向き|ori|背景|色|テクスチャ/i.test(txt)){
+        if(s.value) hints.push(String(s.value));
+        var op = s.options && s.selectedIndex >= 0 ? s.options[s.selectedIndex] : null;
+        if(op && op.textContent) hints.push(op.textContent);
+      }
+    }
+  }
+
+  var combined = hints.join(' | ');
+  var longMm = 0, shortMm = 0;
+  var mmM = combined.match(/(\d+(?:\.\d+)?)\s*mm\s*[x×\s]+\s*(\d+(?:\.\d+)?)\s*mm/i) ||
+            combined.match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*mm/i);
+  if(mmM){
+    var a = parseFloat(mmM[1]), b = parseFloat(mmM[2]);
+    if(a >= 40 && b >= 40 && a <= 1200 && b <= 1200){
+      longMm = Math.max(a, b);
+      shortMm = Math.min(a, b);
+    }
+  }
+  if(!longMm){
+    for(var k = 0; k < KNOWN_MM_V109.length; k++){
+      if(KNOWN_MM_V109[k][0].test(combined)){
+        longMm  = KNOWN_MM_V109[k][1];
+        shortMm = KNOWN_MM_V109[k][2];
+        break;
+      }
+    }
+  }
+  if(!longMm){
+    /* Fallback: derive exact mm from live DOM ratio at 96dpi if custom aspect, else A4 */
+    var aspect = Math.max(domW, domH) / Math.max(1, Math.min(domW, domH));
+    if(Math.abs(aspect - (297 / 210)) < 0.04){
+      longMm = 297;
+      shortMm = 210;
+    } else {
+      longMm = Math.round((Math.max(domW, domH) * 25.4 / 96) * 10) / 10;
+      shortMm = Math.round((Math.min(domW, domH) * 25.4 / 96) * 10) / 10;
+    }
+  }
+
+  return {
+    wMm: isPort ? shortMm : longMm,
+    hMm: isPort ? longMm : shortMm,
+    domW: Math.round(domW),
+    domH: Math.round(domH),
+    isPort: isPort
+  };
+};
+
+/* Sync main window #dynPrint @page to exact mm dimensions */
+function syncMainDynPrintV109(){
+  var dyn = getEl('dynPrint');
+  if(!dyn || !WP.S) return;
+  WP.ensureV109Defaults();
+  if(WP.S.p.v109PdfFitMode === 'off') return;
+  var spec = WP.detectPrintPaperMmV109(WP.S);
+  dyn.textContent = '@page{size:' + spec.wMm + 'mm ' + spec.hMm + 'mm;margin:0!important;}';
+}
+
+/* ===== 2. Self-Contained Print-Document Page Fitter (Runs Inside Print/PDF Window) ===== */
+function v109PrintFitBootstrap(cfg){
+  if(!cfg || cfg.mode === 'off') return;
+
+  function ensureWraps(){
+    document.documentElement.classList.add('v109-fit-active');
+    var pages = document.querySelectorAll('.pr-page');
+    if(!pages.length) return [];
+    var wraps = [];
+    var hSafe = Math.max(40, cfg.hMm - 0.35).toFixed(2) + 'mm';
+    var wStr  = cfg.wMm.toFixed(2) + 'mm';
+
+    for(var i = 0; i < pages.length; i++){
+      var pg = pages[i];
+      var wrap = (pg.parentElement && pg.parentElement.classList.contains('v109-page-wrap'))
+        ? pg.parentElement
+        : null;
+
+      /* Snapshot original design px dimensions before any scaling */
+      if(!pg.dataset.v109OrigW){
+        var ow = pg.offsetWidth || parseFloat(pg.style.width) || cfg.domW || 1122;
+        var oh = pg.offsetHeight || parseFloat(pg.style.height) || cfg.domH || 793;
+        pg.dataset.v109OrigW = String(ow);
+        pg.dataset.v109OrigH = String(oh);
+      }
+
+      if(!wrap){
+        wrap = document.createElement('div');
+        wrap.className = 'v109-page-wrap';
+        if(pg.parentNode) pg.parentNode.insertBefore(wrap, pg);
+        wrap.appendChild(pg);
+      }
+
+      wrap.classList.toggle('v109-break-next', i < pages.length - 1);
+      wrap.classList.toggle('v109-break-last', i === pages.length - 1);
+      wrap.style.setProperty('width', wStr, 'important');
+      wrap.style.setProperty('height', hSafe, 'important');
+      if(cfg.bg){
+        wrap.style.setProperty('background-color', cfg.bg, 'important');
+      }
+      wraps.push(wrap);
+    }
+    return wraps;
+  }
+
+  function applyFit(){
+    var wraps = ensureWraps();
+    for(var i = 0; i < wraps.length; i++){
+      var wrap = wraps[i];
+      var pg = wrap.querySelector(':scope > .pr-page');
+      if(!pg) continue;
+
+      var origW = parseFloat(pg.dataset.v109OrigW) || cfg.domW || 1122;
+      var origH = parseFloat(pg.dataset.v109OrigH) || cfg.domH || 793;
+      var boxW  = wrap.clientWidth || (cfg.wMm * 96 / 25.4);
+      var boxH  = wrap.clientHeight || ((cfg.hMm - 0.35) * 96 / 25.4);
+      if(boxW <= 20 || boxH <= 20 || origW <= 20 || origH <= 20) continue;
+
+      pg.style.setProperty('width', origW + 'px', 'important');
+      pg.style.setProperty('height', origH + 'px', 'important');
+
+      var sx = boxW / origW;
+      var sy = boxH / origH;
+      var sMin = Math.min(sx, sy);
+
+      if(cfg.mode === 'fit-exact' && Math.abs(sx - sy) / Math.max(sx, sy) < 0.045){
+        /* Eliminate sub-mm 96dpi/72pt rounding gaps completely on both edges */
+        pg.style.setProperty('transform', 'translate(-50%, -50%) scale(' + sx.toFixed(6) + ', ' + sy.toFixed(6) + ')', 'important');
+      } else {
+        /* Different aspect ratio: preserve exact aspect ratio & center cleanly (no right-only white strip) */
+        pg.style.setProperty('transform', 'translate(-50%, -50%) scale(' + sMin.toFixed(6) + ')', 'important');
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', applyFit);
+  window.addEventListener('load', function(){ applyFit(); setTimeout(applyFit, 180); });
+  window.addEventListener('beforeprint', applyFit);
+  window.addEventListener('resize', applyFit);
+  if(document.readyState !== 'loading') applyFit();
+}
+
+/* ===== 3. Hook WP.buildPrintDocument ===== */
+var origPrintV109 = WP.buildPrintDocument;
+if(typeof origPrintV109 === 'function'){
+  WP.buildPrintDocument = function(mode, startStr, endStr){
+    WP.ensureV109Defaults();
+    var out = origPrintV109.apply(this, arguments);
+    if(!out || !out.doc) return out;
+    var fitMode = (WP.S && WP.S.p && WP.S.p.v109PdfFitMode) || 'fit-exact';
+    if(fitMode === 'off') return out;
+
+    var spec = WP.detectPrintPaperMmV109(WP.S);
+    var bgSpec = (typeof WP.resolvePdfBgSpecV100 === 'function')
+      ? WP.resolvePdfBgSpecV100(WP.S, 'print')
+      : { bg: '#ffffff' };
+
+    var st109 = getEl('wp-v109-style');
+    var css = (st109 ? st109.textContent : '') + '\n' +
+      '@page{size:' + spec.wMm + 'mm ' + spec.hMm + 'mm;margin:0!important;}\n' +
+      'html,body{margin:0!important;padding:0!important;}\n' +
+      '@media print{html,body{width:' + spec.wMm + 'mm!important;margin:0!important;padding:0!important;}}';
+
+    var cfg = {
+      mode: fitMode,
+      wMm: spec.wMm,
+      hMm: spec.hMm,
+      domW: spec.domW,
+      domH: spec.domH,
+      bg: bgSpec.bg || '#ffffff'
+    };
+
+    var openTag = '<scr' + 'ipt>';
+    var closeTag = '</scr' + 'ipt>';
+    var pJs = openTag + '(' + v109PrintFitBootstrap.toString() + ')(' + JSON.stringify(cfg) + ');' + closeTag;
+
+    out.doc = out.doc.replace('</head>', '<style id="wp-v109-print">' + css + '</style></head>');
+    out.doc = out.doc.replace('</body>', pJs + '</body>');
+    return out;
+  };
+}
+
+/* ===== 4. Direct Main-Window Print Support (window.print() / Cmd+P) ===== */
+var mainPrintRestore = null;
+
+window.addEventListener('beforeprint', function(){
+  if(!WP.S) return;
+  WP.ensureV109Defaults();
+  var fitMode = WP.S.p.v109PdfFitMode || 'fit-exact';
+  if(fitMode === 'off') return;
+  syncMainDynPrintV109();
+
+  var a4 = getEl('a4');
+  if(!a4) return;
+  var spec = WP.detectPrintPaperMmV109(WP.S);
+  var targetW = spec.wMm * (96 / 25.4);
+  var targetH = (spec.hMm - 0.35) * (96 / 25.4);
+  var origW = a4.offsetWidth || spec.domW || 1122;
+  var origH = a4.offsetHeight || spec.domH || 793;
+  var sx = targetW / origW;
+  var sy = targetH / origH;
+
+  mainPrintRestore = {
+    transform: a4.style.transform || '',
+    origin: a4.style.transformOrigin || ''
+  };
+
+  if(fitMode === 'fit-exact' && Math.abs(sx - sy) / Math.max(sx, sy) < 0.045){
+    a4.style.setProperty('transform-origin', 'top left', 'important');
+    a4.style.setProperty('transform', 'scale(' + sx.toFixed(6) + ', ' + sy.toFixed(6) + ')', 'important');
+  } else {
+    var sMin = Math.min(sx, sy);
+    a4.style.setProperty('transform-origin', 'top left', 'important');
+    a4.style.setProperty('transform', 'scale(' + sMin.toFixed(6) + ')', 'important');
+  }
+});
+
+window.addEventListener('afterprint', function(){
+  var a4 = getEl('a4');
+  if(a4 && mainPrintRestore){
+    if(mainPrintRestore.transform) a4.style.transform = mainPrintRestore.transform;
+    else a4.style.removeProperty('transform');
+    if(mainPrintRestore.origin) a4.style.transformOrigin = mainPrintRestore.origin;
+    else a4.style.removeProperty('transform-origin');
+    mainPrintRestore = null;
+  }
+  if(typeof WP.updZoom === 'function') setTimeout(WP.updZoom, 40);
+});
+
+var origRenderV109 = WP.renderSheet;
+if(typeof origRenderV109 === 'function'){
+  WP.renderSheet = function(){
+    WP.ensureV109Defaults();
+    var r = origRenderV109.apply(this, arguments);
+    try { syncMainDynPrintV109(); } catch(e){}
+    return r;
+  };
+}
+
+/* ===== 5. Sidebar UI Injection (Inside #v69ExpCenter Right Below #v100PdfBgRow) ===== */
+function injectV109UI(){
+  WP.ensureV109Defaults();
+  if(!getEl('v109PdfFitRow')){
+    var tpl = getEl('v109TplPdfFitCtrl');
+    var expCenter = getEl('v69ExpCenter') || getEl('p-prn');
+    var pdfBgRow = getEl('v100PdfBgRow');
+    if(tpl && tpl.content && expCenter){
+      if(pdfBgRow && pdfBgRow.parentNode === expCenter && pdfBgRow.nextSibling){
+        expCenter.insertBefore(tpl.content.cloneNode(true), pdfBgRow.nextSibling);
+      } else {
+        expCenter.appendChild(tpl.content.cloneNode(true));
+      }
+    }
+  }
+  syncV109UI();
+}
+
+function syncV109UI(){
+  if(!WP.S || !WP.S.p) return;
+  WP.ensureV109Defaults();
+  var sel = document.querySelector('select[data-v109p="v109PdfFitMode"]');
+  if(sel) sel.value = WP.S.p.v109PdfFitMode || 'fit-exact';
+}
+
+var origSbV109 = WP.buildSidebar;
+if(typeof origSbV109 === 'function'){
+  WP.buildSidebar = function(){ WP.ensureV109Defaults(); var r = origSbV109.apply(this, arguments); injectV109UI(); return r; };
+}
+var origSyncV109 = WP.syncUI;
+if(typeof origSyncV109 === 'function'){
+  WP.syncUI = function(){ WP.ensureV109Defaults(); var r = origSyncV109.apply(this, arguments); injectV109UI(); return r; };
+}
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(el && el.dataset && el.dataset.v109p){
+    WP.ensureV109Defaults();
+    WP.S.p[el.dataset.v109p] = el.value;
+    syncV109UI();
+    syncMainDynPrintV109();
+    if(typeof WP.save === 'function') WP.save(true);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  WP.ensureV109Defaults();
+  injectV109UI();
+  setTimeout(function(){
+    injectV109UI();
+    syncMainDynPrintV109();
+  }, 1360);
+});
+})();
+window.__wpDone = 'V109PdfRightSpaceFix';
+</script>
